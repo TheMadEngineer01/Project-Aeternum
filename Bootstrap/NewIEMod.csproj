@@ -1,0 +1,91 @@
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\Build.Common.props" />
+  <PropertyGroup>
+    <ProjectGuid>{1B0DBA8D-EACD-4868-9F79-176323C4A102}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AssemblyName>NewIEMod</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <DefineConstants>$(DefineConstants);BEPINEX</DefineConstants>
+    <OutputPath>$(NewIEModRoot)artifacts\BepInEx\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\BepInEx\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Xml" />
+    <ProjectReference Include="..\Core\NewIEMod.Core.csproj"><Project>{1B0DBA8D-EACD-4868-9F79-176323C4A101}</Project><Name>NewIEMod.Core</Name></ProjectReference>
+    <Reference Include="UnityModManager" Condition="'$(NewIEModLoader)' != 'BepInEx'"><HintPath>..\lib\UnityModManager.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' != 'BepInEx'"><HintPath>..\lib\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="BepInEx" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(BepInExCorePath)\BepInEx.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(BepInExCorePath)\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="InControl" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(GameManaged)\InControl.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(GameManaged)\UnityEngine.AssetBundleModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(GameManaged)\UnityEngine.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameManaged)\UnityEngine.IMGUIModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(GameManaged)\UnityEngine.AudioModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)\UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(GameManaged)\UnityEngine.ImageConversionModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(GameManaged)\UnityEngine.AnimationModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(GameManaged)\Assembly-CSharp-firstpass.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="ModMain.cs" />
+    <Compile Include="OptionsGui.cs" />
+    <Compile Include="Settings.cs" />
+    <Compile Include="CharacterSettings.cs" />
+    <Compile Include="CharacterFeatures.cs" />
+    <Compile Include="DispositionSettings.cs" />
+    <Compile Include="DispositionFeatures.cs" />
+    <Compile Include="ProgressionSettings.cs" />
+    <Compile Include="ProgressionFeatures.cs" />
+    <Compile Include="SpellSettings.cs" />
+    <Compile Include="SpellFeatures.cs" />
+    <Compile Include="AbilitySettings.cs" />
+    <Compile Include="AbilityFeatures.cs" />
+    <Compile Include="AttackPrefabFeatures.cs" />
+    <Compile Include="WizardSettings.cs" />
+    <Compile Include="WizardFeatures.cs" />
+    <Compile Include="LegacyUtilitySettings.cs" />
+    <Compile Include="HotkeyShutdownFeatures.cs" />
+    <Compile Include="UtilityFeatures.cs" />
+    <Compile Include="AppearanceFeatures.cs" />
+    <Compile Include="MovementFeatures.cs" />
+    <Compile Include="CameraFeatures.cs" />
+    <Compile Include="AutosaveFeatures.cs" />
+    <Compile Include="TimeFeatures.cs" />
+    <Compile Include="ShortcutFeatures.cs" />
+    <Compile Include="UISettings.cs" />
+    <Compile Include="UIOwnership.cs" />
+    <Compile Include="UIFeatures.cs" />
+    <Compile Include="PresentationFeatures.cs" />
+    <Compile Include="InventoryFeatures.cs" />
+    <Compile Include="InventoryContracts.cs" />
+    <Compile Include="DropItemsFeatures.cs" />
+    <Compile Include="CombatSettings.cs" />
+    <Compile Include="CombatFeatures.cs" />
+    <Compile Include="ScoutingSettings.cs" />
+    <Compile Include="ScoutingFeatures.cs" />
+    <Compile Include="AbilityUseSettings.cs" />
+    <Compile Include="AbilityUseFeatures.cs" />
+    <Compile Include="ConsoleSettings.cs" />
+    <Compile Include="ConsoleRegistration.cs" />
+    <Compile Include="ConsoleCommands.cs" />
+    <Compile Include="CheatFeatures.cs" />
+    <Compile Include="AchievementFeatures.cs" />
+    <Compile Include="CircleWidthFeatures.cs" />
+    <Compile Include="DebugTools.cs" />
+    <Compile Include="DebugToolCommands.cs" />
+    <Compile Include="GameplayToolsSettings.cs" />
+    <Compile Include="GameplayToolsFeatures.cs" />
+    <Content Include="Info.json" Condition="'$(NewIEModLoader)' != 'BepInEx'"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+  <ItemGroup Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <Compile Include="BepInExHost.cs" />
+    <Compile Include="BepInExOptions.cs" />
+    <Compile Include="TitleMenuFocus.cs" />
+    <Compile Include="TitleControllerInput.cs" />
+    <Compile Include="TitleOptionsTextEntry.cs" />
+    <Compile Include="KeyBinding.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

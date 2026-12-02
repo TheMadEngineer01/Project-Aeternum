@@ -1,0 +1,200 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NewIEMod.Core;
+using UnityEngine;
+#if !BEPINEX
+using UnityModManagerNet;
+#endif
+
+namespace NewIEMod
+{
+    [Serializable]
+    public sealed class ShortcutSettings
+    {
+        public KeyBinding Walk = new KeyBinding();
+        public KeyBinding FastScout = new KeyBinding();
+        public KeyBinding HalfSpeed = new KeyBinding();
+        public KeyBinding NormalSpeed = new KeyBinding();
+        public KeyBinding OneAndHalfSpeed = new KeyBinding();
+        public KeyBinding DoubleSpeed = new KeyBinding();
+        public KeyBinding CycleSpeed = new KeyBinding();
+        public bool Feedback = true;
+        public KeyBinding[] Bindings() { return new[] { Walk, FastScout, HalfSpeed, NormalSpeed, OneAndHalfSpeed, DoubleSpeed, CycleSpeed }; }
+        public ShortcutSettings Copy()
+        {
+            Validate();
+            var copy = new ShortcutSettings { Feedback = Feedback };
+            var source = Bindings(); var destination = copy.Bindings();
+            for (int index = 0; index < source.Length; index++) destination[index].Change(source[index].keyCode, source[index].modifiers);
+            return copy;
+        }
+        public void Validate()
+        {
+            foreach (var binding in Bindings())
+                if (binding == null || !Enum.IsDefined(typeof(KeyCode), binding.keyCode) || binding.modifiers > 7)
+                    throw new InvalidOperationException("Invalid shortcut key or modifiers.");
+        }
+    }
+
+    public static class ShortcutFeatures
+    {
+        private static readonly string[] Names = { "Toggle walking", "Toggle fast scouting", "Exploration 0.5×", "Exploration 1×", "Exploration 1.5×", "Exploration 2×", "Cycle exploration speed" };
+        private static readonly ShortcutLatch latch = new ShortcutLatch();
+        private static string feedback;
+        private static float feedbackUntil;
+        private static string priorSignature;
+        public static int AcceptedCommands { get; private set; }
+        public static string LastFeedback { get { return feedback; } }
+        public static void Initialize()
+        {
+            if (typeof(GameState).Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce")
+                || typeof(UIWindowManager).GetProperty("KeyInputAvailable").GetGetMethod().MetadataToken != 100668999
+#if !BEPINEX
+                || typeof(KeyBinding).GetMethod("Pressed").MetadataToken != 100663405
+#endif
+                )
+                throw new InvalidOperationException("Unsupported shortcut input contracts.");
+            Reset(); AcceptedCommands = 0;
+        }
+        public static void Reset() { latch.Reset(); priorSignature = null; feedback = null; feedbackUntil = 0f; }
+        public static bool ContextAllows(bool active)
+        {
+#if BEPINEX
+            if (BepInExOptions.ControllerActive) return false;
+#endif
+            return ShortcutLatch.ContextAllows(active, Application.isFocused && GameState.ApplicationIsFocused,
+                GameState.Instance && GameState.Instance.CurrentMap != null && InGameHUD.Instance,
+                GameState.IsLoading, Cutscene.CutsceneActive, UIWindowManager.KeyInputAvailable,
+                GameInput.BlockAllKeys || GameInput.DisableInput, UICamera.inputHasFocus || (UIInput.current && UIInput.current.selected),
+#if BEPINEX
+                BepInExOptions.Open);
+#else
+                UnityModManager.UI.Instance && UnityModManager.UI.Instance.Opened);
+#endif
+        }
+        public static void Tick(bool active)
+        {
+            var preferences = ModMain.Preferences;
+            if (preferences == null || preferences.Shortcuts == null) { Reset(); return; }
+            try
+            {
+                var bindings = preferences.Shortcuts.Bindings();
+                var signature = String.Join(";", bindings.Select(binding => binding == null ? "invalid" : ((int)binding.keyCode) + ":" + binding.modifiers));
+                if (signature != priorSignature) { latch.Reset(); priorSignature = signature; }
+                bool[] pressed = bindings.Select(binding => binding != null && binding.keyCode != KeyCode.None && binding.Pressed()).ToArray();
+                int command = latch.Poll(ContextAllows(active), pressed);
+                if (command >= 0)
+                {
+                    string conflict = Conflict(bindings[command], bindings, command);
+                    if (conflict != null) { Notify("Shortcut blocked: " + conflict); return; }
+                    Execute(command);
+                }
+            }
+            catch (Exception error) { latch.Reset(); ModMain.FeatureError("shortcuts", error); }
+        }
+        public static bool Execute(int command)
+        {
+            var preferences = ModMain.Preferences;
+            if (preferences == null) return false;
+            bool changed;
+            switch (command)
+            {
+                case 0: changed = ModMain.ConfigureMovement(!preferences.WalkOutsideCombat, preferences.FastScouting); break;
+                case 1: changed = ModMain.ConfigureMovement(preferences.WalkOutsideCombat, !preferences.FastScouting); break;
+                case 2: changed = ModMain.ConfigureExplorationSpeed(0.5f); break;
+                case 3: changed = ModMain.ConfigureExplorationSpeed(1f); break;
+                case 4: changed = ModMain.ConfigureExplorationSpeed(1.5f); break;
+                case 5: changed = ModMain.ConfigureExplorationSpeed(2f); break;
+                case 6:
+                    var speeds = new[] { 0.5f, 1f, 1.5f, 2f };
+                    int index = Array.IndexOf(speeds, preferences.ExplorationSpeed);
+                    changed = ModMain.ConfigureExplorationSpeed(speeds[(index + 1) % speeds.Length]); break;
+                default: return false;
+            }
+            if (changed)
+            {
+                AcceptedCommands++;
+                Notify(command == 0 ? "Walking " + (preferences.WalkOutsideCombat ? "enabled" : "disabled")
+                    : command == 1 ? "Fast scouting " + (preferences.FastScouting ? "enabled" : "disabled")
+                    : "Exploration speed: " + preferences.ExplorationSpeed.ToString("0.00") + "×");
+            }
+            return changed;
+        }
+        private static void Notify(string value) { feedback = value; feedbackUntil = Time.realtimeSinceStartup + 3f; }
+        public static void DrawFeedback()
+        {
+            if (ModMain.Preferences == null || ModMain.Preferences.Shortcuts == null || !ModMain.Preferences.Shortcuts.Feedback
+                || String.IsNullOrEmpty(feedback) || Time.realtimeSinceStartup > feedbackUntil || !InGameHUD.Instance) return;
+            GUI.Box(new Rect(Mathf.Max(0f, (Screen.width - 340f) / 2f), 24f, 340f, 28f), feedback);
+        }
+        private static bool Same(KeyBinding first, KeyBinding second)
+        { return first != null && second != null && first.keyCode != KeyCode.None && first.keyCode == second.keyCode && first.modifiers == second.modifiers; }
+        public static string Conflict(KeyBinding binding, KeyBinding[] bindings, int ownIndex)
+        {
+            if (binding == null || binding.keyCode == KeyCode.None) return null;
+            for (int index = 0; index < bindings.Length; index++) if (index != ownIndex && Same(binding, bindings[index])) return Names[index];
+#if BEPINEX
+            if (binding.keyCode == KeyCode.F10 && binding.modifiers == 1) return "IE Mod options shortcut";
+#else
+            if (Same(binding, UnityModManager.Param.DefaultHotkey)) return "mod manager shortcut";
+#endif
+            if (GameState.Controls != null && GameState.Controls.Controls != null)
+                for (int index = 0; index < GameState.Controls.Controls.Length; index++)
+                {
+                    var controls = GameState.Controls.Controls[index];
+                    if (controls == null) continue;
+                    foreach (var control in controls)
+                        if (control.KeyCode == binding.keyCode && control.CtrlKey == ((binding.modifiers & 1) != 0)
+                            && control.ShiftKey == ((binding.modifiers & 2) != 0) && control.AltKey == ((binding.modifiers & 4) != 0))
+                            return "game control " + ((MappedControl)index);
+                }
+#if !BEPINEX
+            var parametersProperty = typeof(UnityModManager).GetProperty("Params", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            var parameters = parametersProperty == null ? null : parametersProperty.GetValue(null, null);
+            if (parameters != null)
+            {
+                var hotkeyField = parameters.GetType().GetField("Hotkey", BindingFlags.Public | BindingFlags.Instance);
+                if (hotkeyField != null && Same(binding, hotkeyField.GetValue(parameters) as KeyBinding)) return "mod manager shortcut";
+            }
+            foreach (var mod in UnityModManager.modEntries)
+                if (mod.Active && Same(binding, mod.Hotkey)) return "settings shortcut for " + mod.Info.DisplayName;
+#endif
+            return null;
+        }
+        public static bool DrawSettings(ShortcutSettings draft)
+        {
+            bool changed = false;
+            GUILayout.Label("Assign keys here. Shortcuts act in the loaded world and respect text entry, menus and focus.");
+            var displayBindings = draft.Bindings();
+            for (int index = 0; index < displayBindings.Length; index++)
+            {
+                int capturedIndex = index;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Names[index], GUILayout.Width(230f));
+                DrawBinding(displayBindings[index], Names[index], value => ModMain.ConfigureBinding(capturedIndex, value));
+                GUILayout.EndHorizontal();
+            }
+            bool feedbackEnabled = OptionsGui.Toggle(draft.Feedback, "Show brief shortcut feedback");
+            if (feedbackEnabled != draft.Feedback) { draft.Feedback = feedbackEnabled; changed = true; }
+            var bindings = draft.Bindings();
+            for (int index = 0; index < bindings.Length; index++)
+            {
+                string conflict = Conflict(bindings[index], bindings, index);
+                if (conflict != null) GUILayout.Label(Names[index] + ": conflicts with " + conflict + "; choose another key.");
+            }
+            return changed;
+        }
+
+        internal static void DrawBinding(KeyBinding binding, string label, Action<KeyBinding> changed)
+        {
+#if BEPINEX
+            BepInExOptions.DrawBinding(binding, label, changed);
+#else
+            UnityModManager.UI.DrawKeybindingSmart(binding, label, changed, null);
+#endif
+        }
+    }
+}

@@ -1,0 +1,42 @@
+# IE Mod Definitive Edition changelog
+
+## 1.0.0 for Pillars of Eternity 3.10.0.90434
+
+### Compatibility and controls
+
+- Retargeted the Definitive Edition to the standalone GOG Windows x64 build of Pillars of Eternity 3.10.0.90434 and BepInEx 5.4.23.6 with its matching HarmonyX assembly.
+- Grouped the thirteen option tabs in **IE Mod options**. The title-screen launcher shows the mod and game versions. During play, open the game's **Options** window to reach the same mod panel with the top-right button, **Ctrl+F10**, or right-stick click.
+- Added controller tab switching, scrolling, dropdown and slider navigation, native on-screen keyboard support where available, and restored native focus on close at the title screen and in the game's Options window.
+- Preserved existing compatible settings and neutral defaults. The title menu enables the mod for the current session and saves player preferences separately.
+- Uses the game's own artwork for the default HUD. The release package omits the legacy button and portrait-frame PNGs and their bundled frame configuration files. Existing selections for bundled artwork migrate to the game's artwork and keep unrelated HUD settings.
+- Retained HUD placement, orientation changes, the layout editor, and local frame and button-sheet imports. Button imports support the native packing and both historical layouts.
+
+### Historical behavior
+
+- Restored BluesKutya attack-prefab XML alongside Rewrite ability and talent JSON. The XML supports fractional parameters, indexed effects and afflictions, nested areas, and attack exports.
+- Applied nested edits to owned live attacks, including secondary areas the game creates at impact. Shared prefab references stay in the native game path, and pre-impact previews display their original values.
+- Updated retained console guidance to point to the current **Save preferences** control.
+- Retained the controls, HUD, inventory, character, disposition, progression, spells, abilities, grimoire, combat, console, and tools work from the earlier recreation. [Feature guide and limitations](FEATURES.md)
+
+### 3.10 verification
+
+- Verified nineteen desktop test groups and the exact supported runtime.
+- Checked native real-time-with-pause and turn-based selection, save and reload, and targeted gameplay regressions on the 3.10 build.
+- Passed the complete springberry-bush wolf encounter on Path of the Damned in both modes, with post-fight save and reload.
+- Passed hands-on controller navigation, in-session input switching, and the in-game IE Mod Options check. Automated checks verified that closing the panels restores native input focus and pause state in both combat modes.
+
+## Earlier private development milestones
+
+| Milestone | Main work carried forward |
+| --- | --- |
+| **0.5** | Early selection-circle, audio, appearance, movement, camera, autosave, and time utilities. |
+| **0.6** | Configurable shortcuts and tooltip behavior. |
+| **0.7** | Interface layout, presentation, and HUD customization. |
+| **0.8** | Inventory access, equipment, loot, camping, and enchanting. |
+| **0.9.0** | Historical circle palette, zoom, speed, timed autosave, and inventory compatibility modes. |
+| **0.9.1** | Character imports, disposition and Pallegina rules, XP tables, and adventurer limits. |
+| **0.9.2** | Spell schedules, resource recovery, focus, Intellect bonus slots, ability and effect editing, and grimoire preparations. |
+| **0.9.3** | Engagement, moving recovery, friendly fire, turned targeting, detection, scouting, and outside-combat abilities. |
+| **0.9.4** | Console commands and aliases, optional cheats, achievement eligibility, and game/stronghold time controls. |
+| **0.9.5** | Live inspection and appearance tools, selection-circle width, optional party and enemy AI, timer-free Spiritshift, and repeated bestiary XP. |
+| **Private 1.0 baseline** | Consolidated the recreated features and verification on GOG 3.9.5.89801 with Unity Mod Manager before the 3.10 retarget. |

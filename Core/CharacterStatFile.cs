@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Xml;
+
+namespace NewIEMod
+{
+    public enum CharacterStatFileFormat { RewriteJson, OriginalXml }
+    public enum CharacterStatScope { PartyAndRoster, AllLoadedCharacters }
+}
+
+namespace NewIEMod.Core
+{
+    [DataContract]
+    public sealed class CharacterStatEntry
+    {
+        [DataMember] public string Name;
+        [DataMember(EmitDefaultValue = false)] public int? Might;
+        [DataMember(EmitDefaultValue = false)] public int? Constitution;
+        [DataMember(EmitDefaultValue = false)] public int? Dexterity;
+        [DataMember(EmitDefaultValue = false)] public int? Perception;
+        [DataMember(EmitDefaultValue = false)] public int? Intellect;
+        [DataMember(EmitDefaultValue = false)] public int? Resolve;
+        [DataMember(EmitDefaultValue = false)] public int? Athletics;
+        [DataMember(EmitDefaultValue = false)] public int? Lore;
+        [DataMember(EmitDefaultValue = false)] public int? Mechanics;
+        [DataMember(EmitDefaultValue = false)] public int? Stealth;
+        [DataMember(EmitDefaultValue = false)] public int? Survival;
+
+        public int?[] Attributes { get { return new[] { Might, Constitution, Dexterity, Perception, Intellect, Resolve }; } }
+        public int?[] SkillBonuses { get { return new[] { Athletics, Lore, Mechanics, Stealth, Survival }; } }
+        public CharacterStatEntry Clone() { return (CharacterStatEntry)MemberwiseClone(); }
+        public void Validate()
+        {
+            if (String.IsNullOrWhiteSpace(Name) || Name.Length > 256 || Name != Name.Trim())
+                throw new ArgumentException("Each character entry needs a name of at most 256 characters without surrounding whitespace.");
+            foreach (var value in Attributes)
+                if (value.HasValue && (value.Value < 1 || value.Value > 1000))
+                    throw new ArgumentOutOfRangeException("Base attributes must be between 1 and 1000.");
+            foreach (var value in SkillBonuses)
+                if (value.HasValue && (value.Value < -1000 || value.Value > 1000))
+                    throw new ArgumentOutOfRangeException("Skill bonuses must be between -1000 and 1000.");
+        }
+    }
+
+    [DataContract]
+    internal sealed class RewriteCharacterStatDocument
+    {
+        [DataMember(Name = "companionStats", IsRequired = true)] public CharacterStatEntry[] Entries { get; set; }
+    }
+
+    // The formats preserve historical data semantics. Parsing finishes and validates the
+    // entire document before callers receive a single entry or change a native actor.
+    public static class CharacterStatFile
+    {
+        public const int MaximumBytes = 1024 * 1024;
+        public const int MaximumEntries = 1000;
+        private static readonly string[] AttributeNames = { "Might", "Constitution", "Dexterity", "Perception", "Intellect", "Resolve" };
+
+        public static CharacterStatEntry[] Load(string modRoot, string relativePath, CharacterStatFileFormat format)
+        {
+            string path = Compatibility.ResolveFile(modRoot, relativePath);
+            using (var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                if (stream.Length > MaximumBytes) throw new InvalidDataException("Character stat files are limited to one MiB.");
+                var bytes = new byte[(int)stream.Length];
+                int read = 0;
+                while (read < bytes.Length)
+                {
+                    int count = stream.Read(bytes, read, bytes.Length - read);
+                    if (count == 0) throw new EndOfStreamException("Character stat file ended during the read.");
+                    read += count;
+                }
+                return Parse(bytes, format);
+            }
+        }
+
+        public static CharacterStatEntry[] Parse(byte[] bytes, CharacterStatFileFormat format)
+        {
+            if (bytes == null) throw new ArgumentNullException("bytes");
+            if (bytes.Length > MaximumBytes) throw new InvalidDataException("Character stat files are limited to one MiB.");
+            CharacterStatEntry[] entries;
+            using (var stream = new MemoryStream(bytes, false))
+            {
+                if (format == CharacterStatFileFormat.RewriteJson)
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(RewriteCharacterStatDocument));
+                    var document = serializer.ReadObject(stream) as RewriteCharacterStatDocument;
+                    if (document == null || document.Entries == null) throw new InvalidDataException("JSON requires a companionStats array.");
+                    entries = document.Entries;
+                }
+                else if (format == CharacterStatFileFormat.OriginalXml)
+                {
+                    var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
+                        MaxCharactersInDocument = MaximumBytes, IgnoreComments = true, IgnoreWhitespace = true };
+                    var document = new XmlDocument { XmlResolver = null };
+                    using (var reader = XmlReader.Create(stream, settings)) document.Load(reader);
+                    if (document.DocumentElement == null || document.DocumentElement.Name != "root")
+                        throw new InvalidDataException("Original XML requires a root element containing NPC entries.");
+                    var result = new List<CharacterStatEntry>();
+                    foreach (XmlNode node in document.DocumentElement.ChildNodes)
+                    {
+                        var element = node as XmlElement;
+                        if (element == null || element.Name != "NPC" || !element.HasAttribute("name"))
+                            throw new InvalidDataException("Original XML entries must be NPC elements with a name attribute.");
+                        var values = new int?[6];
+                        for (int index = 0; index < AttributeNames.Length; index++)
+                        {
+                            var matches = element.ChildNodes.OfType<XmlElement>().Where(child => child.Name == AttributeNames[index]).ToArray();
+                            if (matches.Length != 1) throw new InvalidDataException("Original XML requires exactly one value for each of its six base attributes.");
+                            int parsed;
+                            if (!Int32.TryParse(matches[0].InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed))
+                                throw new InvalidDataException("Original XML attributes must be whole numbers.");
+                            values[index] = parsed;
+                        }
+                        if (element.ChildNodes.OfType<XmlElement>().Any(child => !AttributeNames.Contains(child.Name)))
+                            throw new InvalidDataException("Original XML supports only its six named base attributes.");
+                        result.Add(new CharacterStatEntry { Name = element.GetAttribute("name"), Might = values[0], Constitution = values[1],
+                            Dexterity = values[2], Perception = values[3], Intellect = values[4], Resolve = values[5] });
+                        if (result.Count > MaximumEntries) throw new InvalidDataException("Too many character entries.");
+                    }
+                    entries = result.ToArray();
+                }
+                else throw new ArgumentOutOfRangeException("format");
+            }
+            if (entries.Length > MaximumEntries) throw new InvalidDataException("Too many character entries.");
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in entries)
+            {
+                if (entry == null) throw new InvalidDataException("Character entries cannot be null.");
+                entry.Validate();
+                if (!names.Add(entry.Name)) throw new InvalidDataException("Duplicate character name: " + entry.Name);
+            }
+            return entries.Select(entry => entry.Clone()).ToArray();
+        }
+
+        public static CharacterStatEntry MatchRewrite(IEnumerable<CharacterStatEntry> entries, bool mainCharacter,
+            bool hiredAdventurer, string overrideName, string displayName, string internalName)
+        {
+            var list = entries.ToArray();
+            if (mainCharacter) return list.FirstOrDefault(entry => entry.Name == "Main Character");
+            CharacterStatEntry match = null;
+            if (hiredAdventurer && !String.IsNullOrEmpty(overrideName)) match = list.FirstOrDefault(entry => entry.Name == overrideName);
+            if (match == null && !String.IsNullOrEmpty(displayName)) match = list.FirstOrDefault(entry => entry.Name == displayName);
+            // The root Rewrite 1.4.4 path adds this case-sensitive internal-name fallback.
+            return match ?? list.FirstOrDefault(entry => !String.IsNullOrEmpty(internalName)
+                && internalName.IndexOf(entry.Name, StringComparison.Ordinal) >= 0);
+        }
+
+        public static bool MatchesOriginal(CharacterStatEntry entry, string internalName, string displayName)
+        {
+            if (entry == null) throw new ArgumentNullException("entry");
+            return (!String.IsNullOrEmpty(internalName) && internalName.IndexOf(entry.Name, StringComparison.OrdinalIgnoreCase) >= 0)
+                || (!String.IsNullOrEmpty(displayName) && displayName.IndexOf(entry.Name, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        public static byte[] Encode(string text) { return new UTF8Encoding(false, true).GetBytes(text); }
+    }
+}

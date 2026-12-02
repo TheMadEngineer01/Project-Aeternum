@@ -1,0 +1,37 @@
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\Build.Common.props" />
+  <PropertyGroup>
+    <ProjectGuid>{1B0DBA8D-EACD-4868-9F79-176323C4A101}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AssemblyName>NewIEMod.Core</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <DefineConstants>$(DefineConstants);BEPINEX</DefineConstants>
+    <OutputPath>$(NewIEModRoot)artifacts\BepInEx\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\BepInEx\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' != 'BepInEx'"><HintPath>..\lib\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(BepInExCorePath)\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="Compatibility.cs" />
+    <Compile Include="OwnedPatchSession.cs" />
+    <Compile Include="OwnedPatchSet.cs" />
+    <Compile Include="CircleVisibility.cs" />
+    <Compile Include="ShortcutLatch.cs" />
+    <Compile Include="TransitionAutosaveRules.cs" />
+    <Compile Include="CharacterStatFile.cs" />
+    <Compile Include="ProgressionPolicy.cs" />
+    <Compile Include="SpellPolicy.cs" />
+    <Compile Include="AbilityModFile.cs" />
+    <Compile Include="AttackPrefabFile.cs" />
+    <Compile Include="WizardPreparationPolicy.cs" />
+    <Compile Include="CombatPolicy.cs" />
+    <Compile Include="ScoutingPolicy.cs" />
+    <Compile Include="AbilityUsePolicy.cs" />
+    <Compile Include="ConsolePolicy.cs" />
+    <Compile Include="GameplayToolsPolicy.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
