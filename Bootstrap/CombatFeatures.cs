@@ -338,11 +338,14 @@ namespace NewIEMod
         };
         private static MethodInfo Native(int token)
         {
-            var expected = contracts[token]; var module = typeof(GameState).Module; var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.DeclaringType.FullName != expected.Type || method.Name != expected.Name || method.GetMethodBody() == null)
+            var expected = contracts[token];
+            var module = typeof(GameState).Module;
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType.FullName != expected.Type || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported native combat target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported native combat body: " + expected.Type + "." + expected.Name);
             return method;
         }

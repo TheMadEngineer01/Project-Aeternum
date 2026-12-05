@@ -26,6 +26,13 @@ namespace NewIEMod
         private static string status = "Not loaded";
         private static Settings settings;
         private static int settingsTab;
+        internal static readonly string[] SettingsCategories = {
+            "Controls", "Shortcuts", "Interface", "Inventory", "Characters", "Disposition", "Progression",
+            "Spells", "Abilities", "Wizard", "Combat", "Console", "Tools"
+        };
+#if BEPINEX
+        internal static int SettingsTab { get { return settingsTab; } set { settingsTab = value; } }
+#endif
         private static Vector2 advancedScroll;
         private static UISettings guiUiDraft, guiUiSource;
         private static readonly HashSet<string> reportedErrors = new HashSet<string>();
@@ -65,6 +72,9 @@ namespace NewIEMod
             try
             {
                 var target = VerifyRuntime();
+#if BEPINEX
+                Log("Verified " + Compatibility.RuntimeName(target.Module.ModuleVersionId) + " game profile.");
+#endif
                 UtilityFeatures.Initialize();
                 HotkeyShutdownFeatures.Initialize();
                 AppearanceFeatures.Initialize();
@@ -120,7 +130,9 @@ namespace NewIEMod
                 settings.AbilityUse.Validate();
                 settings.Console.Validate();
                 settings.GameplayTools.Validate();
+#if !BEPINEX
                 settings.MigrateLegacyUtilities(System.IO.Path.Combine(path, "Settings.xml"));
+#endif
                 UIFeatures.SetLayoutSaveHandler(value => { if (!ConfigureUI(value)) throw new InvalidOperationException("Layout save was refused; editor remains open."); SaveSettings(); });
                 session = new OwnedPatchSession(OwnerId, target, typeof(ModMain).GetMethod("ObserveLevelLoaded", BindingFlags.Static | BindingFlags.NonPublic));
                 observations = 0;
@@ -180,11 +192,15 @@ namespace NewIEMod
             VerifyLibrary(typeof(UnityModManager).Assembly, "UnityModManager", new Version(0, 32, 5, 0), "766C60E035F5B3A9A46FD3C523A831B468B0FF4D1AFE27840423812279D58486");
 #endif
             var root = System.IO.Directory.GetParent(Application.dataPath).FullName;
-            var failures = Compatibility.CheckFiles(root);
-            if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
             var assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(assembly => assembly.GetName().Name == "Assembly-CSharp").ToArray();
             if (assemblies.Length != 1) throw new InvalidOperationException("Expected exactly one loaded game assembly.");
+#if BEPINEX
+            return Compatibility.VerifyRuntime(assemblies[0], root);
+#else
+            var failures = Compatibility.CheckFiles(root);
+            if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
             return Compatibility.ResolveLoadedTarget(assemblies[0], root);
+#endif
         }
 
         private static void VerifyLibrary(Assembly assembly, string name, Version version, string hash)
@@ -315,10 +331,12 @@ namespace NewIEMod
 
         internal static void DrawSettings()
         {
+#if !BEPINEX
             GUILayout.Label("New IE Mod — modern recreation");
-            GUILayout.Label(status);
             GUILayout.Label("Options start with game defaults. Changes take effect while the mod is active.");
-            settingsTab = OptionsGui.Tabs(settingsTab, new[] { "Controls", "Shortcuts", "Interface", "Inventory", "Characters", "Disposition", "Progression", "Spells", "Abilities", "Wizard", "Combat", "Console", "Tools" }, 4);
+            settingsTab = OptionsGui.Tabs(settingsTab, SettingsCategories, 4);
+#endif
+            GUILayout.Label(status);
             if (settingsTab != 0)
             {
                 var draft = settings.Clone();
@@ -354,7 +372,9 @@ namespace NewIEMod
                     DebugTools.DrawUI();
                 }
                 OptionsGui.EndScrollView();
+#if !BEPINEX
                 GUILayout.Label("Use the manager's Save button to retain preferences.");
+#endif
                 GUILayout.Label("Completed level loads observed: " + Volatile.Read(ref observations));
                 return;
             }
@@ -368,7 +388,7 @@ namespace NewIEMod
             {
                 GUILayout.Label("Selection and engagement ring width: " + settings.LegacyUtility.CircleWidth.ToString("0.###") + " game units");
                 float sliderWidth = Mathf.Clamp(settings.LegacyUtility.CircleWidth, 0.005f, 0.2f);
-                float ringWidth = OptionsGui.HorizontalSlider(sliderWidth, 0.005f, 0.2f);
+                float ringWidth = OptionsGui.HorizontalSlider("Selection and engagement ring width", sliderWidth, 0.005f, 0.2f);
                 if (Math.Abs(ringWidth - sliderWidth) > 0.00001f)
                     ChangeLegacyUtility(draft => draft.CircleWidth = ringWidth);
                 GUILayout.Label("Applies to current and newly created HUDs. Game default restores separate native widths. SelectCircles accepts widths above this slider's practical range.");
@@ -395,7 +415,7 @@ namespace NewIEMod
             if (settings.LegacyUtility.ZoomReset == ResetZoomMode.Custom)
             {
                 GUILayout.Label("Reset zoom value: " + settings.LegacyUtility.ResetZoom.ToString("0.00") + "×");
-                float reset = OptionsGui.HorizontalSlider(settings.LegacyUtility.ResetZoom, CameraFeatures.ExtendedMinimum, CameraFeatures.ExtendedMaximum);
+                float reset = OptionsGui.HorizontalSlider("Reset zoom value", settings.LegacyUtility.ResetZoom, CameraFeatures.ExtendedMinimum, CameraFeatures.ExtendedMaximum);
                 if (Math.Abs(reset - settings.LegacyUtility.ResetZoom) > 0.0001f) ChangeLegacyUtility(draft => draft.ResetZoom = reset);
                 GUILayout.Label("Uses the game's Reset Zoom control. The camera still enforces its current zoom limits.");
             }
@@ -598,13 +618,14 @@ namespace NewIEMod
             try
             {
                 // The modern mod owns this one XML file. Native game and legacy PlayerPrefs remain outside this command.
-                string path = Compatibility.ResolveFile(installationPath, "Settings.xml");
-                if (System.IO.File.Exists(path) && (System.IO.File.GetAttributes(path) & System.IO.FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidOperationException("The settings file is a filesystem link.");
                 DisableAll();
                 settings = new Settings();
                 if (wasActive) { session.Enable(); ApplyPreferences(); }
-                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+#if BEPINEX
+                previous.DeleteForReset(installationPath, settings);
+#else
+                ConfinedFile.DeleteIfExists(installationPath, "Settings.xml");
+#endif
                 status = "Mod preferences reset to game defaults. Save in the mod options to retain later choices.";
                 Log(status);
                 return true;

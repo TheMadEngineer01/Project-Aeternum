@@ -70,7 +70,8 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, Type result, params Type[] parameters)
         {
             var method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (method == null || method.MetadataToken != token || method.ReturnType != result || method.IsStatic || method.GetMethodBody() == null)
+            if (method == null || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
+                || method.ReturnType != result || method.IsStatic || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported feature target: " + type.Name + "." + name);
             return method;
         }

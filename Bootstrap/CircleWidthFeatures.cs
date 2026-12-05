@@ -29,8 +29,8 @@ namespace NewIEMod
             if (Active || leases.Count != 0) throw new InvalidOperationException("Circle width must be restored before initialization.");
             var target = typeof(InGameHUD).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly,
                 null, Type.EmptyTypes, null);
-            if (typeof(InGameHUD).Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce")
-                || target == null || target.MetadataToken != 100666350 || target.ReturnType != typeof(void) || target.GetMethodBody() == null)
+            if (!Compatibility.IsSupportedModule(typeof(InGameHUD).Module)
+                || target == null || target.MetadataToken != Compatibility.RuntimeToken(target.Module, 100666350) || target.ReturnType != typeof(void) || target.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported native HUD creation target for circle width.");
             patches = new OwnedPatchSet(Owner, new PatchBinding(target,
                 postfix: typeof(CircleWidthFeatures).GetMethod("ObserveAwake", BindingFlags.Static | BindingFlags.NonPublic)));

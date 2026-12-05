@@ -17,7 +17,6 @@ namespace NewIEMod
         public const string HistoricalOwner = "NewIEMod.Utility.HistoricalGameSpeed";
         public const float MinimumMultiplier = 0.5f, MaximumMultiplier = 2f;
         public const float HistoricalFast = 5f, HistoricalSlow = 0.16f;
-        private static readonly Guid GameMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
         private static OwnedPatchSet session, historicalSession;
         private static FieldInfo nativeDebugFactor, resumeTime;
         private static MethodInfo nativeTimeGetter, nativeTimeSetter;
@@ -49,7 +48,8 @@ namespace NewIEMod
             Target(typeof(Cutscene), "get_CutsceneActive", true, 100678490, typeof(bool),
                 "25A608D77804C81FE1681BF4AC6CBE5E438BD6257F50D70143FC8B5276D232E4");
             nativeDebugFactor = typeof(TimeController).GetField("DebugTimeScaleMod", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-            if (nativeDebugFactor == null || nativeDebugFactor.MetadataToken != 67118192 || nativeDebugFactor.FieldType != typeof(float) || nativeDebugFactor.IsStatic)
+            if (nativeDebugFactor == null || nativeDebugFactor.MetadataToken != Compatibility.RuntimeToken(nativeDebugFactor.Module, 67118192)
+                || nativeDebugFactor.FieldType != typeof(float) || nativeDebugFactor.IsStatic)
                 throw new InvalidOperationException("Unsupported native exploration factor field.");
             multiplier = 1f;
             session = new OwnedPatchSet(Owner, new PatchBinding(target, transpiler:
@@ -69,7 +69,8 @@ namespace NewIEMod
             Target(typeof(GameInput), "GetControlkey", true, 100676112, typeof(bool),
                 "61C2E7EC8DB863A946E40E758F6E7D96AB1A149FDAD0C634A3C23A6756DE99B9");
             resumeTime = typeof(TimeController).GetField("m_resumeTime", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-            if (resumeTime == null || resumeTime.MetadataToken != 67118198 || resumeTime.IsStatic || resumeTime.FieldType != typeof(float))
+            if (resumeTime == null || resumeTime.MetadataToken != Compatibility.RuntimeToken(resumeTime.Module, 67118198)
+                || resumeTime.IsStatic || resumeTime.FieldType != typeof(float))
                 throw new InvalidOperationException("Unsupported native resume-speed field.");
             historicalSession = new OwnedPatchSet(HistoricalOwner,
                 new PatchBinding(slow, prefix: Patch("HistoricalSlowRequest")),
@@ -85,13 +86,14 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, bool isStatic, int token, Type result, string expectedHash, params Type[] parameters)
         {
             var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (type.Module.ModuleVersionId != GameMvid || method == null || method.IsStatic != isStatic || method.MetadataToken != token
+            if (!Compatibility.IsSupportedModule(type.Module) || method == null || method.IsStatic != isStatic
+                || method.MetadataToken != Compatibility.RuntimeToken(type.Module, token)
                 || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported exploration speed contract: " + type.Name + "." + name);
             using (var hash = SHA256.Create())
             {
                 var actual = BitConverter.ToString(hash.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
-                if (actual != expectedHash) throw new InvalidOperationException("Unsupported exploration speed body: " + type.Name + "." + name + "; actual SHA256=" + actual);
+                if (actual != Compatibility.RuntimeHash(method, expectedHash)) throw new InvalidOperationException("Unsupported exploration speed body: " + type.Name + "." + name + "; actual SHA256=" + actual);
             }
             return method;
         }

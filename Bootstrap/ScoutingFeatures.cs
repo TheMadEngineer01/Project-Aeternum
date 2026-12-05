@@ -16,7 +16,6 @@ namespace NewIEMod
     {
         public const string Owner = "NewIEMod.Utility.ScoutingDetection";
         public const int PatchCount = 2;
-        private static readonly Guid GameMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
         private static OwnedPatchSet detection;
         private static ScoutingSettings current = new ScoutingSettings();
         private static bool configured;
@@ -180,12 +179,12 @@ namespace NewIEMod
         private static MethodInfo Native(int token)
         {
             var module = typeof(CharacterStats).Module; Contract contract;
-            var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != GameMvid || !contracts.TryGetValue(token, out contract) || method == null
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || !contracts.TryGetValue(token, out contract) || method == null
                 || method.DeclaringType.FullName != contract.Type || method.Name != contract.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported scouting native contract: " + token);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != contract.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != Compatibility.RuntimeHash(method, contract.Hash))
                     throw new InvalidOperationException("Native scouting body differs: " + method.DeclaringType.FullName + "." + method.Name);
             return method;
         }

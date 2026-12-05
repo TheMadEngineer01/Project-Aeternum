@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using NewIEMod.Core;
 
 namespace NewIEMod
 {
@@ -23,6 +24,15 @@ namespace NewIEMod
                 || StatFilePath.IndexOf(':') >= 0 || StatFilePath.Replace('\\', '/').Split('/').Length > 20
                 || Array.IndexOf(StatFilePath.Replace('\\', '/').Split('/'), "..") >= 0))
                 throw new ArgumentException("The character stat file must stay inside the mod folder.");
+        }
+
+        internal void ValidateFileSelection()
+        {
+            // Preserve older preferences on load. Enforce the intended directories
+            // when the user changes the path and when the feature opens the file.
+            Validate();
+            if (!String.IsNullOrWhiteSpace(StatFilePath))
+                CharacterStatFile.ValidatePath(StatFilePath);
         }
     }
 }

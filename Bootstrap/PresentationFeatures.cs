@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Xml;
 using HarmonyLib;
 using NewIEMod.Core;
 using UnityEngine;
@@ -181,37 +180,17 @@ namespace NewIEMod
                 foreach (var gender in new[] { "males", "females" })
                 {
                     var key = race + "-" + gender;
-                    var path = Path.Combine(modPath, "Data", "Names", key + ".txt");
-                    var names = File.ReadAllLines(path).Select(value => value.Trim()).Where(value => value.Length > 0).ToArray();
-                    if (names.Length == 0 || names.Any(value => value.Length > 150)) throw new ArgumentException("A backer name list is empty or contains an overly long name: " + key);
-                    loaded.Add(key, names);
+                    using (var stream = ConfinedFile.OpenRead(Path.Combine(modPath, "Data", "Names"), key + ".txt"))
+                        loaded.Add(key, PresentationAssetFile.ReadNames(stream, key));
                 }
             foreach (var pair in loaded) nameLists.Add(pair.Key, pair.Value);
         }
         private static void ReadMemorials(string relative)
         {
-            var root = Path.GetFullPath(Path.Combine(modPath, "Custom"));
-            var path = Path.GetFullPath(Path.Combine(root, relative));
-            if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                throw new ArgumentException("Memorial entries must be an ordinary file inside the mod's Custom folder.");
-            for (var currentPath = Path.GetDirectoryName(path); currentPath.Length >= root.Length; currentPath = Path.GetDirectoryName(currentPath))
-            {
-                if ((File.GetAttributes(currentPath) & FileAttributes.ReparsePoint) != 0) throw new ArgumentException("Memorial entries cannot traverse filesystem links.");
-                if (string.Equals(currentPath, root, StringComparison.OrdinalIgnoreCase)) break;
-            }
-            if (new FileInfo(path).Length > 8 * 1024 * 1024) throw new ArgumentException("Memorial XML exceeds eight MiB.");
-            var document = new XmlDocument { XmlResolver = null };
-            using (var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 8 * 1024 * 1024 })) document.Load(reader);
-            if (document.DocumentElement == null) throw new ArgumentException("Memorial XML has no root element.");
-            var entries = new List<MemorialContainer.Memorial>();
-            foreach (XmlNode node in document.DocumentElement.ChildNodes)
-            {
-                if (node.NodeType != XmlNodeType.Element) continue;
-                var fields = node.ChildNodes.Cast<XmlNode>().Where(value => value.NodeType == XmlNodeType.Element).ToArray();
-                if (fields.Length != 2) throw new ArgumentException("Each memorial entry must contain its name and text.");
-                entries.Add(new MemorialContainer.Memorial(fields[0].InnerText, fields[1].InnerText));
-            }
-            if (entries.Count == 0) throw new ArgumentException("Memorial XML contains no entries.");
+            MemorialFileEntry[] parsed;
+            using (var stream = ConfinedFile.OpenRead(Path.Combine(modPath, "Custom"), relative))
+                parsed = MemorialFile.Read(stream);
+            var entries = parsed.Select(entry => new MemorialContainer.Memorial(entry.Name, entry.Text)).ToArray();
             customMemorials.Clear(); customMemorials.AddRange(entries);
         }
         private static void Set(OwnedPatchSet feature, bool value) { if (value) feature.Enable(); else feature.Disable(); }
@@ -220,8 +199,9 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, Type result, params Type[] args)
         {
             var method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, args, null);
-            if (method == null || method.MetadataToken != token || method.ReturnType != result || method.GetMethodBody() == null
-                || method.Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce"))
+            if (method == null || !Compatibility.IsSupportedModule(method.Module)
+                || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token) || method.ReturnType != result
+                || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported presentation target: " + type.Name + "." + name);
             return method;
         }

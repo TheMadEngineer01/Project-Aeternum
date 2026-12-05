@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace NewIEMod
 {
-    // The original controls still draw and handle mouse input. Only the BepInEx
-    // title-window scope supplies an additional controller action.
+    // BepInEx tracks focus and help for these existing controls inside its options window.
     internal static class OptionsGui
     {
 #if BEPINEX
@@ -17,10 +16,20 @@ namespace NewIEMod
 
         internal static bool ChoiceButton(string label, string focusLabel, params GUILayoutOption[] options)
         {
+            return ChoiceButton(label, focusLabel, focusLabel, options);
+        }
+
+        internal static bool ChoiceButton(string label, string focusLabel, string helpKey, params GUILayoutOption[] options)
+        {
+            return StyledButton(label, focusLabel, helpKey, GUI.skin.button, options);
+        }
+
+        internal static bool StyledButton(string label, string focusLabel, string helpKey, GUIStyle style, params GUILayoutOption[] options)
+        {
 #if BEPINEX
-            var control = Focus?.Control(focusLabel);
+            var control = Focus?.Control(focusLabel, helpKey);
 #endif
-            bool clicked = GUILayout.Button(label, options);
+            bool clicked = GUILayout.Button(label, style, options);
 #if BEPINEX
             if (control != null)
             {
@@ -49,57 +58,61 @@ namespace NewIEMod
 
         internal static int Tabs(int value, string[] choices, int columns, params GUILayoutOption[] options)
         {
-            return Grid(value, choices, columns, true, options);
+            return GUILayout.SelectionGrid(value, choices, columns, options);
         }
 
         internal static int SelectionGrid(int value, string[] choices, int columns, params GUILayoutOption[] options)
         {
-            return Grid(value, choices, columns, false, options);
+            return SelectionGrid(choices.Length == 0 ? "Choice" : "Choice: " + choices[0], value, choices, columns, options);
         }
 
-        private static int Grid(int value, string[] choices, int columns, bool tabs, GUILayoutOption[] options)
+        internal static int SelectionGrid(string key, int value, string[] choices, int columns, params GUILayoutOption[] options)
         {
 #if BEPINEX
-            var control = choices.Length == 0 ? null : Focus?.Control(tabs ? TitleMenuFocus.TabLabel : "Choice: " + choices[0]);
+            var control = choices.Length == 0 ? null : Focus?.Control(key, adjustable: true);
             if (control != null)
             {
-                int step = Focus.HorizontalStep(control, tabs);
+                int step = Focus.HorizontalStep(control);
                 if (step != 0)
                 {
-                    int next = tabs ? (value + step + choices.Length) % choices.Length
-                        : Mathf.Clamp(value + step, 0, choices.Length - 1);
+                    int next = Mathf.Clamp(value + step, 0, choices.Length - 1);
                     if (next != value)
                     {
                         value = next;
                         GUI.changed = true;
-                        if (tabs) Focus.ResetScroll();
                     }
                 }
             }
 #endif
             int result = GUILayout.SelectionGrid(value, choices, columns, options);
 #if BEPINEX
-            if (control != null)
-            {
-                Focus.Record(control);
-                if (tabs && result != value) Focus.ResetScroll();
-            }
+            if (control != null) Focus.Record(control);
 #endif
             return result;
         }
 
         internal static float HorizontalSlider(float value, float minimum, float maximum, params GUILayoutOption[] options)
         {
+            return HorizontalSlider("Slider", value, minimum, maximum, options);
+        }
+
+        internal static float HorizontalSlider(string key, float value, float minimum, float maximum, params GUILayoutOption[] options)
+        {
+            float step = (maximum - minimum) / 100f;
+            if (minimum == Mathf.Round(minimum) && maximum == Mathf.Round(maximum) && maximum - minimum >= 3f)
+                step = Mathf.Max(1f, step);
+            return SteppedSlider(key, value, minimum, maximum, step, options);
+        }
+
+        internal static float SteppedSlider(string key, float value, float minimum, float maximum, float step, params GUILayoutOption[] options)
+        {
 #if BEPINEX
-            var control = Focus?.Control("Slider");
+            var control = Focus?.Control(key, adjustable: true);
             if (control != null)
             {
-                int direction = Focus.HorizontalStep(control, false);
+                int direction = Focus.HorizontalStep(control);
                 if (direction != 0)
                 {
-                    float step = (maximum - minimum) / 100f;
-                    if (minimum == Mathf.Round(minimum) && maximum == Mathf.Round(maximum) && maximum - minimum >= 3f)
-                        step = Mathf.Max(1f, step);
                     float next = Mathf.Clamp(value + direction * step, minimum, maximum);
                     if (next != value) { value = next; GUI.changed = true; }
                 }
@@ -130,7 +143,7 @@ namespace NewIEMod
                 if (Focus.Take(control, TitleMenuCommand.Accept))
                 {
                     GUI.FocusControl(control.Key);
-                    Focus.BeginText(control, result);
+                    if (Focus.ControllerMode) Focus.BeginText(control, result);
                 }
             }
 #endif

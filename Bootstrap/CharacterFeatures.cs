@@ -22,7 +22,7 @@ namespace NewIEMod
         public static CharacterSettings Current { get { return current.Clone(); } }
         public static string Status { get { return notice; } }
 
-        // Exact raw native IL-body hashes for the 3.10 GOG module.
+        // Raw 3.10 GOG method hashes are the keys for storefront-specific rebinding.
         private sealed class NativeContract
         {
             internal readonly string Type, Name, Hash;
@@ -44,12 +44,13 @@ namespace NewIEMod
             NativeContract expected;
             if (!contracts.TryGetValue(token, out expected)) throw new InvalidOperationException("Undeclared character native contract.");
             var module = typeof(CharacterStats).Module;
-            var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.DeclaringType.FullName != expected.Type
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType.FullName != expected.Type
                 || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported character target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported character method body: " + expected.Type + "." + expected.Name);
             return method;
         }
@@ -71,7 +72,8 @@ namespace NewIEMod
             for (int index = 0; index < attributes.Length; index++)
             {
                 var field = typeof(CharacterStats).GetField(attributes[index], BindingFlags.Public | BindingFlags.Instance);
-                if (field == null || field.MetadataToken != attributeTokens[index] || field.FieldType != typeof(int)
+                if (field == null || field.MetadataToken != Compatibility.RuntimeToken(field.Module, attributeTokens[index])
+                || field.FieldType != typeof(int)
                     || !field.GetCustomAttributesData().Any(value => value.AttributeType.Name == "Persistent"))
                     throw new InvalidOperationException("Unsupported persistent base attribute field: " + attributes[index]);
             }
@@ -121,17 +123,9 @@ namespace NewIEMod
         public static void CreateEmptyTemplate(CharacterSettings settings)
         {
             if (!initialized) throw new InvalidOperationException("Character features have not been initialized.");
-            if (settings == null) throw new ArgumentNullException("settings"); settings.Validate();
-            string relative = settings.StatFilePath.Replace('\\', '/');
-            if (!relative.StartsWith("Custom/", StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Create editable templates inside Custom/. Packaged examples are in Data/Examples/.");
-            string path = Compatibility.ResolveFile(modRoot, settings.StatFilePath);
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string template = settings.Format == CharacterStatFileFormat.RewriteJson ? "{\"companionStats\":[]}" : "<?xml version=\"1.0\" encoding=\"utf-8\"?><root/>";
-            using (var stream = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                var bytes = CharacterStatFile.Encode(template); stream.Write(bytes, 0, bytes.Length);
-            }
+            if (settings == null) throw new ArgumentNullException("settings");
+            settings.Validate();
+            CharacterStatFile.CreateEmptyTemplate(modRoot, settings.StatFilePath, settings.Format);
             notice = "Created empty editable template: " + settings.StatFilePath + ". Add named entries, then enable and import.";
         }
 
@@ -272,9 +266,19 @@ namespace NewIEMod
                 var draft = ModMain.Preferences.Characters.Clone(); draft.Scope = (CharacterStatScope)index; configure(draft);
             }, 1302);
             if (lastDisplayedPath != selected.StatFilePath) { lastDisplayedPath = selected.StatFilePath; pathEdit = selected.StatFilePath; }
-            GUILayout.BeginHorizontal(); GUILayout.Label("File inside the mod folder", GUILayout.Width(180f));
+            GUILayout.BeginHorizontal(); GUILayout.Label("File under Custom or Data/Examples", GUILayout.Width(180f));
             pathEdit = OptionsGui.PathField("Character stat file path", pathEdit, GUILayout.MinWidth(300f));
-            if (OptionsGui.Button("Select file", GUILayout.Width(90f))) { var draft = selected.Clone(); draft.StatFilePath = pathEdit; configure(draft); }
+            if (OptionsGui.Button("Select file", GUILayout.Width(90f)))
+            {
+                try
+                {
+                    var draft = selected.Clone();
+                    draft.StatFilePath = pathEdit;
+                    draft.ValidateFileSelection();
+                    configure(draft);
+                }
+                catch (ArgumentException error) { ReportFailure("character stat file selection", error); }
+            }
             GUILayout.EndHorizontal();
             if (OptionsGui.Button("Create empty template if file is absent", GUILayout.Width(300f)))
             {

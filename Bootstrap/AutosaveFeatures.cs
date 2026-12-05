@@ -52,13 +52,13 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, bool isStatic, Type result, string bodyHash, params Type[] parameters)
         {
             var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (type.Module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.MetadataToken != token
+            if (!Compatibility.IsSupportedModule(type.Module) || method == null || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
                 || method.IsStatic != isStatic || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported autosave target: " + type.Name + "." + name);
             using (var hash = SHA256.Create())
             {
                 string actual = BitConverter.ToString(hash.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
-                if (actual != bodyHash) throw new InvalidOperationException("Unsupported autosave body: " + type.Name + "." + name + "; actual SHA256=" + actual);
+                if (actual != Compatibility.RuntimeHash(method, bodyHash)) throw new InvalidOperationException("Unsupported autosave body: " + type.Name + "." + name + "; actual SHA256=" + actual);
             }
             return method;
         }

@@ -16,6 +16,10 @@
     <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' != 'BepInEx'"><HintPath>..\lib\0Harmony.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(BepInExCorePath)\0Harmony.dll</HintPath><Private>False</Private></Reference>
     <Compile Include="Compatibility.cs" />
+    <Compile Include="ConfinedFile.cs" />
+    <Compile Include="ConfinedFile.EditableXml.cs" />
+    <Compile Include="EditableXmlFile.cs" />
+    <Compile Include="SteamRuntimeProfile.cs" />
     <Compile Include="OwnedPatchSession.cs" />
     <Compile Include="OwnedPatchSet.cs" />
     <Compile Include="CircleVisibility.cs" />
@@ -32,6 +36,10 @@
     <Compile Include="AbilityUsePolicy.cs" />
     <Compile Include="ConsolePolicy.cs" />
     <Compile Include="GameplayToolsPolicy.cs" />
+    <Compile Include="OptionsWindowLayout.cs" />
+    <Compile Include="PresentationAssetFile.cs" />
+    <Compile Include="BoundedXml.cs" />
+    <Compile Include="MemorialFile.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

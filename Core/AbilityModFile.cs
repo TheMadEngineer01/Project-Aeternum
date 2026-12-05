@@ -108,30 +108,22 @@ namespace NewIEMod.Core
         public static byte[] Encode(string text) { return new UTF8Encoding(false, true).GetBytes(text); }
         public static string ResolvePath(string modRoot, string relativePath)
         {
-            string path = Compatibility.ResolveFile(modRoot, relativePath);
-            // Refuse reparse-point indirection in existing path components. A lexically
-            // confined filename must also stay in its declared folder on disk.
-            string root = Path.GetFullPath(modRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            for (string component = path; !String.Equals(component, root, StringComparison.OrdinalIgnoreCase); component = Path.GetDirectoryName(component))
-            {
-                if (String.IsNullOrEmpty(component)) throw new InvalidDataException("Ability file escapes the mod folder.");
-                if ((File.Exists(component) || Directory.Exists(component)) && (File.GetAttributes(component) & FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidDataException("Ability files cannot traverse symbolic links or junctions.");
-            }
-            return path;
+            return ConfinedFile.ResolvePath(modRoot, relativePath);
         }
         public static AbilityModEntry[] Load(string modRoot, string relativePath)
         {
-            using (var stream = File.Open(ResolvePath(modRoot, relativePath), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var stream = ConfinedFile.OpenRead(modRoot, relativePath))
             {
-                if (stream.Length > MaximumBytes) throw new InvalidDataException("Ability files are limited to one MiB.");
-                var bytes = new byte[(int)stream.Length]; int read = 0;
+                long length = stream.Length;
+                if (length > MaximumBytes) throw new InvalidDataException("Ability files are limited to one MiB.");
+                var bytes = new byte[(int)length]; int read = 0;
                 while (read < bytes.Length)
                 {
                     int count = stream.Read(bytes, read, bytes.Length - read);
                     if (count == 0) throw new EndOfStreamException("Ability file ended during the read.");
                     read += count;
                 }
+                if (stream.ReadByte() >= 0) throw new InvalidDataException("The ability file changed during the read.");
                 return Parse(bytes);
             }
         }

@@ -28,10 +28,12 @@ namespace NewIEMod
             InventoryContracts.Method(100676579); InventoryContracts.Method(100676585);
             InventoryContracts.Method(100670621);
             var rawGuid = typeof(InstanceID).GetField("m_Guid", BindingFlags.Instance | BindingFlags.Public);
-            if (rawGuid == null || rawGuid.MetadataToken != 67118347 || rawGuid.IsStatic || rawGuid.FieldType != typeof(Guid))
+            if (rawGuid == null || rawGuid.MetadataToken != Compatibility.RuntimeToken(rawGuid.Module, 67118347)
+                || rawGuid.IsStatic || rawGuid.FieldType != typeof(Guid))
                 throw new InvalidOperationException("Unsupported native raw persistence identity field.");
             lootContainer = typeof(UILootManager).GetField("m_Container", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (lootContainer == null || lootContainer.MetadataToken != 67114264 || lootContainer.FieldType != typeof(Container))
+            if (lootContainer == null || lootContainer.MetadataToken != Compatibility.RuntimeToken(lootContainer.Module, 67114264)
+                || lootContainer.FieldType != typeof(Container))
                 throw new InvalidOperationException("Unsupported native loot-window ownership field.");
             clicks = new OwnedPatchSet(Owner, new PatchBinding(InventoryContracts.Method(100668285),
                 prefix: InventoryContracts.Patch(typeof(DropItemsFeatures), "ClickBefore")));

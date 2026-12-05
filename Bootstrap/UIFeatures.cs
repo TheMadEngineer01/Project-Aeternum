@@ -29,7 +29,7 @@ namespace NewIEMod
         private static readonly HashSet<Transform> portraitTransforms = new HashSet<Transform>();
         private static readonly Dictionary<Transform, Vector3> portraitWritten = new Dictionary<Transform, Vector3>();
         private static readonly Dictionary<Transform, Vector3> portraitNativeWritten = new Dictionary<Transform, Vector3>();
-        private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+        private static HudAssets hudAssets = new HudAssets();
         private static readonly List<UnityEngine.Object> clones = new List<UnityEngine.Object>();
         private static Transform uiRoot;
         private static readonly string[] paths = { "HUD/Bottom/ActionBarWindow/ActionBar/FormationButtonSet", "HUD/Bottom/PartyBarWindow/PartyBar/PartyPortraitBar", "HUD/Bottom/PartyBarWindow/SolidHud", "HUD/Bottom/ActionBarWindow/ActionBar/trimB", "HUD/Bottom/PartyBarWindow/AbilitiesBar", "HUD/Bottom/ActionBarWindow/ActionBar/ButtonsLeft", "HUD/Bottom/ActionBarWindow/ActionBar/ButtonsRight", "HUD/Bottom/ActionBarWindow/ActionBar/TimeWidget", "HUD/Bottom/ConsoleWindow" };
@@ -51,6 +51,20 @@ namespace NewIEMod
         private static int viewportWidth, viewportHeight;
         private static readonly Dictionary<string, string> pendingPaths = new Dictionary<string, string>();
         private static readonly Dictionary<string, string> committedPaths = new Dictionary<string, string>();
+
+        private sealed class HudAssets
+        {
+            internal string ButtonPath, FramePath;
+            internal Texture2D Button, Frame;
+            internal PngDimensions FrameSize;
+            internal HudFrameBorders Borders;
+
+            internal void ReleaseExcept(HudAssets retained)
+            {
+                if (Button && Button != retained.Button) UnityEngine.Object.Destroy(Button);
+                if (Frame && Frame != retained.Frame) UnityEngine.Object.Destroy(Frame);
+            }
+        }
         public static string DescribeNativeButtonAtlas()
         {
             var manager = UIOptionsManager.Instance;
@@ -99,8 +113,8 @@ namespace NewIEMod
         {
             if (host || tooltipPatches != null || layoutPatches != null) throw new InvalidOperationException("The UI module is already initialized.");
             modPath = Path.GetFullPath(folder);
-            if (gridStarted == null || gridStarted.MetadataToken != 67120307 || gridStarted.FieldType != typeof(bool)
-                || gridStarted.Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce"))
+            if (gridStarted == null || !Compatibility.IsSupportedModule(gridStarted.Module)
+                || gridStarted.MetadataToken != Compatibility.RuntimeToken(gridStarted.Module, 67120307) || gridStarted.FieldType != typeof(bool))
                 throw new InvalidOperationException("The native HUD grid startup contract differs.");
             nativeTipPosition = Target(typeof(UIMapTooltip), "UpdatePosition", 100668186, typeof(void));
             tooltipPatches = new OwnedPatchSet(TooltipOwner,
@@ -135,8 +149,9 @@ namespace NewIEMod
                 try { action(); } catch (Exception error) { errors.Add(error); }
             if (host) UnityEngine.Object.Destroy(host);
             host = null;
-            foreach (var texture in textures.Values) if (texture) UnityEngine.Object.Destroy(texture);
-            textures.Clear(); pendingPaths.Clear(); committedPaths.Clear(); persistLayout = null; editorOriginal = null;
+            var emptyAssets = new HudAssets();
+            hudAssets.ReleaseExcept(emptyAssets); hudAssets = emptyAssets;
+            pendingPaths.Clear(); committedPaths.Clear(); persistLayout = null; editorOriginal = null;
             tooltipPatches = null; layoutPatches = null; current = new UISettings();
             if (errors.Count != 0) throw new AggregateException("UI shutdown failed.", errors);
         }
@@ -147,23 +162,31 @@ namespace NewIEMod
         {
             if (options == null) options = new UISettings();
             options.Validate();
-            PreflightAssets(options, active);
             var previous = current.Clone();
             var previousEnabled = enabled;
-            try { ApplyCore(options, active); }
+            var previousAssets = hudAssets;
+            var proposedAssets = PrepareAssets(options, active, previousAssets);
+            try { ApplyCore(options, active, proposedAssets); }
             catch (Exception transition)
             {
-                try { ApplyCore(previous, previousEnabled); }
+                try { ApplyCore(previous, previousEnabled, previousAssets); }
                 catch (Exception rollback) { throw new AggregateException("UI transition and rollback failed.", transition, rollback); }
+                finally
+                {
+                    proposedAssets.ReleaseExcept(hudAssets);
+                    previousAssets.ReleaseExcept(hudAssets);
+                }
                 throw;
             }
+            previousAssets.ReleaseExcept(hudAssets);
         }
-        private static void ApplyCore(UISettings options, bool active)
+        private static void ApplyCore(UISettings options, bool active, HudAssets assets)
         {
             RestoreLayout();
             RestoreTips();
             enabled = active;
             current = options.Clone();
+            hudAssets = assets;
             if (!active || !options.EnableCustomUI) { editorOpen = false; dragging = false; }
             var tooltips = active && (options.OneTooltip || options.InstantHighlightTooltips || options.WorldPartyTooltips || options.EnableCustomUI);
             Set(tooltipPatches, tooltips);
@@ -270,7 +293,7 @@ namespace NewIEMod
             }
             UIPartyPortraitBar.Instance.RepositionPortraits();
             ApplyPortraitOptions();
-            ApplyButtonTexture(left, right);
+            ApplyButtonTexture(left);
             // Alternate orientation changes the row count. Fit its zero-offset baseline before applying an exact editor delta.
             ApplyButtonGroupBaseline(left, current.HorizontalHud && leftApplied, leftArrangement);
             ApplyButtonGroupBaseline(right, current.HorizontalHud && rightApplied, rightArrangement);
@@ -483,7 +506,8 @@ namespace NewIEMod
                 if (instruction.Calls(getter)) { instruction.opcode = OpCodes.Call; instruction.operand = Patch("ReadPortraitPosition"); changes++; }
                 else if (instruction.Calls(setter)) { instruction.opcode = OpCodes.Call; instruction.operand = Patch("WritePortraitPosition"); changes++; }
             }
-            var expected = __originalMethod.MetadataToken == 100668519 ? 12 : __originalMethod.MetadataToken == 100668548 ? 3 : __originalMethod.MetadataToken == 100668521 ? 1 : 2;
+            var token = Compatibility.BaselineToken(__originalMethod.Module, __originalMethod.MetadataToken);
+            var expected = token == 100668519 ? 12 : token == 100668548 ? 3 : token == 100668521 ? 1 : 2;
             if (changes != expected) throw new InvalidOperationException("The exact native portrait coordinate site count differs in " + __originalMethod.Name);
             return code;
         }
@@ -664,73 +688,78 @@ namespace NewIEMod
             finally { restoringLayout = false; }
         }
 
-        private static string AssetPath(string relative)
+        private static Texture2D DecodeTexture(string name, byte[] bytes, PngDimensions size, bool readable)
         {
-            if (string.IsNullOrWhiteSpace(relative)) return null;
-            var root = Path.GetFullPath(Path.Combine(modPath, "Custom"));
-            var path = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
-            if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Presentation assets must remain inside the Custom folder.");
-            RequireRegularPath(path, root);
-            return path;
-        }
-        private static void RequireRegularPath(string path, string root)
-        {
-            for (var currentPath = path; currentPath.Length >= root.Length; currentPath = Path.GetDirectoryName(currentPath))
-            {
-                if ((File.GetAttributes(currentPath) & FileAttributes.ReparsePoint) != 0) throw new ArgumentException("Presentation assets cannot traverse filesystem links.");
-                if (string.Equals(currentPath, root, StringComparison.OrdinalIgnoreCase)) break;
-            }
-        }
-        private static Texture2D LoadTexture(string relative)
-        {
-            var path = AssetPath(relative);
-            if (path == null) return null;
-            Texture2D cached;
-            if (textures.TryGetValue(path, out cached) && cached) return cached;
-            var bytes = File.ReadAllBytes(path);
-            if (bytes.Length < 24 || bytes.Length > 32 * 1024 * 1024 || bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71)
-                throw new ArgumentException("Custom textures must be PNG files no larger than 32 MiB.");
-            var width = ReadBigEndian(bytes, 16); var height = ReadBigEndian(bytes, 20);
-            if (width <= 0 || height <= 0 || width > 8192 || height > 8192 || (long)width * height > 33554432)
-                throw new ArgumentException("Custom texture dimensions exceed the supported limit.");
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             try
             {
-                if (!ImageConversion.LoadImage(texture, bytes, !(width == 512 && height == 256))) throw new ArgumentException("Custom PNG could not be decoded.");
-                texture.name = "NewIEMod.Custom." + Path.GetFileName(path);
-                textures[path] = texture;
+                if (!ImageConversion.LoadImage(texture, bytes, !readable)) throw new InvalidDataException("Custom PNG could not be decoded.");
+                if (texture.width != size.Width || texture.height != size.Height)
+                    throw new InvalidDataException("Decoded custom PNG dimensions differ from its validated header.");
+                texture.name = "NewIEMod.Custom." + Path.GetFileName(name);
                 return texture;
             }
             catch { UnityEngine.Object.Destroy(texture); throw; }
         }
-        private static int ReadBigEndian(byte[] bytes, int at) { return (bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]; }
-        private static void PreflightAssets(UISettings options, bool active)
+
+        private static HudAssets PrepareAssets(UISettings options, bool active, HudAssets previous)
         {
-            if (!active || !options.EnableCustomUI) return;
-            if (options.UseCustomButtonTexture)
+            var proposed = new HudAssets();
+            if (!active || !options.EnableCustomUI) return proposed;
+            var root = Path.Combine(modPath, "Custom");
+            try
             {
-                var texture = LoadTexture(options.ButtonTexturePath);
-                var legacy = options.CustomButtonLayout != ButtonTextureLayout.Native;
-                var requiredHeight = legacy ? 256 : 512;
-                if (texture.width != 512 || texture.height != requiredHeight)
-                    throw new ArgumentException(legacy ? "A legacy button PNG must be 512x256 pixels." : "A native-layout button PNG must be 512x512 pixels.");
+                if (options.UseCustomButtonTexture) PrepareButtons(root, options, previous, proposed);
+                if (!string.IsNullOrEmpty(options.FramePath)) PrepareFrame(root, options.FramePath, previous, proposed);
+                return proposed;
             }
-            if (!string.IsNullOrEmpty(options.FramePath))
-            {
-                var texture = LoadTexture(options.FramePath);
-                var config = Path.ChangeExtension(AssetPath(options.FramePath), ".txt");
-                RequireRegularPath(config, Path.GetDirectoryName(config));
-                var lines = File.ReadAllLines(config);
-                int left, bottom, right;
-                if (lines.Length < 3 || !int.TryParse(lines[0], out left) || !int.TryParse(lines[1], out bottom) || !int.TryParse(lines[2], out right)
-                    || left < 0 || right < 0 || bottom < 0 || left + right >= texture.width || bottom >= texture.height)
-                    throw new ArgumentException("A frame's companion .txt must contain valid left width, bottom height, and right width in pixels.");
-            }
+            catch { proposed.ReleaseExcept(previous); throw; }
         }
-        private static void ApplyButtonTexture(Transform left, Transform right)
+
+        private static void PrepareButtons(string root, UISettings options, HudAssets previous, HudAssets proposed)
         {
-            if (!current.UseCustomButtonTexture) return;
-            var texture = LoadTexture(current.ButtonTexturePath);
+            var relative = options.ButtonTexturePath;
+            proposed.ButtonPath = ConfinedFile.ResolvePath(root, relative);
+            var legacy = options.CustomButtonLayout != ButtonTextureLayout.Native;
+            int requiredHeight = legacy ? 256 : 512;
+            string sizeError = legacy ? "A legacy button PNG must be 512x256 pixels." : "A native-layout button PNG must be 512x512 pixels.";
+            if (previous.Button && string.Equals(proposed.ButtonPath, previous.ButtonPath, StringComparison.OrdinalIgnoreCase))
+            {
+                if (previous.Button.width != 512 || previous.Button.height != requiredHeight) throw new InvalidDataException(sizeError);
+                proposed.Button = previous.Button;
+                return;
+            }
+            byte[] bytes;
+            PngDimensions size;
+            using (var stream = ConfinedFile.OpenRead(root, relative))
+                bytes = PresentationAssetFile.ReadPng(stream, out size, Math.Min(512, SystemInfo.maxTextureSize));
+            if (size.Width != 512 || size.Height != requiredHeight) throw new InvalidDataException(sizeError);
+            proposed.Button = DecodeTexture(proposed.ButtonPath, bytes, size, legacy);
+        }
+
+        private static void PrepareFrame(string root, string relative, HudAssets previous, HudAssets proposed)
+        {
+            proposed.FramePath = ConfinedFile.ResolvePath(root, relative);
+            byte[] bytes = null;
+            if (previous.Frame && string.Equals(proposed.FramePath, previous.FramePath, StringComparison.OrdinalIgnoreCase))
+            {
+                proposed.FrameSize = previous.FrameSize;
+                proposed.Frame = previous.Frame;
+            }
+            else
+            {
+                using (var stream = ConfinedFile.OpenRead(root, relative))
+                    bytes = PresentationAssetFile.ReadPng(stream, out proposed.FrameSize, SystemInfo.maxTextureSize);
+            }
+            using (var stream = ConfinedFile.OpenRead(root, Path.ChangeExtension(relative, ".txt")))
+                proposed.Borders = PresentationAssetFile.ReadFrameBorders(stream, proposed.FrameSize);
+            if (bytes != null) proposed.Frame = DecodeTexture(proposed.FramePath, bytes, proposed.FrameSize, false);
+        }
+
+        private static void ApplyButtonTexture(Transform left)
+        {
+            var texture = hudAssets.Button;
+            if (!texture) return;
             var source = left ? left.Find("01.Attack/Background") : null;
             var sourceSprite = source ? source.GetComponent<UISprite>() : null;
             var nativeAtlas = sourceSprite ? sourceSprite.atlas : null;
@@ -777,7 +806,7 @@ namespace NewIEMod
                             clone.pixelSize = original.pixelSize;
                             clone.spriteMaterial = new Material(original.spriteMaterial);
                             clones.Add(clone.spriteMaterial);
-                            clone.spriteMaterial.mainTexture = legacy ? LegacyComposite(original.texture, texture, current.ButtonTexturePath) : texture;
+                            clone.spriteMaterial.mainTexture = legacy ? LegacyComposite(original.texture, texture) : texture;
                             copies.Add(original, clone);
                         }
                         layoutValues.Set(sprite, "atlas", () => sprite.atlas, value => sprite.atlas = value, clone);
@@ -817,11 +846,8 @@ namespace NewIEMod
         }
         private static void AddLegacyRect(Dictionary<string, Rect> result, bool repacked, string name, int originalX, int originalY, int repackedX, int repackedY, int width = 42, int height = 42)
         { result.Add(name, new Rect(repacked ? repackedX : originalX, repacked ? repackedY : originalY, width, height)); }
-        private static Texture2D LegacyComposite(Texture native, Texture2D legacy, string path)
+        private static Texture2D LegacyComposite(Texture native, Texture2D legacy)
         {
-            var key = "legacy-composite:" + native.GetInstanceID() + ":" + AssetPath(path);
-            Texture2D cached;
-            if (textures.TryGetValue(key, out cached) && cached) return cached;
             var before = RenderTexture.active;
             var temporary = RenderTexture.GetTemporary(native.width, native.height, 0);
             var readable = new Texture2D(native.width, native.height, TextureFormat.RGBA32, false);
@@ -836,10 +862,10 @@ namespace NewIEMod
                 // Source PNG coordinates are top-left; Unity pixel arrays are bottom-left.
                 for (var y = 0; y < 256; y++) Array.Copy(legacyPixels, y * 512, pixels, (y + 256) * 1024 + 512, 512);
                 composite = new Texture2D(1024, 512, TextureFormat.RGBA32, false);
-                composite.name = "NewIEMod.Custom.ButtonComposite." + Path.GetFileName(Path.GetDirectoryName(AssetPath(path)));
+                composite.name = "NewIEMod.Custom.ButtonComposite";
                 composite.filterMode = native.filterMode; composite.wrapMode = TextureWrapMode.Clamp;
                 composite.SetPixels32(pixels); composite.Apply(false, false);
-                textures[key] = composite;
+                clones.Add(composite);
                 return composite;
             }
             catch { if (composite) UnityEngine.Object.Destroy(composite); throw; }
@@ -847,10 +873,11 @@ namespace NewIEMod
         }
         private static void ApplyFrame()
         {
-            if (string.IsNullOrEmpty(current.FramePath)) return;
-            var texture = LoadTexture(current.FramePath);
-            var lines = File.ReadAllLines(Path.ChangeExtension(AssetPath(current.FramePath), ".txt"));
-            frameLeft = int.Parse(lines[0], CultureInfo.InvariantCulture); frameBottom = int.Parse(lines[1], CultureInfo.InvariantCulture); frameRight = int.Parse(lines[2], CultureInfo.InvariantCulture);
+            var texture = hudAssets.Frame;
+            if (!texture) return;
+            frameLeft = hudAssets.Borders.Left;
+            frameBottom = hudAssets.Borders.Bottom;
+            frameRight = hudAssets.Borders.Right;
             var hud = Find("HUD");
             if (!hud) return;
             var nativeTrim = Find("HUD/Trim");
@@ -901,18 +928,19 @@ namespace NewIEMod
                 else
                 {
                     GUILayout.Label("Custom sheet packing:");
-                    settings.CustomButtonLayout = (ButtonTextureLayout)OptionsGui.SelectionGrid((int)settings.CustomButtonLayout, new[] { "Current native", "Original legacy", "Repacked legacy" }, 3);
+                    settings.CustomButtonLayout = (ButtonTextureLayout)OptionsGui.SelectionGrid("Custom sheet packing", (int)settings.CustomButtonLayout,
+                        new[] { "Current native", "Original legacy", "Repacked legacy" }, 3);
                     settings.UseCustomButtonTexture = OptionsGui.Toggle(settings.UseCustomButtonTexture, "Use custom button texture");
                 }
                 GUILayout.Label("Frame PNG path within Custom (blank uses the game's frame). Its .txt supplies border sizes:");
                 settings.FramePath = DrawBufferedPath("frame", settings.FramePath, "Apply frame path");
                 GUILayout.Label("Move elements in the in-game layout editor, or adjust offsets here:");
-                selectedLayoutElement = OptionsGui.SelectionGrid(selectedLayoutElement, names, 2);
+                selectedLayoutElement = OptionsGui.SelectionGrid("HUD layout element", selectedLayoutElement, names, 2);
                 var selectedOffset = settings.PositionOffsets[selectedLayoutElement];
                 GUILayout.Label("Horizontal offset: " + selectedOffset.x.ToString("0", CultureInfo.InvariantCulture));
-                selectedOffset.x = OptionsGui.HorizontalSlider(selectedOffset.x, -1500f, 1500f);
+                selectedOffset.x = OptionsGui.HorizontalSlider("Horizontal HUD offset", selectedOffset.x, -1500f, 1500f);
                 GUILayout.Label("Vertical offset: " + selectedOffset.y.ToString("0", CultureInfo.InvariantCulture));
-                selectedOffset.y = OptionsGui.HorizontalSlider(selectedOffset.y, -1000f, 1000f);
+                selectedOffset.y = OptionsGui.HorizontalSlider("Vertical HUD offset", selectedOffset.y, -1000f, 1000f);
                 settings.PositionOffsets[selectedLayoutElement] = selectedOffset;
                 if (OptionsGui.Button("Reset this element's position")) { settings.PositionOffsets[selectedLayoutElement] = Vector2.zero; GUI.changed = true; }
                 if (OptionsGui.Button("Reset all HUD layout preferences"))
@@ -926,13 +954,18 @@ namespace NewIEMod
                 GUILayout.Label(status);
             }
             GUILayout.Label("Backer NPC names:");
-            settings.BackerNames = (BackerNamePolicy)OptionsGui.SelectionGrid((int)settings.BackerNames, new[] { "Original", "Fantasy names", "Race only" }, 3);
+            settings.BackerNames = (BackerNamePolicy)OptionsGui.SelectionGrid("Backer NPC names", (int)settings.BackerNames,
+                new[] { "Original", "Fantasy names", "Race only" }, 3);
             settings.DisableBackerDialogs = OptionsGui.Toggle(settings.DisableBackerDialogs, "Disable backer NPC dialogues");
             settings.MinimizeTombstones = OptionsGui.Toggle(settings.MinimizeTombstones, "Minimize tombstone interaction and highlighting");
             GUILayout.Label("Custom memorial XML path within Custom (blank uses game entries):");
             settings.MemorialEntriesPath = DrawBufferedPath("memorial", settings.MemorialEntriesPath, "Apply memorial path");
             settings.ChangeFogOpacity = OptionsGui.Toggle(settings.ChangeFogOpacity, "Adjust visual fog opacity without changing discovery or line of sight");
-            if (settings.ChangeFogOpacity) { GUILayout.Label("Fog opacity: " + settings.FogOpacity.ToString("0.00", CultureInfo.InvariantCulture)); settings.FogOpacity = OptionsGui.HorizontalSlider(settings.FogOpacity, 0f, 1f); }
+            if (settings.ChangeFogOpacity)
+            {
+                GUILayout.Label("Fog opacity: " + settings.FogOpacity.ToString("0.00", CultureInfo.InvariantCulture));
+                settings.FogOpacity = OptionsGui.HorizontalSlider("Visual fog opacity", settings.FogOpacity, 0f, 1f);
+            }
             settings.HideWeaponEffects = OptionsGui.Toggle(settings.HideWeaponEffects, "Hide special weapon equip glows and effects");
             var changed = GUI.changed;
             GUI.changed |= changedBefore;
@@ -1063,8 +1096,9 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, Type result, params Type[] args)
         {
             var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, args, null);
-            if (method == null || method.MetadataToken != token || method.ReturnType != result || method.GetMethodBody() == null
-                || method.Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce"))
+            if (method == null || !Compatibility.IsSupportedModule(method.Module)
+                || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
+                || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported UI target: " + type.Name + "." + name);
             return method;
         }

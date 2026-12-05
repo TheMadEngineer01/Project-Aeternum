@@ -1,8 +1,8 @@
-# IE Mod Definitive Edition 1.0 features
+# IE Mod Definitive Edition 1.1.0 features
 
-The Definitive Edition carries forward features from the original IE Mod, its BluesKutya continuation, and SiliconMage's IE Mod Rewrite. **IE Mod Options** groups the modern controls in thirteen tabs. You can open it from the title screen or from the game's **Options** window with a save loaded. Most changes are opt-in, and fresh preferences use the game's defaults. [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
+The Definitive Edition carries forward features from the original IE Mod, its BluesKutya continuation, and SiliconMage's IE Mod Rewrite. **IE Mod Options** groups the modern controls in thirteen categories. You can open it from the title screen or from the game's **Options** window with a save loaded. Most changes are opt-in, and fresh preferences use the game's defaults. [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
 
-| Tab | Features |
+| Category | Features |
 | --- | --- |
 | **Controls** | Eligible selection-circle visibility, Original and Rewrite color options, custom circle width, background audio, cape visibility, camera shake and zoom, walking and fast scouting, optional removal of the non-stealth detection penalty, exploration speed, historical speed controls, and transition autosave policies. |
 | **Shortcuts** | Assign keys to walking, scouting, and the exploration speed presets or cycle. Shortcut activation respects blocked input contexts and native input conflicts. |
@@ -17,6 +17,12 @@ The Definitive Edition carries forward features from the original IE Mod, its Bl
 | **Combat** | Disengagement and indicator options, movement recovery, Original and Rewrite friendly-fire and turned-targeting variants, and combat-only ability restrictions. |
 | **Console** | Retained commands and aliases, optional cheat shortcuts, cheat availability and achievement-eligibility policy, and time advancement with optional stronghold progression. |
 | **Tools** | Scene browser, player appearance editor, HUD layout tools, independent party and enemy AI options, timer-free Spiritshift with manual return, and optional repeated bestiary XP after research completes. |
+
+## Configuration window
+
+**IE Mod Options** supports independent movement and resizing at the title screen and in a loaded save. The left category list and the settings on the right can scroll separately. The blue help panel follows mouse hover, keyboard focus, or controller focus. Mouse users can drag the title bar and resize handle. Keyboard and controller users can select **Move Window** or **Resize Window** and use arrows or D-pad.
+
+Background opacity changes immediately in 5-point steps. The panel starts at 85% and supports 20% through 100%. Window settings are stored in `WindowLayout.xml`. **Reset Window Layout** affects the window position, size, and opacity.
 
 ## Settings that affect a save
 
@@ -42,6 +48,10 @@ Use your own compatible button sheet or portrait frame to change the artwork. Pl
 
 ## Compatibility and verification scope
 
-The release targets standalone GOG Pillars of Eternity **3.10.0.90434** on Windows x64 with **BepInEx 5.4.23.6**. Earlier testing on that target covered the native mode selector, ordinary post-combat saves and reloads, both sides of native turn progression, title-menu traversal with a physical controller, and keyboard/mouse and controller handoff on a loaded save. The springberry-bush wolf encounter passed on Path of the Damned in both real-time with pause and turn-based mode. The current build also passed a hands-on check of in-game IE Mod Options. On copied saves in both combat modes, the in-game options tests verified controller navigation, return to the native Options screen, and restoration of input focus and pause state when returning to play. Broader engine checks used controlled scenarios.
+The Universal release supports Pillars of Eternity **3.10.0.90434** on 64-bit Windows with Unity Mono and **BepInEx 5.4.23.6**. The Universal package targets standalone GOG and Steam app `291650`, build `26435298`. The project owner tested the pre-hardening Universal build on both installations with keyboard and mouse and with a physical controller. Steam was launched through the Steam client, and standalone GOG was launched from its game shortcut.
 
-These results describe the test builds, inputs, and encounters used. Other distributions and operating systems, combinations with other mods, a full campaign playthrough, every historical console side effect, and actual platform achievement awards remain outside the verified scope. Hot reloading is unsupported.
+The springberry-bush wolf encounter passed on Path of the Damned in real-time with pause and turn-based mode on Steam. Earlier standalone GOG testing passed the same encounter in both modes. These checks included saving after combat and reloading. On Steam, automated checks passed title-screen and in-game IE Mod Options in both modes, including controller navigation, window position and size, opacity, and layout reset. The Universal build also passed a standalone GOG regression for opening and closing the panel at the title screen and in a loaded save, restoring native focus and pause state, and saving and reloading. Earlier GOG testing covered the native mode selector, physical-controller navigation, and switching between keyboard and mouse and controller on a loaded save.
+
+The hardened build passed automated Options and the Path of the Damned encounter in both combat modes on both storefronts, including save and reload. The virtual input checks covered every settings category, contextual help, layout changes, and return of native input.
+
+GOG Galaxy client and overlay behavior, other operating systems, combinations with other mods, a full campaign playthrough, every historical console side effect, and actual platform achievement awards remain outside the verified scope. Restart the game after replacing the mod files.

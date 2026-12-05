@@ -68,7 +68,8 @@ namespace NewIEMod
             Native(100664176, typeof(DamagePacket), "CheckCombatMode",
                 "38957EA24C72563AF00B57A84DA9F714BCAC90FBF053FB03E565193D04388073", typeof(void));
             wasTactical = typeof(DamagePacket).GetField("IsTactical", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (wasTactical == null || wasTactical.MetadataToken != 67109357 || wasTactical.FieldType != typeof(bool))
+            if (wasTactical == null || wasTactical.MetadataToken != Compatibility.RuntimeToken(wasTactical.Module, 67109357)
+                || wasTactical.FieldType != typeof(bool))
                 throw new InvalidOperationException("Unsupported attack damage cache.");
             const BindingFlags lookup = BindingFlags.Static | BindingFlags.NonPublic;
             var result = typeof(AttackPrefabFeatures).GetMethod(nameof(ObserveResult), lookup);
@@ -82,13 +83,14 @@ namespace NewIEMod
         private static MethodInfo Native(int token, Type type, string name, string hash, Type result, params Type[] parameters)
         {
             var module = typeof(AttackBase).Module;
-            var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.DeclaringType != type || method.Name != name
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType != type || method.Name != name
                 || method.IsGenericMethod || method.ReturnType != result || method.IsStatic != (type == typeof(GameResources))
                 || !method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameters) || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported attack-prefab target " + type.Name + "." + name + ".");
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, hash))
                     throw new InvalidOperationException("Unsupported attack-prefab method body " + type.Name + "." + name + ".");
             return method;
         }
@@ -153,7 +155,7 @@ namespace NewIEMod
                 var field = code[index - 1].operand as FieldInfo;
                 var method = code[index].operand as MethodInfo;
                 return code[index - 1].opcode == OpCodes.Ldfld && field != null && field.DeclaringType == typeof(AttackBase)
-                    && field.MetadataToken == 67109098 && code[index].opcode == OpCodes.Call && method != null
+                    && field.MetadataToken == Compatibility.RuntimeToken(field.Module, 67109098) && code[index].opcode == OpCodes.Call && method != null
                     && method.DeclaringType == typeof(UnityEngine.Object) && method.Name == "Instantiate"
                     && method.IsGenericMethod && method.ReturnType == typeof(AttackAOE)
                     && method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(new[] { typeof(AttackAOE) })

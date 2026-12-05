@@ -79,11 +79,12 @@ namespace NewIEMod
         private static MethodInfo Native(int token, string type, string name, string hash)
         {
             var module = typeof(NPCAppearance).Module;
-            var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.DeclaringType.FullName != type || method.Name != name || method.GetMethodBody() == null)
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType.FullName != type || method.Name != name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported debug tool native contract: " + type + "." + name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, hash))
                     throw new InvalidOperationException("Unsupported debug tool native IL: " + type + "." + name);
             return method;
         }
@@ -97,10 +98,12 @@ namespace NewIEMod
             Native(100679131, "GameResources", "LoadBundle", "1A35A7887DC36A59223AD9D7AA12C6502108C3EF6CED27272F6647EFEF66C6A8");
             Native(100665093, "NPCAppearance", "AttachCape", "8E11705FB04A3398D34897E751A22FC247143515988599621B84E44E40F23C49");
             combinedMesh = typeof(NPCAppearance).GetField("m_mesh", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (combinedMesh == null || combinedMesh.MetadataToken != 67109891 || combinedMesh.FieldType != typeof(Mesh) || combinedMesh.IsStatic)
+            if (combinedMesh == null || combinedMesh.MetadataToken != Compatibility.RuntimeToken(combinedMesh.Module, 67109891)
+                || combinedMesh.FieldType != typeof(Mesh) || combinedMesh.IsStatic)
                 throw new InvalidOperationException("Unsupported native appearance-owned combined mesh field.");
             nativeCape = typeof(NPCAppearance).GetField("m_capeMeshObject", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (nativeCape == null || nativeCape.MetadataToken != 67109892 || nativeCape.FieldType != typeof(GameObject) || nativeCape.IsStatic)
+            if (nativeCape == null || nativeCape.MetadataToken != Compatibility.RuntimeToken(nativeCape.Module, 67109892)
+                || nativeCape.FieldType != typeof(GameObject) || nativeCape.IsStatic)
                 throw new InvalidOperationException("Unsupported native appearance-owned cape field.");
             previewPatches = new OwnedPatchSet(Owner, new PatchBinding(collect,
                 postfix: typeof(DebugTools).GetMethod("CollectPieces", BindingFlags.NonPublic | BindingFlags.Static)));
@@ -775,8 +778,8 @@ namespace NewIEMod
         {
             Wrapped("Advanced tools: BB opens the HUD layout editor; TT browses scene objects and components; ShowModelViewer edits the live character appearance.");
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(browserOpen ? "Close object browser" : "Open object browser", GUILayout.Width(190))) ToggleBrowser();
-            if (GUILayout.Button(session != null ? "Cancel model viewer" : "Open model viewer", GUILayout.Width(190))) ToggleModelViewer();
+            if (OptionsGui.Button(browserOpen ? "Close object browser" : "Open object browser", GUILayout.Width(190))) ToggleBrowser();
+            if (OptionsGui.Button(session != null ? "Cancel model viewer" : "Open model viewer", GUILayout.Width(190))) ToggleModelViewer();
             GUILayout.EndHorizontal(); Wrapped(status);
             Wrapped("Model changes require Preview, then Keep. Equipment presence is a temporary visual preview; Keep never adds or removes gear.");
         }

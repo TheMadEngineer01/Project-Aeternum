@@ -50,8 +50,9 @@ namespace NewIEMod
         public static string LastFeedback { get { return feedback; } }
         public static void Initialize()
         {
-            if (typeof(GameState).Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce")
-                || typeof(UIWindowManager).GetProperty("KeyInputAvailable").GetGetMethod().MetadataToken != 100668999
+            var keyInputAvailable = typeof(UIWindowManager).GetProperty("KeyInputAvailable")?.GetGetMethod();
+            if (!Compatibility.IsSupportedModule(typeof(GameState).Module) || keyInputAvailable == null
+                || keyInputAvailable.MetadataToken != Compatibility.RuntimeToken(keyInputAvailable.Module, 100668999)
 #if !BEPINEX
                 || typeof(KeyBinding).GetMethod("Pressed").MetadataToken != 100663405
 #endif

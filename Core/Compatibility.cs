@@ -18,15 +18,17 @@ namespace NewIEMod.Core
         }
     }
 
-    // Values are bound to the exact standalone 3.10 GOG development build.
+    // Patch contracts use GOG metadata as their baseline. Steam has its own exact file and binding profile.
     public static class Compatibility
     {
         public const string GameVersion = "3.10.0.90434";
         public const string GameAssemblyPath = "PillarsOfEternity_Data/Managed/Assembly-CSharp.dll";
+        internal const string InControlPath = "PillarsOfEternity_Data/Managed/InControl.dll";
         public const string TargetType = "GameState";
         public const string TargetMethod = "FinalizeLevelLoad";
         public const int TargetToken = 100672170;
         public static readonly Guid TargetMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
+        private static readonly Guid GogInControlMvid = new Guid("12e8f4d3-5237-4642-a034-99fbd34ebffd");
 
         public static IEnumerable<FileFingerprint> RequiredFiles
         {
@@ -40,7 +42,7 @@ namespace NewIEMod.Core
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/Assembly-CSharp-firstpass.dll", "1624F97C97FA3FF931DCB4C617B5430D7A34F3D22ECC0C5D295688AC6138730E");
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/UnityEngine.CoreModule.dll", "2567DB328AC9E0C31DB18596BE50927262408D725D7696DFBF9AF857376B77F0");
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/UnityEngine.UI.dll", "7D07D5272E750FCA3902FD10F7141D4176EC691489904999A7BAF998AA531F17");
-                yield return new FileFingerprint("PillarsOfEternity_Data/Managed/InControl.dll", "016D73FCA844F40FC7DA726BC769D925BB36D04A5DE93D7F191BEC9A26DE1816");
+                yield return new FileFingerprint(InControlPath, "016D73FCA844F40FC7DA726BC769D925BB36D04A5DE93D7F191BEC9A26DE1816");
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/mscorlib.dll", "6B226D4B6BC520438F81A45CB478B0D13D2187ED679936BF9A2B82978198511C");
                 yield return new FileFingerprint("MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll", "AFFD0A2D897897901A41CDD1DDC2D754B81B739DAD32F532F3374AA53BCD2BCC");
             }
@@ -70,6 +72,61 @@ namespace NewIEMod.Core
             return CheckFiles(gameRoot, RequiredFiles);
         }
 
+        public static IEnumerable<FileFingerprint> RequiredFilesFor(Guid moduleVersionId)
+        {
+            return IsSteam(moduleVersionId) ? SteamRuntimeProfile.RequiredFiles : RequiredFiles;
+        }
+
+        public static IList<string> CheckFiles(string gameRoot, Guid moduleVersionId)
+        {
+            return CheckFiles(gameRoot, RequiredFilesFor(moduleVersionId));
+        }
+
+        public static string RuntimeName(Guid moduleVersionId)
+        {
+            return IsSteam(moduleVersionId) ? "Steam" : "GOG";
+        }
+
+        public static bool IsSupportedModule(Module module)
+        {
+            if (module == null || module.Assembly.GetName().Name != "Assembly-CSharp") return false;
+            var moduleVersionId = module.ModuleVersionId;
+            return moduleVersionId == TargetMvid || moduleVersionId == SteamRuntimeProfile.GameMvid;
+        }
+
+        public static int RuntimeToken(Module module, int baselineToken)
+        {
+            return IsSteam(module.ModuleVersionId) ? SteamRuntimeProfile.RuntimeToken(baselineToken) : baselineToken;
+        }
+
+        public static int BaselineToken(Module module, int runtimeToken)
+        {
+            return IsSteam(module.ModuleVersionId) ? SteamRuntimeProfile.BaselineToken(runtimeToken) : runtimeToken;
+        }
+
+        public static string RuntimeHash(MethodBase method, string baselineHash)
+        {
+            return IsSteam(method.Module.ModuleVersionId) ? SteamRuntimeProfile.RuntimeHash(method.MetadataToken, baselineHash) : baselineHash;
+        }
+
+        public static void VerifyInControl(Module gameModule, Assembly inputAssembly, string expectedPath)
+        {
+            var gameMvid = gameModule.ModuleVersionId;
+            var expectedMvid = IsSteam(gameMvid) ? SteamRuntimeProfile.InControlMvid : GogInControlMvid;
+            var expectedHash = RequiredFilesFor(gameMvid).Single(file => file.RelativePath == InControlPath).Sha256;
+            if (inputAssembly == null || inputAssembly.GetName().Name != "InControl"
+                || !String.Equals(Path.GetFullPath(inputAssembly.Location), Path.GetFullPath(expectedPath), StringComparison.OrdinalIgnoreCase)
+                || inputAssembly.ManifestModule.ModuleVersionId != expectedMvid || HashFile(expectedPath) != expectedHash)
+                throw new InvalidOperationException("The native InControl assembly differs from the verified " + RuntimeName(gameMvid) + " build.");
+        }
+
+        private static bool IsSteam(Guid moduleVersionId)
+        {
+            if (moduleVersionId == TargetMvid) return false;
+            if (moduleVersionId == SteamRuntimeProfile.GameMvid) return true;
+            throw new InvalidOperationException("The loaded game module is not a supported build.");
+        }
+
         public static IList<string> CheckFiles(string gameRoot, IEnumerable<FileFingerprint> fingerprints)
         {
             var failures = new List<string>();
@@ -93,12 +150,31 @@ namespace NewIEMod.Core
 
         public static MethodInfo ResolveLoadedTarget(Assembly assembly, string gameRoot)
         {
+            var module = RequireGameModule(assembly, gameRoot);
+            if (module.ModuleVersionId != TargetMvid)
+                throw new InvalidOperationException("The loaded game module is not the supported baseline.");
+            return ResolveTarget(assembly, TargetToken);
+        }
+
+        public static MethodInfo VerifyRuntime(Assembly assembly, string gameRoot)
+        {
+            var module = RequireGameModule(assembly, gameRoot);
+            var failures = CheckFiles(gameRoot, module.ModuleVersionId);
+            if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
+            return ResolveTarget(assembly, RuntimeToken(module, TargetToken));
+        }
+
+        private static Module RequireGameModule(Assembly assembly, string gameRoot)
+        {
             if (assembly == null || assembly.GetName().Name != "Assembly-CSharp")
                 throw new InvalidOperationException("The loaded game assembly is absent or has the wrong identity.");
             if (!String.Equals(Path.GetFullPath(assembly.Location), ResolveFile(gameRoot, GameAssemblyPath), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The loaded game assembly does not belong to the verified game root.");
-            if (assembly.ManifestModule.ModuleVersionId != TargetMvid)
-                throw new InvalidOperationException("The loaded game module is not the supported baseline.");
+            return assembly.ManifestModule;
+        }
+
+        private static MethodInfo ResolveTarget(Assembly assembly, int token)
+        {
             var type = assembly.GetType(TargetType, true);
             var methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                 .Where(method => method.Name == TargetMethod).ToArray();
@@ -106,7 +182,7 @@ namespace NewIEMod.Core
                 throw new InvalidOperationException("The diagnostic target is missing or ambiguous.");
             var target = methods[0];
             if (target.IsStatic || !target.IsPublic || target.IsAbstract || target.IsGenericMethod || target.ReturnType != typeof(void)
-                || target.GetParameters().Length != 0 || target.MetadataToken != TargetToken || target.GetMethodBody() == null)
+                || target.GetParameters().Length != 0 || target.MetadataToken != token || target.GetMethodBody() == null)
                 throw new InvalidOperationException("The diagnostic target contract differs from the baseline.");
             return target;
         }

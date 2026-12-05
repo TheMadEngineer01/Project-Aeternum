@@ -104,7 +104,8 @@ namespace NewIEMod
             }
             loot = new OwnedPatchSet(LootOwner, lootBindings.ToArray());
             inspectNeedsReload = typeof(UIItemInspectManager).GetField("m_NeedsReload", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (inspectNeedsReload == null || inspectNeedsReload.MetadataToken != 67114167 || inspectNeedsReload.FieldType != typeof(bool))
+            if (inspectNeedsReload == null || inspectNeedsReload.MetadataToken != Compatibility.RuntimeToken(inspectNeedsReload.Module, 67114167)
+                || inspectNeedsReload.FieldType != typeof(bool))
                 throw new InvalidOperationException("Unsupported item inspection refresh field.");
             DropItemsFeatures.Initialize();
             current = new InventorySettings(); initialized = true;
@@ -125,7 +126,8 @@ namespace NewIEMod
         private static IEnumerable<CodeInstruction> ReplaceCalls(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
             var code = instructions.ToList(); List<Replacement> list;
-            if (!replacements.TryGetValue(__originalMethod.MetadataToken, out list)) throw new InvalidOperationException("Undeclared inventory adapter target.");
+            if (!replacements.TryGetValue(Compatibility.BaselineToken(__originalMethod.Module, __originalMethod.MetadataToken), out list))
+                throw new InvalidOperationException("Undeclared inventory adapter target.");
             foreach (var replacement in list)
             {
                 var matches = code.Where(item => (item.opcode == OpCodes.Call || item.opcode == OpCodes.Callvirt) && Equals(item.operand, replacement.Native)).ToArray();
@@ -338,7 +340,7 @@ namespace NewIEMod
             int effectiveLimit = draft.CampingSupplyLimit > 0 ? draft.CampingSupplyLimit : draft.NoCampingSuppliesConsumed ? 99 : 0;
             GUILayout.Label("Camping supply limit: " + (effectiveLimit == 0 ? "native difficulty limit" : effectiveLimit.ToString()
                 + (draft.CampingSupplyLimit == 0 ? " (no-supplies default)" : "")));
-            draft.CampingSupplyLimit = Mathf.RoundToInt(OptionsGui.HorizontalSlider(draft.CampingSupplyLimit, 0, 100));
+            draft.CampingSupplyLimit = Mathf.RoundToInt(OptionsGui.HorizontalSlider("Camping supply limit", draft.CampingSupplyLimit, 0, 100));
             draft.NoCampingSuppliesConsumed = OptionsGui.Toggle(draft.NoCampingSuppliesConsumed, "Camp without supplies or consumption (other camping restrictions remain)");
             int[] campingPresets = { 8, 16, 24, 32, 64, 99 };
             int campingChoice = draft.NoCampingSuppliesConsumed ? (draft.CampingSupplyLimit == 0 ? 8 : 0)
@@ -362,7 +364,7 @@ namespace NewIEMod
                     GUILayout.Label("Historical behavior shows the soulbound Enchant button even for store, prefab and no-enchant inspections. Native crafting eligibility and combat restrictions still apply.");
             }
             GUILayout.Label("Extra enchantment capacity: " + draft.ExtraEnchantmentCapacity);
-            draft.ExtraEnchantmentCapacity = Mathf.RoundToInt(OptionsGui.HorizontalSlider(draft.ExtraEnchantmentCapacity, 0, 50));
+            draft.ExtraEnchantmentCapacity = Mathf.RoundToInt(OptionsGui.HorizontalSlider("Extra enchantment capacity", draft.ExtraEnchantmentCapacity, 0, 50));
             GUILayout.Label("Disabling restores native rules. Items or enchantments you deliberately acquired remain in your save.");
         }
         private static void InventoryChoice(InventorySettings draft, string label, int selected, string[] choices,

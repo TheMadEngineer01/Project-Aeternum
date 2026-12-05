@@ -10,7 +10,7 @@ namespace NewIEMod
     [BepInProcess("PillarsOfEternity.exe")]
     public sealed class BepInExHost : BaseUnityPlugin
     {
-        internal const string PluginVersion = "1.0.0";
+        internal const string PluginVersion = "1.1.0";
 
         private readonly BepInExOptions options = new BepInExOptions();
         private bool initialized;
@@ -44,6 +44,7 @@ namespace NewIEMod
                 initialized = ModMain.LoadBepInEx(expected, message => Logger.LogInfo(message));
                 if (initialized)
                 {
+                    options.InitializeLayout(expected);
                     try { options.InstallController(); }
                     catch (Exception error) { Logger.LogError("IE Mod title controller support unavailable: " + error); }
                     Logger.LogInfo("IE Mod host ready. Gameplay patches are disabled until explicitly enabled.");
