@@ -27,6 +27,8 @@ The original HUD customization is credited to **Karkarov and Bester**. `UIFeatur
 
 **SiliconMage** authored **IE Mod Rewrite** and granted direct permission for this successor project's analysis, adaptation, AI-assisted modernization, distribution through Nexus Mods, and publication of the modernized source subject to applicable licensing requirements. The Rewrite history also credits contributions from jruo. Definitive Edition draws on Rewrite 1.4.4 for feature behavior and compatibility, including its ability and talent data format. The documented grant is specific to this project. [IE Mod Rewrite](https://www.nexusmods.com/pillarsofeternity/mods/347) · [Rewrite source history](https://github.com/SiliconMage/IEModRewrite)
 
+Version 1.1.0 revisits the setting descriptions introduced by Rewrite. The contextual help credits its tooltip topics and updates the explanations to match current Definitive Edition behavior.
+
 The applicable Rewrite permissions govern the inherited portions below. The 4.0 license covers Definitive Edition's original implementation around them. [Rewrite 1.4.4 source](https://github.com/SiliconMage/IEModRewrite/tree/v1.4.4) · [Rewrite permissions and credits](https://www.nexusmods.com/pillarsofeternity/mods/347)
 
 | Compiled into | Rewrite material credited for compatibility |

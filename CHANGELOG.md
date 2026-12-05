@@ -1,5 +1,27 @@
 # IE Mod Definitive Edition changelog
 
+## 1.1.0 Universal for Pillars of Eternity 3.10.0.90434
+
+- Added a Steam runtime profile for app `291650`, build `26435298`. The same package supports standalone GOG and Steam on Windows x64 with Unity Mono and separately installed BepInEx 5.4.23.6.
+- The pre-hardening Universal build passed hands-on keyboard and mouse and physical-controller testing on both storefronts. Automated Steam tests passed IE Mod Options and the Path of the Damned wolf encounter in both combat modes. The Universal build passed a standalone GOG regression for IE Mod Options and save and reload. [Verification scope](FEATURES.md#compatibility-and-verification-scope)
+- The hardened build passed automated title and in-game Options, both combat modes, and save and reload on Steam and standalone GOG.
+
+### Import and preference hardening
+
+- Confined custom stat imports, ability files, HUD assets, and memorial files to their intended mod folders. Template creation preserves existing files.
+- Check custom PNG dimensions and file sizes before decoding, bound frame metadata and fantasy-name lists, and reuse the validated frame borders when rendering.
+- Migrate legacy preferences from the same size-limited XML document used to load them. Preference and layout saves stage the complete XML and retain a recovery copy of the verified previous file during the commit.
+- Keep preferences and window layout in editable XML. A concurrent editor's saved file is preserved if it claims the destination before IE Mod commits. Interrupted-save recovery also preserves an occupied destination.
+- Limit XML nesting in custom memorial and original-format character-stat imports.
+
+### Options window
+
+- Reorganized the thirteen settings categories into a scrolling left pane and an independently scrollable settings pane.
+- Added contextual setting help for mouse hover and keyboard or controller focus, including descriptions drawn from the original Rewrite and updated for current behavior.
+- Added title-bar dragging and bottom-right resizing at the title screen and over the game’s Options screen. Keyboard and controller can adjust both through dedicated controls.
+- Added background opacity from 20% to 100% in 5-point steps, defaulting to 85%.
+- Saved window geometry and opacity independently in `WindowLayout.xml`. Reset Window Layout restores the window defaults. Older installations start with the default layout and retain their gameplay preferences.
+
 ## 1.0.0 for Pillars of Eternity 3.10.0.90434
 
 ### Compatibility and controls

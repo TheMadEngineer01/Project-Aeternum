@@ -1,17 +1,17 @@
-# Install IE Mod Definitive Edition 1.0
+# Install IE Mod Definitive Edition 1.1.0 Universal
 
 ## Requirements
 
-- **Pillars of Eternity 3.10.0.90434**, standalone GOG build for 64-bit Windows, using Unity Mono. Check the build number at the game's title screen.
-- **BepInEx 5.4.23.6 for Windows x64.** The exact asset is `BepInEx_win_x64_5.4.23.6.zip`. [Official BepInEx 5.4.23.6 downloads](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
-- A clean game installation with one loader. If you have a working 3.9 or Unity Mod Manager setup, keep it in a separate game folder and use a clean 3.10 installation for these steps. The 1.0 compatibility target is the standalone GOG build. Steam, other store builds, other operating systems, and combinations with other mods remain unverified.
+- **Pillars of Eternity 3.10.0.90434** on 64-bit Windows, using Unity Mono. Check the version at the title screen. This package supports the standalone GOG release and Steam app `291650`, build `26435298`. GOG Galaxy client and overlay behavior remain unverified. [Compatibility and verification scope](FEATURES.md#compatibility-and-verification-scope)
+- **BepInEx 5.4.23.6 for Windows x64** is a separate download. Choose `BepInEx_win_x64_5.4.23.6.zip`. [Official BepInEx release](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
+- One loader per game installation. Keep a working older installation that uses Unity Mod Manager in its own game folder. Use a clean 3.10 installation or one already running the required BepInEx version.
 
 ## Install
 
-1. Close the game. Open the game folder that directly contains `PillarsOfEternity.exe`. For a first test, keep a backup of the saved games you want to preserve.
-2. If the matching loader is already installed, continue to step 4. Otherwise, extract the contents of the BepInEx Windows x64 ZIP directly into the game folder so `winhttp.dll`, `doorstop_config.ini`, and the `BepInEx` directory sit alongside `PillarsOfEternity.exe`. [Official BepInEx installation guide](https://docs.bepinex.dev/articles/user_guide/installation/index.html)
-3. Launch `PillarsOfEternity.exe` directly once, reach the title screen, and exit. Check for `BepInEx/LogOutput.log` in the game folder to confirm the loader started.
-4. Open the Definitive Edition ZIP. Extract its `BepInEx` folder into the same game folder, merging the directories when prompted. The Markdown guides in the ZIP are references you can open separately. Check the installed layout below.
+1. Close the game and open the folder containing `PillarsOfEternity.exe`. On Steam, right-click **Pillars of Eternity** in your library and choose **Manage** → **Browse local files**. For standalone GOG, open the folder where you installed the game or use **Open file location** on the game's shortcut. If upgrading from an earlier IE Mod installation, set aside its preferences and custom files first. [Update or reinstall](#update-or-reinstall)
+2. If BepInEx 5.4.23.6 for Windows x64 is already installed and working in this game folder, skip to step 4. Otherwise, extract the contents of the official BepInEx ZIP directly into the game folder. `winhttp.dll`, `doorstop_config.ini`, and the `BepInEx` folder should sit beside `PillarsOfEternity.exe`. [Official BepInEx installation guide](https://docs.bepinex.dev/articles/user_guide/installation/index.html)
+3. Launch the game once and exit at the title screen. Use **Play** in Steam or launch `PillarsOfEternity.exe` from the standalone GOG installation. Check for `BepInEx/LogOutput.log` in the game folder to confirm the loader started.
+4. Open the IE Mod Universal ZIP and copy its `BepInEx` folder into the same game folder. Merge the folders when prompted. Check that the mod files are installed at the paths below. The Markdown guides are in the ZIP for reference.
 
    ```text
    Pillars of Eternity/
@@ -21,38 +21,52 @@
          NewIEMod.Diagnostics/
            NewIEMod.dll
            NewIEMod.Core.dll
-           Data/
    ```
 
-5. Launch `PillarsOfEternity.exe` directly. At the title screen, open **IE Mod options**, select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your settings.
+5. Start the game the same way. At the title screen, open **IE Mod options**, select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
 
-You can verify the BepInEx ZIP before installing with `Get-FileHash .\BepInEx_win_x64_5.4.23.6.zip -Algorithm SHA256`. The official SHA-256 is `6C57A714A892EFB4E9E1FEF63D608A3391F30EC984031C465404E4EE381A0755`. [Official asset checksums](https://github.com/BepInEx/BepInEx/releases/expanded_assets/v5.4.23.6)
+The official BepInEx Windows x64 ZIP has SHA-256 `6C57A714A892EFB4E9E1FEF63D608A3391F30EC984031C465404E4EE381A0755`. To check your copy, run `Get-FileHash .\BepInEx_win_x64_5.4.23.6.zip -Algorithm SHA256` from its folder in PowerShell. [Official asset checksums](https://github.com/BepInEx/BepInEx/releases/expanded_assets/v5.4.23.6)
 
 ## Open and navigate the options
 
-At the title screen, click **IE Mod options** in the top right, press **Ctrl+F10**, or press the controller's **right stick**. Enable the mod each session. Settings start at game defaults for a clean install, and **Save preferences** stores your selections for future launches.
+At the title screen, click **IE Mod options** in the top right, press **Ctrl+F10**, or press the controller's **right stick**. Enable IE Mod each session. A clean installation starts with the game's defaults. **Save preferences** stores your feature selections for future launches.
 
-With a save loaded, open the game's **Options** screen first. From there, use the same top-right button, shortcut, or right-stick click. Closing IE Mod Options returns you to the game's Options screen. Close that screen to resume play. If a custom binding conflicts with the controller opener, use the button or **Ctrl+F10**.
+With a save loaded, open the game's **Options** screen first. From there, use the same top-right button, shortcut, or right-stick click. Closing IE Mod Options returns you to the game's **Options** screen. Close that screen to resume play. If a custom binding conflicts with the controller opener, use the button or **Ctrl+F10**.
+
+Use the left pane to select one of the thirteen categories. The settings pane scrolls independently, and the blue help area follows the setting under the pointer or the focused control.
+
+Drag the title bar to move the window or drag the bottom-right handle to resize it. With a keyboard or controller, select **Move Window** or **Resize Window**, use the arrow keys or D-pad, then confirm or go Back to finish. **Background opacity** adjusts the background from 20% to 100%. **Reset Window Layout** restores the centered default size and 85% opacity. **Save preferences** saves gameplay settings separately.
+
+The keyboard uses Tab or Down to advance, Shift+Tab or Up to go back one control, Enter to activate, and Escape to go Back. With a category focused, press Right to enter its settings. From a non-adjustable setting, press Left to return to the categories. While editing a text field, Tab returns to navigation and Escape leaves the field.
 
 | Default controller input | Action |
 | --- | --- |
 | D-pad or left stick | Move the selection |
 | A on Xbox or Cross on PlayStation | Select or confirm |
 | B on Xbox or Circle on PlayStation | Dismiss a dropdown or close the panel |
-| LB/RB or L1/R1 | Change tabs |
+| LB/RB or L1/R1 | Change categories |
 | Left or right on a slider or selection grid | Adjust the value |
+| Right from a category or Left from a non-adjustable setting | Jump between the settings and category panes |
 
 File path fields can open the game's on-screen keyboard where available, with keyboard input as a fallback. Assigning a shortcut requires a keyboard key. [Feature guide](FEATURES.md)
 
 ## HUD artwork
 
-The package uses the artwork from your installed game. To use custom button sheets or portrait frames, place your own files in `BepInEx/plugins/NewIEMod.Diagnostics/Custom` and enter a path relative to that folder in **Interface**, such as `my-buttons.png`. With the game's artwork or a local import, you can move and reorient HUD elements. [Custom HUD assets](FEATURES.md#using-custom-hud-assets)
+The mod uses artwork from your installed game. To use custom button sheets or portrait frames, place your own files in `BepInEx/plugins/NewIEMod.Diagnostics/Custom` and enter a path relative to that folder in **Interface**, such as `my-buttons.png`. You can move and reorient HUD elements with either artwork source. [Custom HUD assets](FEATURES.md#using-custom-hud-assets)
 
-## Update, remove, or troubleshoot
+## Update or reinstall
 
-- For an update or reinstall, close the game and back up `Settings.xml` and your `Custom` folder from `BepInEx/plugins/NewIEMod.Diagnostics`. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins`, install the new copy, then restore your preferences and custom files as needed. Launch once and verify that your selections loaded.
-- When you restore earlier preferences that selected a bundled legacy button sheet or portrait frame, those artwork selections switch to the game's artwork. HUD positions, orientations, and unrelated settings carry over.
-- To remove the mod, close the game and move `NewIEMod.Diagnostics` out of `BepInEx/plugins`. This keeps the loader and any other plugin folders available. See the feature guide for options that create saved changes, especially extra grimoire preparations.
-- If the title control is missing, check the exact game build, verify both DLLs are in `BepInEx/plugins/NewIEMod.Diagnostics`, and open `BepInEx/LogOutput.log`. The log reports which runtime check or feature failed. After changing loader or mod files, restart the game.
+1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, `WindowLayout.xml` if present, and the `Custom` folder if present. If you use both Steam and GOG, back up and restore each installation's files independently.
+2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the Universal package in the same game folder using the steps above.
+3. With the game still closed, restore your backed-up files to the new `BepInEx/plugins/NewIEMod.Diagnostics` folder. Launch the game and check your saved settings and window layout.
 
-For the project license and upstream credits, see [Licensing and attribution](ATTRIBUTION.md).
+Earlier preferences that selected a bundled legacy button sheet or portrait frame will use the game's artwork after migration. Your HUD positions, orientations, and unrelated settings carry over.
+
+`Settings.xml` and `WindowLayout.xml` remain editable with a plain text editor. Close the game before editing them, then restart to load your changes. If IE Mod reports that a file changed or is busy, the in-game save did not complete. Close the editor or sync process and restart to load the current file before trying again. An interrupted save can leave a recovery copy inside the mod folder. Keep recovery files if the game reports a conflict.
+
+## Remove or troubleshoot
+
+- To remove IE Mod, close the game and move `NewIEMod.Diagnostics` outside `BepInEx/plugins`. Check the feature guide for options that can create saved changes, especially extra grimoire preparations. [Settings that affect a save](FEATURES.md#settings-that-affect-a-save)
+- If the title control is missing, check `BepInEx/LogOutput.log`, confirm the game's build and both mod DLL paths, and look for a `Verified Steam game profile.` or `Verified GOG game profile.` entry. The compatibility check matches the runtime files for the selected storefront, so a title screen that displays the expected version is only one check. Restart the game after changing loader or mod files.
+
+For project license information and upstream credits, see [Licensing and attribution](ATTRIBUTION.md).
