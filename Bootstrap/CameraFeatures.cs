@@ -17,7 +17,6 @@ namespace NewIEMod
         public const string ZoomOwner = "NewIEMod.Utility.ExtendedCameraZoom";
         public const string ResetOwner = "NewIEMod.Utility.CustomResetZoom";
         public const float ExtendedMinimum = 0.5f, ExtendedMaximum = 2f;
-        private static readonly Guid GameMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
         private static OwnedPatchSet shake, zoom, reset;
         private static float resetZoom = 1f;
         private static FieldInfo globalZoom;
@@ -47,7 +46,8 @@ namespace NewIEMod
             Field(typeof(GameMode), "MinZoom", 67115315);
             Field(typeof(GameMode), "MaxZoom", 67115316);
             globalZoom = typeof(SyncCameraOrthoSettings).GetField("m_zoomLevel", BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly);
-            if (globalZoom == null || globalZoom.MetadataToken != 67117366 || globalZoom.FieldType != typeof(float) || !globalZoom.IsStatic)
+            if (globalZoom == null || globalZoom.MetadataToken != Compatibility.RuntimeToken(globalZoom.Module, 67117366)
+                || globalZoom.FieldType != typeof(float) || !globalZoom.IsStatic)
                 throw new InvalidOperationException("Unsupported global camera zoom field.");
             shake = new OwnedPatchSet(ShakeOwner, new PatchBinding(shakeTarget, prefix: Patch("SuppressShake")));
             zoom = new OwnedPatchSet(ZoomOwner,
@@ -62,13 +62,13 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, Type result, string bodyHash, params Type[] arguments)
         {
             var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, arguments, null);
-            if (type.Module.ModuleVersionId != GameMvid || method == null || method.IsStatic || method.MetadataToken != token
+            if (!Compatibility.IsSupportedModule(type.Module) || method == null || method.IsStatic || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
                 || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported camera target: " + type.Name + "." + name);
             using (var hash = SHA256.Create())
             {
                 string actual = BitConverter.ToString(hash.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
-                if (actual != bodyHash)
+                if (actual != Compatibility.RuntimeHash(method, bodyHash))
                     throw new InvalidOperationException("Unsupported camera method body: " + type.Name + "." + name + "; actual SHA256=" + actual);
             }
             return method;
@@ -76,7 +76,8 @@ namespace NewIEMod
         private static void Field(Type type, string name, int token)
         {
             var field = type.GetField(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-            if (type.Module.ModuleVersionId != GameMvid || field == null || field.IsStatic || field.MetadataToken != token || field.FieldType != typeof(float))
+            if (!Compatibility.IsSupportedModule(type.Module) || field == null || field.IsStatic || field.MetadataToken != Compatibility.RuntimeToken(field.Module, token)
+                || field.FieldType != typeof(float))
                 throw new InvalidOperationException("Unsupported camera limit field: " + type.Name + "." + name);
         }
         private static MethodInfo Patch(string name) { return typeof(CameraFeatures).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static); }

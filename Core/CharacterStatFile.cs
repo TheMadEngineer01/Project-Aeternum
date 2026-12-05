@@ -61,14 +61,54 @@ namespace NewIEMod.Core
         public const int MaximumBytes = 1024 * 1024;
         public const int MaximumEntries = 1000;
         private static readonly string[] AttributeNames = { "Might", "Constitution", "Dexterity", "Perception", "Intellect", "Resolve" };
+        private static readonly char[] InvalidFileNameCharacters = Path.GetInvalidFileNameChars();
+
+        public static string ValidatePath(string relativePath, bool forTemplate = false)
+        {
+            if (String.IsNullOrWhiteSpace(relativePath) || relativePath.Length > 1024)
+                throw new ArgumentException("Select a character stat file under Custom/ or Data/Examples/.", "relativePath");
+
+            string path = relativePath.Replace('\\', '/');
+            string[] components = path.Split('/');
+            if (components.Length > 20 || components.Any(component => component.Length == 0 || component == "." || component == ".."
+                || component.IndexOfAny(InvalidFileNameCharacters) >= 0))
+                throw new ArgumentException("Select a relative character stat file with valid path components.", "relativePath");
+
+            bool custom = components.Length >= 2 && String.Equals(components[0], "Custom", StringComparison.OrdinalIgnoreCase);
+            bool example = components.Length >= 3 && String.Equals(components[0], "Data", StringComparison.OrdinalIgnoreCase)
+                && String.Equals(components[1], "Examples", StringComparison.OrdinalIgnoreCase);
+            if (!custom && (forTemplate || !example))
+                throw new ArgumentException(forTemplate ? "Create editable templates inside Custom/. Packaged examples are in Data/Examples/."
+                    : "Select a character stat file under Custom/ or Data/Examples/.", "relativePath");
+            return path;
+        }
+
+        public static void CreateEmptyTemplate(string modRoot, string relativePath, CharacterStatFileFormat format)
+        {
+            string path = ValidatePath(relativePath, forTemplate: true);
+            string template;
+            switch (format)
+            {
+                case CharacterStatFileFormat.RewriteJson:
+                    template = "{\"companionStats\":[]}";
+                    break;
+                case CharacterStatFileFormat.OriginalXml:
+                    template = "<?xml version=\"1.0\" encoding=\"utf-8\"?><root/>";
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException("format");
+            }
+            var bytes = Encode(template);
+            ConfinedFile.CreateNew(modRoot, path, stream => stream.Write(bytes, 0, bytes.Length));
+        }
 
         public static CharacterStatEntry[] Load(string modRoot, string relativePath, CharacterStatFileFormat format)
         {
-            string path = Compatibility.ResolveFile(modRoot, relativePath);
-            using (var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var stream = ConfinedFile.OpenRead(modRoot, ValidatePath(relativePath)))
             {
-                if (stream.Length > MaximumBytes) throw new InvalidDataException("Character stat files are limited to one MiB.");
-                var bytes = new byte[(int)stream.Length];
+                long length = stream.Length;
+                if (length > MaximumBytes) throw new InvalidDataException("Character stat files are limited to one MiB.");
+                var bytes = new byte[(int)length];
                 int read = 0;
                 while (read < bytes.Length)
                 {
@@ -76,6 +116,7 @@ namespace NewIEMod.Core
                     if (count == 0) throw new EndOfStreamException("Character stat file ended during the read.");
                     read += count;
                 }
+                if (stream.ReadByte() != -1) throw new InvalidDataException("Character stat file changed during the read.");
                 return Parse(bytes, format);
             }
         }
@@ -85,7 +126,9 @@ namespace NewIEMod.Core
             if (bytes == null) throw new ArgumentNullException("bytes");
             if (bytes.Length > MaximumBytes) throw new InvalidDataException("Character stat files are limited to one MiB.");
             CharacterStatEntry[] entries;
-            using (var stream = new MemoryStream(bytes, false))
+            // The XML scan and parse must see the same bytes even for a caller-owned buffer.
+            var snapshot = format == CharacterStatFileFormat.OriginalXml ? (byte[])bytes.Clone() : bytes;
+            using (var stream = new MemoryStream(snapshot, false))
             {
                 if (format == CharacterStatFileFormat.RewriteJson)
                 {
@@ -98,8 +141,8 @@ namespace NewIEMod.Core
                 {
                     var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
                         MaxCharactersInDocument = MaximumBytes, IgnoreComments = true, IgnoreWhitespace = true };
-                    var document = new XmlDocument { XmlResolver = null };
-                    using (var reader = XmlReader.Create(stream, settings)) document.Load(reader);
+                    // The root, NPC, and attribute levels leave only scalar text inside each attribute.
+                    var document = BoundedXml.Load(stream, settings, 3, "Original character-stat XML");
                     if (document.DocumentElement == null || document.DocumentElement.Name != "root")
                         throw new InvalidDataException("Original XML requires a root element containing NPC entries.");
                     var result = new List<CharacterStatEntry>();

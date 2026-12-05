@@ -62,7 +62,7 @@ namespace NewIEMod
             nativeMaximumLevel = Method(100664724); nativeBasedOnXp = Method(100664725);
             nativeMaximumXp = Method(100664722); nativeLevelAvailable = Method(100664726);
             nativeAdventurerLimit = typeof(PartyMemberAI).GetField("MaxAdventurers", BindingFlags.Static | BindingFlags.Public);
-            if (nativeAdventurerLimit == null || nativeAdventurerLimit.MetadataToken != 67108931
+            if (nativeAdventurerLimit == null || nativeAdventurerLimit.MetadataToken != Compatibility.RuntimeToken(nativeAdventurerLimit.Module, 67108931)
                 || nativeAdventurerLimit.FieldType != typeof(int) || !nativeAdventurerLimit.IsInitOnly)
                 throw new InvalidOperationException("Unsupported adventurer-limit field.");
             var xpBindings = new List<PatchBinding> {
@@ -135,18 +135,19 @@ namespace NewIEMod
         private static IEnumerable<CodeInstruction> ReplaceThresholdCalls(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
             var code = instructions.ToList(); int expected; bool declared = false;
-            if (levelCalls.TryGetValue(__originalMethod.MetadataToken, out expected))
+            int token = Compatibility.BaselineToken(__originalMethod.Module, __originalMethod.MetadataToken);
+            if (levelCalls.TryGetValue(token, out expected))
             {
                 ReplaceCalls(code, forLevel, Patch("ReadLevelThreshold"), expected, __originalMethod);
                 declared = true;
             }
-            if (nextCalls.TryGetValue(__originalMethod.MetadataToken, out expected))
+            if (nextCalls.TryGetValue(token, out expected))
             {
                 ReplaceCalls(code, forNextLevel, Patch("ReadNextLevelThreshold"), expected, __originalMethod);
                 declared = true;
             }
             ConsumerRead helper;
-            if (helperCalls.TryGetValue(__originalMethod.MetadataToken, out helper))
+            if (helperCalls.TryGetValue(token, out helper))
             {
                 ReplaceCalls(code, Method(helper.NativeToken), Patch(helper.Adapter), helper.Count, __originalMethod);
                 declared = true;
@@ -231,12 +232,13 @@ namespace NewIEMod
         private static MethodInfo Method(int token)
         {
             Contract expected; if (!contracts.TryGetValue(token, out expected)) throw new InvalidOperationException("Undeclared progression target.");
-            var module = typeof(GameState).Module; var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce") || method == null
+            var module = typeof(GameState).Module;
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null
                 || method.DeclaringType.FullName != expected.Type || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported progression target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported progression method body: " + expected.Type + "." + expected.Name);
             return method;
         }

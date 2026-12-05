@@ -38,20 +38,6 @@ namespace NewIEMod
         { Message(command + " failed: " + error.Message + ". Check the current state before issuing another action.", Color.red); }
         private static void Action(string name, System.Action command)
         { try { command(); } catch (Exception error) { ReportFailure(name, error); } }
-        private static string ConfinedFile(string relative)
-        {
-            string path = Compatibility.ResolveFile(modRoot, relative);
-            string selected = path;
-            while (selected.Length >= modRoot.Length)
-            {
-                if ((File.Exists(selected) || Directory.Exists(selected))
-                    && (File.GetAttributes(selected) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("Console files cannot pass through a symbolic link or reparse point.");
-                if (String.Equals(selected, modRoot, StringComparison.OrdinalIgnoreCase)) break;
-                selected = Path.GetDirectoryName(selected);
-            }
-            return path;
-        }
         private static bool Ready()
         {
             if (!GameState.Instance || GameState.IsLoading || !GameState.s_playerCharacter)
@@ -395,7 +381,6 @@ namespace NewIEMod
                 if (String.IsNullOrWhiteSpace(filename) || filename.Length > 128 || filename.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || filename == "." || filename == "..")
                 { Refuse("Provide a file base name inside this mod's Custom directory."); return; }
                 string path = "Custom/" + (filename.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? filename : filename + ".xml");
-                ConfinedFile(path);
                 var entries = CharacterStatFile.Load(modRoot, path, CharacterStatFileFormat.OriginalXml);
                 var actors = UnityEngine.Object.FindObjectsOfType<CharacterStats>().Where(value => value && value.gameObject.scene.IsValid()).OrderBy(value => value.GetInstanceID()).ToArray();
                 var changes = new List<KeyValuePair<CharacterStats, CharacterStatEntry>>();
@@ -495,13 +480,8 @@ namespace NewIEMod
             Action("ExtractMemorials", () => {
                 var resource = Resources.Load<TextAsset>("Data/UI/BackerMemorials");
                 if (!resource) { Refuse("Native BackerMemorials text resource was not found."); return; }
-                string directory = ConfinedFile("Exports");
-                Directory.CreateDirectory(directory);
-                string output = ConfinedFile("Exports/MemorialEntries.xml");
-                using (var stream = File.Open(output, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    var bytes = new UTF8Encoding(false, true).GetBytes(resource.text); stream.Write(bytes, 0, bytes.Length);
-                }
+                var bytes = new UTF8Encoding(false, true).GetBytes(resource.text);
+                ConfinedFile.CreateNew(modRoot, "Exports/MemorialEntries.xml", stream => stream.Write(bytes, 0, bytes.Length));
                 Success("Extracted memorial text to this mod's Exports/MemorialEntries.xml; an existing export is never overwritten.");
             });
         }

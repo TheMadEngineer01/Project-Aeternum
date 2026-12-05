@@ -56,7 +56,8 @@ namespace NewIEMod
             if (String.IsNullOrWhiteSpace(modPath)) throw new ArgumentException("A mod folder is required.");
             foreach (int token in contracts.Keys) Native(token);
             ownerStats = typeof(GenericAbility).GetField("m_ownerStats", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (ownerStats == null || ownerStats.MetadataToken != 67116477 || ownerStats.FieldType != typeof(CharacterStats)
+            if (ownerStats == null || ownerStats.MetadataToken != Compatibility.RuntimeToken(ownerStats.Module, 67116477)
+                || ownerStats.FieldType != typeof(CharacterStats)
                 || Grimoire.MaxSpellLevel != SpellPolicy.SpellTierCount)
                 throw new InvalidOperationException("Unsupported native spell owner or tier contract.");
             nativeLookup = Native(100674322); nativeCapacity = Native(100674317); nativeTableCapacity = Native(100674321);
@@ -502,14 +503,14 @@ namespace NewIEMod
         { return Replace(instructions, nativeLookup, Patch("ReadLookup"), 1); }
         private static IEnumerable<CodeInstruction> CapacityConsumer(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
-            if (__originalMethod.MetadataToken != 100666989 && __originalMethod.MetadataToken != 100674118
-                && __originalMethod.MetadataToken != 100674122 && __originalMethod.MetadataToken != 100674319)
+            var token = Compatibility.BaselineToken(__originalMethod.Module, __originalMethod.MetadataToken);
+            if (token != 100666989 && token != 100674118 && token != 100674122 && token != 100674319)
                 throw new InvalidOperationException("Undeclared native spell-capacity consumer.");
-            return Replace(instructions, nativeCapacity, Patch("ReadCapacity"), __originalMethod.MetadataToken == 100666989 ? 2 : 1);
+            return Replace(instructions, nativeCapacity, Patch("ReadCapacity"), token == 100666989 ? 2 : 1);
         }
         private static IEnumerable<CodeInstruction> FocusConsumer(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
-            switch (__originalMethod.MetadataToken)
+            switch (Compatibility.BaselineToken(__originalMethod.Module, __originalMethod.MetadataToken))
             {
                 case 100673871: case 100673872: return Replace(instructions, nativeBase, Patch("ReadBase"), 1);
                 case 100673866: return Replace(instructions, nativeStarting, Patch("ReadStarting"), 1);
@@ -622,12 +623,12 @@ namespace NewIEMod
             NativeContract expected;
             if (!contracts.TryGetValue(token, out expected)) throw new InvalidOperationException("Undeclared native spell target.");
             var module = typeof(GameState).Module;
-            var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.DeclaringType.FullName.Replace('+', '/') != expected.Type
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType.FullName.Replace('+', '/') != expected.Type
                 || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported native spell target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported native spell body: " + expected.Type + "." + expected.Name);
             return method;
         }

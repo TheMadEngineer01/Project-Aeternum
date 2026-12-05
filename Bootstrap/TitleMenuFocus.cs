@@ -5,36 +5,51 @@ using UnityEngine;
 namespace NewIEMod
 {
     internal enum TitleMenuCommand { None, Open, Up, Down, Left, Right, Accept, Back, PreviousTab, NextTab }
+    internal enum OptionsPane { Toolbar, Categories, Content }
 
     internal sealed class TitleMenuFocus
     {
-        internal const string TabLabel = "Settings tabs";
         private const float ScrollPadding = 8f;
         private static readonly Color FocusColor = new Color(1f, 0.83f, 0.43f, 1f);
 
         internal sealed class Entry
         {
-            internal readonly string Label, Key;
+            internal readonly string Label, Key, HelpKey;
+            internal readonly OptionsPane Pane;
+            internal readonly bool Selectable, Adjustable;
             internal Rect ScreenBounds;
-            internal Entry(string label, int occurrence)
+            internal Entry(string label, string helpKey, OptionsPane pane, int occurrence, bool selectable, bool adjustable)
             {
                 Label = label;
-                Key = "ie-mod:" + label + ":" + occurrence;
+                HelpKey = helpKey ?? label;
+                Key = "ie-mod:" + pane + ":" + label + ":" + occurrence;
+                Pane = pane;
+                Selectable = selectable;
+                Adjustable = adjustable;
             }
         }
 
         private readonly Dictionary<string, int> occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly TitleOptionsTextEntry textEntry = new TitleOptionsTextEntry();
         private List<Entry> rows = new List<Entry>(), repaintRows = new List<Entry>();
-        private Rect viewport;
+        private readonly Rect[] viewports = new Rect[3];
+        private OptionsPane pane;
+        private Entry hover, repaintHover;
         private TitleMenuCommand pending;
         private string pendingKey;
         private bool followFocus, resetScroll;
 
         internal bool ControllerMode { get; set; }
+        internal bool NavigationActive { get; private set; }
         internal bool KeyboardEntry { get { return textEntry.NeedsPhysicalKeyboard; } }
         internal int Index { get; private set; }
-        internal string Label { get { return Index >= 0 && Index < rows.Count ? rows[Index].Label : null; } }
+        private Entry Selected { get { return Index >= 0 && Index < rows.Count ? rows[Index] : null; } }
+        internal string Label { get { return Selected?.Label; } }
+        internal string HelpLabel { get { return (NavigationActive ? Selected : hover)?.HelpKey; } }
+        internal bool TextFocused
+        {
+            get { return (GUI.GetNameOfFocusedControl() ?? String.Empty).StartsWith("ie-mod:", StringComparison.Ordinal); }
+        }
 
         internal void Reset()
         {
@@ -46,22 +61,51 @@ namespace NewIEMod
             followFocus = false;
             resetScroll = false;
             textEntry.Clear();
-            viewport = default(Rect);
+            hover = repaintHover = null;
+            NavigationActive = ControllerMode;
+            Array.Clear(viewports, 0, viewports.Length);
         }
 
         internal void BeginPass()
         {
             occurrences.Clear();
-            if (Event.current.type == EventType.Repaint) repaintRows.Clear();
+            if (Event.current.type == EventType.Repaint)
+            {
+                repaintRows.Clear();
+                repaintHover = null;
+            }
         }
 
-        internal Entry Control(string label)
+        internal void SetPane(OptionsPane value, Rect viewport)
         {
-            if (!GUI.enabled) return null;
+            pane = value;
+            viewports[(int)value] = new Rect(GUIUtility.GUIToScreenPoint(viewport.position), viewport.size);
+        }
+
+        internal void UsePointer()
+        {
+            NavigationActive = false;
+            ClearPending();
+        }
+
+        internal void UseNavigation() { NavigationActive = true; }
+
+        internal void FollowTextInput()
+        {
+            string key = GUI.GetNameOfFocusedControl();
+            int index = rows.FindIndex(item => item.Key == key);
+            if (index < 0) return;
+            Index = index;
+            NavigationActive = true;
+        }
+
+        internal Entry Control(string label, string helpKey = null, bool adjustable = false)
+        {
+            string identity = pane + ":" + label;
             int count;
-            occurrences.TryGetValue(label, out count);
-            occurrences[label] = count + 1;
-            return new Entry(label, count);
+            occurrences.TryGetValue(identity, out count);
+            occurrences[identity] = count + 1;
+            return new Entry(label, helpKey, pane, count, GUI.enabled, adjustable);
         }
 
         internal void Record(Entry entry)
@@ -69,9 +113,13 @@ namespace NewIEMod
             if (Event.current.type != EventType.Repaint) return;
             Rect bounds = GUILayoutUtility.GetLastRect();
             entry.ScreenBounds = new Rect(GUIUtility.GUIToScreenPoint(bounds.position), bounds.size);
+            Vector2 pointer = GUIUtility.GUIToScreenPoint(Event.current.mousePosition);
+            if (entry.ScreenBounds.Contains(pointer) && viewports[(int)entry.Pane].Contains(pointer))
+                repaintHover = entry;
+            if (!entry.Selectable) return;
             int index = repaintRows.Count;
             repaintRows.Add(entry);
-            if (ControllerMode && (entry.Key == SelectedKey() || SelectedKey() == null && index == Index))
+            if (NavigationActive && (entry.Key == SelectedKey() || SelectedKey() == null && index == Index))
                 DrawFocus(bounds);
         }
 
@@ -91,21 +139,22 @@ namespace NewIEMod
             finally { GUI.color = color; }
         }
 
-        internal void EndPass(Rect scrollViewport)
+        internal void EndPass()
         {
             if (Event.current.type != EventType.Repaint) return;
-            viewport = new Rect(GUIUtility.GUIToScreenPoint(scrollViewport.position), scrollViewport.size);
             string previousKey = SelectedKey();
             var previous = rows;
             rows = repaintRows;
             repaintRows = previous;
             int retained = previousKey == null ? -1 : rows.FindIndex(item => item.Key == previousKey);
             Index = retained >= 0 ? retained : Mathf.Clamp(Index, 0, Math.Max(0, rows.Count - 1));
+            hover = repaintHover;
         }
 
         internal void Handle(TitleMenuCommand command)
         {
             if (rows.Count == 0 || command == TitleMenuCommand.None) return;
+            NavigationActive = true;
             switch (command)
             {
                 case TitleMenuCommand.Up:
@@ -113,23 +162,34 @@ namespace NewIEMod
                     Index = Mathf.Clamp(Index + (command == TitleMenuCommand.Up ? -1 : 1), 0, rows.Count - 1);
                     followFocus = true;
                     break;
-                case TitleMenuCommand.PreviousTab:
-                case TitleMenuCommand.NextTab:
-                    int tabIndex = rows.FindIndex(item => item.Label == TabLabel);
-                    if (tabIndex < 0) return;
-                    Index = tabIndex;
-                    pendingKey = SelectedKey();
-                    pending = command;
-                    ResetScroll();
-                    break;
-                case TitleMenuCommand.Accept:
-                case TitleMenuCommand.Left:
                 case TitleMenuCommand.Right:
+                    if (Selected.Pane == OptionsPane.Categories)
+                    {
+                        SelectFirst(OptionsPane.Content);
+                        return;
+                    }
+                    goto case TitleMenuCommand.Accept;
+                case TitleMenuCommand.Left:
+                    if (Selected.Pane == OptionsPane.Content && !Selected.Adjustable)
+                    {
+                        SelectFirst(OptionsPane.Categories);
+                        return;
+                    }
+                    goto case TitleMenuCommand.Accept;
+                case TitleMenuCommand.Accept:
                     pendingKey = SelectedKey();
                     pending = command;
                     followFocus = true;
                     break;
             }
+        }
+
+        private void SelectFirst(OptionsPane target)
+        {
+            int index = rows.FindIndex(item => item.Pane == target);
+            if (index < 0) return;
+            Index = index;
+            followFocus = true;
         }
 
         internal void SelectLabel(string label)
@@ -142,15 +202,15 @@ namespace NewIEMod
 
         internal bool Take(Entry entry, TitleMenuCommand command)
         {
-            if (Event.current.type != EventType.Layout || pending != command || entry.Key != pendingKey) return false;
+            if (!entry.Selectable || Event.current.type != EventType.Layout || pending != command || entry.Key != pendingKey) return false;
             ClearPending();
             return true;
         }
 
-        internal int HorizontalStep(Entry entry, bool tabs)
+        internal int HorizontalStep(Entry entry)
         {
-            if (Take(entry, TitleMenuCommand.Left) || tabs && Take(entry, TitleMenuCommand.PreviousTab)) return -1;
-            if (Take(entry, TitleMenuCommand.Right) || tabs && Take(entry, TitleMenuCommand.NextTab)) return 1;
+            if (Take(entry, TitleMenuCommand.Left)) return -1;
+            if (Take(entry, TitleMenuCommand.Right)) return 1;
             return 0;
         }
 
@@ -168,23 +228,32 @@ namespace NewIEMod
         internal void BeginText(Entry entry, string value) { textEntry.Begin(entry.Key, value); }
         internal void ResetScroll() { resetScroll = true; }
 
-        internal Vector2 AdjustScroll(Vector2 position)
+        internal Vector2 AdjustScroll(Vector2 position, OptionsPane target)
         {
             if (Event.current.type != EventType.Layout) return position;
-            if (resetScroll)
+            if (resetScroll && target == OptionsPane.Content)
             {
                 resetScroll = false;
-                followFocus = false;
-                position.y = 0f;
+                return Vector2.zero;
             }
-            else if (followFocus && rows.Count != 0 && viewport.height > ScrollPadding * 2f)
+            Rect viewport = viewports[(int)target];
+            if (followFocus && Selected?.Pane == target && viewport.height > ScrollPadding * 2f)
             {
                 followFocus = false;
-                Rect focused = rows[Index].ScreenBounds;
+                Rect focused = Selected.ScreenBounds;
                 float top = viewport.yMin + ScrollPadding;
                 float bottom = viewport.yMax - ScrollPadding;
                 if (focused.yMin < top) position.y = Mathf.Max(0f, position.y - (top - focused.yMin));
                 else if (focused.yMax > bottom) position.y += focused.yMax - bottom;
+                if (target == OptionsPane.Content && viewport.width > ScrollPadding * 2f)
+                {
+                    float left = viewport.xMin + ScrollPadding;
+                    float right = viewport.xMax - ScrollPadding;
+                    if (focused.xMin < left) position.x = Mathf.Max(0f, position.x - (left - focused.xMin));
+                    else if (focused.xMax > right && focused.width <= right - left)
+                        position.x += focused.xMax - right;
+                    else if (focused.xMin > right) position.x += focused.xMin - left;
+                }
             }
             return position;
         }

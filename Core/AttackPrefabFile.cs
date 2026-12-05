@@ -97,7 +97,7 @@ namespace NewIEMod.Core
                 || relativePath.Replace('\\', '/').Split('/').Any(part => part == ".." || part == "."))
                 throw new ArgumentException("Supply a relative attack-data file path under the mod folder.", nameof(relativePath));
 
-            using (var file = File.Open(AbilityModFile.ResolvePath(modRoot, relativePath), FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var file = ConfinedFile.OpenRead(modRoot, relativePath))
             {
                 if (file.Length > MaximumBytes) throw new InvalidDataException("Attack-data XML is limited to one MiB.");
                 var bytes = new byte[(int)file.Length];

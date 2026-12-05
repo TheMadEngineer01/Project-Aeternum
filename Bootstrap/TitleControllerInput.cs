@@ -124,10 +124,7 @@ namespace NewIEMod
 
             var inputAssembly = typeof(InputDevice).Assembly;
             var inputPath = Path.Combine(Application.dataPath, "Managed", "InControl.dll");
-            if (!String.Equals(Path.GetFullPath(inputAssembly.Location), Path.GetFullPath(inputPath), StringComparison.OrdinalIgnoreCase)
-                || inputAssembly.ManifestModule.ModuleVersionId != new Guid("12e8f4d3-5237-4642-a034-99fbd34ebffd")
-                || Compatibility.HashFile(inputPath) != "016D73FCA844F40FC7DA726BC769D925BB36D04A5DE93D7F191BEC9A26DE1816")
-                throw new InvalidOperationException("The native InControl assembly differs from the verified 3.10 build.");
+            Compatibility.VerifyInControl(typeof(GameState).Module, inputAssembly, inputPath);
 
             Verify(typeof(InputStack), "PushContext", 100676141,
                 "B4792CC8232F625EAAAAB2A23BBE32514E9B0D78D6DF06EBA3E586DEF7063F1D", typeof(void), false,
@@ -141,15 +138,15 @@ namespace NewIEMod
             Verify(typeof(GameInput), "HandleAllClicks", 100676122,
                 "B8DFE998DD9A8479DC862F6211C89D8D5973A8E9C59E632076A3498009B6D195", typeof(void), true);
             contextsField = typeof(InputStack).GetField("m_UIContexts", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (contextsField == null || contextsField.MetadataToken != 67117823
+            if (contextsField == null || contextsField.MetadataToken != Compatibility.RuntimeToken(contextsField.Module, 67117823)
                 || contextsField.FieldType != typeof(Stack<List<UIIsButton>>))
                 throw new InvalidOperationException("The native title focus stack differs from the verified build.");
             elementsField = typeof(InputStack).GetField("m_UIElements", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (elementsField == null || elementsField.MetadataToken != 67117824
+            if (elementsField == null || elementsField.MetadataToken != Compatibility.RuntimeToken(elementsField.Module, 67117824)
                 || elementsField.FieldType != typeof(Stack<UIIsButton>))
                 throw new InvalidOperationException("The native focused elements differ from the verified build.");
             settingControlField = typeof(UIOptionsManager).GetField("m_SettingControl", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (settingControlField == null || settingControlField.MetadataToken != 67114420
+            if (settingControlField == null || settingControlField.MetadataToken != Compatibility.RuntimeToken(settingControlField.Module, 67114420)
                 || settingControlField.FieldType != typeof(MappedControl))
                 throw new InvalidOperationException("The native Controls binding state differs from the verified build.");
 
@@ -723,11 +720,12 @@ namespace NewIEMod
         {
             var target = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static
                 | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (type.Module.ModuleVersionId != Compatibility.TargetMvid || target == null || target.MetadataToken != token
+            if (!Compatibility.IsSupportedModule(type.Module) || target == null
+                || target.MetadataToken != Compatibility.RuntimeToken(type.Module, token)
                 || target.ReturnType != returns || target.IsStatic != isStatic || target.GetMethodBody() == null)
                 throw new InvalidOperationException("Unexpected native title input target: " + type.Name + "." + name);
             using (var hash = System.Security.Cryptography.SHA256.Create())
-                if (BitConverter.ToString(hash.ComputeHash(target.GetMethodBody().GetILAsByteArray())).Replace("-", "") != digest)
+                if (BitConverter.ToString(hash.ComputeHash(target.GetMethodBody().GetILAsByteArray())).Replace("-", "") != Compatibility.RuntimeHash(target, digest))
                     throw new InvalidOperationException("Unexpected native title input body: " + type.Name + "." + name);
             return target;
         }

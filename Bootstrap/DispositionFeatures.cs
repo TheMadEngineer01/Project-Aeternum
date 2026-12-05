@@ -19,7 +19,7 @@ namespace NewIEMod
 
         public static void Initialize(string modPath)
         {
-            if (typeof(Religion).Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce"))
+            if (!Compatibility.IsSupportedModule(typeof(Religion).Module))
                 throw new InvalidOperationException("Disposition overrides require the pinned native game assembly.");
             var axes = Enum.GetValues(typeof(Disposition.Axis)).Cast<Disposition.Axis>().ToArray();
             if (axes.Length != axisNames.Length || axes.Where((axis, index) => (int)axis != index || axis.ToString() != axisNames[index]).Any())
@@ -123,7 +123,8 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, Type result, params Type[] parameters)
         {
             var method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (method == null || method.IsStatic || method.MetadataToken != token || method.ReturnType != result || method.GetMethodBody() == null)
+            if (method == null || method.IsStatic || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
+                || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported disposition target: " + type.Name + "." + name);
             return method;
         }

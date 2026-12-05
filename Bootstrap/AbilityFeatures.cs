@@ -72,12 +72,13 @@ namespace NewIEMod
         private static MethodInfo Native(int token)
         {
             var expected = contracts[token]; var module = typeof(CharacterStats).Module;
-            var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != Compatibility.TargetMvid || method == null || method.DeclaringType.FullName != expected.Type
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType.FullName != expected.Type
                 || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported ability target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported ability method body: " + expected.Type + "." + expected.Name);
             return method;
         }
@@ -93,7 +94,7 @@ namespace NewIEMod
         private static FieldInfo Require(Type type, string name, int token, Type valueType)
         {
             var field = Field(type, name);
-            if (field.MetadataToken != token || field.IsStatic || field.FieldType != valueType)
+            if (field.MetadataToken != Compatibility.RuntimeToken(field.Module, token) || field.IsStatic || field.FieldType != valueType)
                 throw new InvalidOperationException("Unsupported ability field: " + type.FullName + "." + name);
             return field;
         }
@@ -795,13 +796,11 @@ namespace NewIEMod
             string selectedPath = settings.SelectedDataFile;
             if (!selectedPath.Replace('\\', '/').StartsWith("Custom/", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Create editable ability templates inside Custom/.");
-            string path = AbilityModFile.ResolvePath(modRoot, selectedPath);
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
             string template = settings.UsesLegacyAttackXml
                 ? "<AbilityActionData>\n  <AbilityChanges />\n  <AbilityExports />\n  <ExportAll>false</ExportAll>\n</AbilityActionData>\n"
                 : "{\"moddedAbilities\":[]}\n";
-            using (var stream = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            { var bytes = AbilityModFile.Encode(template); stream.Write(bytes, 0, bytes.Length); }
+            byte[] bytes = AbilityModFile.Encode(template);
+            ConfinedFile.CreateNew(modRoot, selectedPath, stream => stream.Write(bytes, 0, bytes.Length));
             notice = "Created empty ability template: " + selectedPath;
         }
         public static void DrawUI(Action<AbilitySettings> configure)

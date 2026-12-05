@@ -15,7 +15,6 @@ namespace NewIEMod
     public static class HotkeyShutdownFeatures
     {
         public const string Owner = "NewIEMod.Compatibility.HotkeyShutdown";
-        private static readonly Guid GameMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
         private static OwnedPatchSet session;
         private static MethodInfo nativeRemove;
         private static int missingInputSkips;
@@ -44,13 +43,14 @@ namespace NewIEMod
         {
             var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly,
                 null, parameters, null);
-            if (type.Module.ModuleVersionId != GameMvid || method == null || method.IsStatic != isStatic || method.MetadataToken != token
+            if (!Compatibility.IsSupportedModule(type.Module) || method == null || method.IsStatic != isStatic
+                || method.MetadataToken != Compatibility.RuntimeToken(type.Module, token)
                 || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported native hotkey shutdown contract: " + type.FullName + "." + name);
             using (var hash = SHA256.Create())
             {
                 string actual = BitConverter.ToString(hash.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
-                if (actual != expectedHash) throw new InvalidOperationException("Unsupported native hotkey shutdown body: " + type.FullName + "." + name + "; actual SHA256=" + actual);
+                if (actual != Compatibility.RuntimeHash(method, expectedHash)) throw new InvalidOperationException("Unsupported native hotkey shutdown body: " + type.FullName + "." + name + "; actual SHA256=" + actual);
             }
             return method;
         }

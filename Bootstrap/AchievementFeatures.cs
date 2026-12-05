@@ -10,7 +10,6 @@ namespace NewIEMod
     public static class AchievementFeatures
     {
         public const string Owner = "NewIEMod.Console.Achievements";
-        private static readonly Guid GameMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
         private static OwnedPatchSet patches;
         private static ConsoleSettings current = new ConsoleSettings();
         private static bool enabled;
@@ -112,10 +111,12 @@ namespace NewIEMod
         {
             var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly,
                 null, arguments, null);
-            if (type.Module.ModuleVersionId != GameMvid || method == null || method.MetadataToken != token || method.GetMethodBody() == null)
+            if (!Compatibility.IsSupportedModule(type.Module) || method == null || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
+                || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported console contract: " + type.FullName + "." + name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, hash))
                     throw new InvalidOperationException("Unsupported console native body: " + type.FullName + "." + name);
             return method;
         }

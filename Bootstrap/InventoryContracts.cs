@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Security.Cryptography;
+using NewIEMod.Core;
 namespace NewIEMod { internal static class InventoryContracts {
 private sealed class Contract { internal readonly string Type, Name, Hash; internal Contract(string type,string name,string hash) { Type=type;Name=name;Hash=hash; } }
 private static readonly Dictionary<int,Contract> Contracts = new Dictionary<int,Contract> {
@@ -94,6 +95,25 @@ private static readonly Dictionary<int,Contract> Contracts = new Dictionary<int,
 {100679139,new Contract("GameResources","LoadPrefab","F4979E498B167AF9BEAF9196CB768106E8E7E7994549ABB90DF5BA455CC7D049")},
 {100679142,new Contract("GameResources","LoadPrefab<T>","52C7385E2D5752A479FBB717C46251D93BEDF4272409FC73E0AFFDD0CF7F381C")},
 };
-internal static MethodInfo Method(int token) { Contract expected; if(!Contracts.TryGetValue(token,out expected)) throw new InvalidOperationException("Undeclared inventory contract: "+token); var module=typeof(GameState).Module; var method=module.ResolveMethod(token) as MethodInfo; if(module.ModuleVersionId!=new Guid("a01ba40c-d517-4473-909a-3840be61dbce") || method==null || method.DeclaringType.FullName!=expected.Type || method.Name!=expected.Name || method.GetMethodBody()==null) throw new InvalidOperationException("Unsupported inventory target: "+expected.Type+"."+expected.Name); using(var sha=SHA256.Create()){ string actual=BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-","");if(actual!=expected.Hash)throw new InvalidOperationException("Unsupported inventory method body: "+expected.Type+"."+expected.Name+"; actual SHA256="+actual); } return method; }
+internal static MethodInfo Method(int token)
+{
+    Contract expected;
+    if (!Contracts.TryGetValue(token, out expected))
+        throw new InvalidOperationException("Undeclared inventory contract: " + token);
+
+    var module = typeof(GameState).Module;
+    var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+    if (!Compatibility.IsSupportedModule(module) || method == null || method.DeclaringType.FullName != expected.Type
+        || method.Name != expected.Name || method.GetMethodBody() == null)
+        throw new InvalidOperationException("Unsupported inventory target: " + expected.Type + "." + expected.Name);
+
+    using (var sha = SHA256.Create())
+    {
+        string actual = BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
+        if (actual != Compatibility.RuntimeHash(method, expected.Hash))
+            throw new InvalidOperationException("Unsupported inventory method body: " + expected.Type + "." + expected.Name + "; actual SHA256=" + actual);
+    }
+    return method;
+}
 internal static MethodInfo Patch(Type type,string name) { var method=type.GetMethod(name,BindingFlags.NonPublic|BindingFlags.Static); if(method==null)throw new MissingMethodException(type.FullName,name); return method; }
 } }

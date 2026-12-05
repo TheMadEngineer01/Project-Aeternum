@@ -91,8 +91,9 @@ namespace NewIEMod
             if (rowSpells == null || rowSpells.FieldType != typeof(List<UIGrimoireSpell>) || rowLevel == null || rowLevel.FieldType != typeof(int)
                 || childClick == null || childRightClick == null
                 || gridStarted == null || gridStarted.FieldType != typeof(bool) || gridChildCount == null || gridChildCount.FieldType != typeof(int)
-                || childClick.MetadataToken != 100669869 || childRightClick.MetadataToken != 100669868 || chapterConstructor == null
-                || chapterConstructor.MetadataToken != 100685647)
+                || childClick.MetadataToken != Compatibility.RuntimeToken(childClick.Module, 100669869)
+                || childRightClick.MetadataToken != Compatibility.RuntimeToken(childRightClick.Module, 100669868)
+                || chapterConstructor == null || chapterConstructor.MetadataToken != Compatibility.RuntimeToken(chapterConstructor.Module, 100685647))
                 throw new InvalidOperationException("Unsupported native grimoire row/chapter contract.");
             nativeLevelFull = Method(100672541);
             patches = new OwnedPatchSet(Owner,
@@ -465,12 +466,14 @@ namespace NewIEMod
         private static MethodInfo Patch(string name) { return typeof(WizardFeatures).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic); }
         private static MethodInfo Method(int token)
         {
-            var expected = contracts[token]; var module = typeof(GameState).Module; var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce") || method == null
+            var expected = contracts[token];
+            var module = typeof(GameState).Module;
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null
                 || method.DeclaringType.FullName != expected.Type || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported wizard preparation target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported wizard preparation method body: " + expected.Type + "." + expected.Name);
             return method;
         }

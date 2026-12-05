@@ -47,7 +47,7 @@ namespace NewIEMod
             selectedMaterial = Field(typeof(SelectionCircle), "m_selectedMaterial", typeof(Material));
             circleRenderer = Field(typeof(SelectionCircle), "m_Circle", typeof(MeshRenderer));
             circleOwner = Field(typeof(SelectionCircle), "m_Owner", typeof(GameObject));
-            if (circleOwner.MetadataToken != 67110019) throw new InvalidOperationException("Unsupported selection circle owner field.");
+            if (circleOwner.MetadataToken != Compatibility.RuntimeToken(circleOwner.Module, 67110019)) throw new InvalidOperationException("Unsupported selection circle owner field.");
             capeMesh = Field(typeof(NPCAppearance), "m_capeMeshObject", typeof(GameObject));
             var getPalette = Target(typeof(SelectionCircleMaterials), "Get", 100671586, typeof(Material), typeof(bool), typeof(bool), typeof(bool), typeof(bool), typeof(bool));
             var setMaterial = Target(typeof(SelectionCircle), "SetMaterial", 100665255, typeof(void), typeof(bool), typeof(bool), typeof(bool), typeof(bool));
@@ -55,7 +55,8 @@ namespace NewIEMod
             VerifyBody(getPalette, "C9165DB40D44BA4A7CAAF4C0A80596F2BD8033EC8DA0CC29303C313B4BB17051");
             VerifyBody(setMaterial, "818CEA3C6A32B3162C3CA93302092CE19FA1DA165E6EAC52EDFD343391328056");
             var playerTeam = typeof(Team).GetMethod("GetTeamByTag", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly, null, new[] { typeof(string) }, null);
-            if (playerTeam == null || playerTeam.MetadataToken != 100673648 || playerTeam.ReturnType != typeof(Team))
+            if (playerTeam == null || playerTeam.MetadataToken != Compatibility.RuntimeToken(playerTeam.Module, 100673648)
+                || playerTeam.ReturnType != typeof(Team))
                 throw new InvalidOperationException("Unsupported player-team lookup.");
             VerifyBody(playerTeam, "BBD0A2A648B2AE80C5803BD89C5F264FA0A10F321E0D5D02E3A55214B9925B55");
             paletteMode = CirclePaletteMode.Native;
@@ -92,12 +93,12 @@ namespace NewIEMod
         private static void AddCapeVisibility(List<PatchBinding> bindings, Type type, string name, int token, string bodyHash, int calls, params Type[] arguments)
         {
             var method = Target(type, name, token, typeof(void), arguments);
-            if (type.Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce") || method.IsStatic)
+            if (!Compatibility.IsSupportedModule(type.Module) || method.IsStatic)
                 throw new InvalidOperationException("Unsupported native cape visibility target: " + type.FullName + "." + name);
             using (var hash = SHA256.Create())
             {
                 string actual = BitConverter.ToString(hash.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
-                if (actual != bodyHash) throw new InvalidOperationException("Unsupported native cape visibility body: " + type.FullName + "." + name + "; actual SHA256=" + actual);
+                if (actual != Compatibility.RuntimeHash(method, bodyHash)) throw new InvalidOperationException("Unsupported native cape visibility body: " + type.FullName + "." + name + "; actual SHA256=" + actual);
             }
             visibilityCalls.Add(method, calls);
             bindings.Add(new PatchBinding(method, transpiler: Patch("ObserveCapeVisibility")));
@@ -132,19 +133,19 @@ namespace NewIEMod
         private static MethodInfo Target(Type type, string name, int token, Type result, params Type[] parameters)
         {
             var method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (type.Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce")
-                || method == null || method.IsStatic || method.MetadataToken != token || method.ReturnType != result || method.GetMethodBody() == null)
+            if (!Compatibility.IsSupportedModule(type.Module)
+                || method == null || method.IsStatic || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token) || method.ReturnType != result || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported appearance target: " + type.Name + "." + name);
             return method;
         }
         private static void VerifyBody(MethodInfo method, string expectedHash)
         {
-            if (method.Module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce") || method.GetMethodBody() == null)
+            if (!Compatibility.IsSupportedModule(method.Module) || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported appearance method: " + method);
             using (var hash = SHA256.Create())
             {
                 string actual = BitConverter.ToString(hash.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "");
-                if (actual != expectedHash) throw new InvalidOperationException("Unsupported appearance body: " + method + "; actual SHA256=" + actual);
+                if (actual != Compatibility.RuntimeHash(method, expectedHash)) throw new InvalidOperationException("Unsupported appearance body: " + method + "; actual SHA256=" + actual);
             }
         }
         private static FieldInfo Field(Type type, string name, Type fieldType)

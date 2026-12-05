@@ -170,12 +170,15 @@ namespace NewIEMod
         private static MethodInfo Patch(string name) { return typeof(AbilityUseFeatures).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic); }
         private static MethodInfo Method(int token)
         {
-            var expected = contracts[token]; var module = typeof(GameState).Module; var method = module.ResolveMethod(token) as MethodInfo;
-            if (module.ModuleVersionId != new Guid("a01ba40c-d517-4473-909a-3840be61dbce") || method == null
+            var expected = contracts[token];
+            var module = typeof(GameState).Module;
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (!Compatibility.IsSupportedModule(module) || method == null
                 || method.DeclaringType.FullName != expected.Type || method.Name != expected.Name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported ability-use native target: " + expected.Type + "." + expected.Name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != expected.Hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, expected.Hash))
                     throw new InvalidOperationException("Unsupported ability-use native body: " + expected.Type + "." + expected.Name);
             return method;
         }

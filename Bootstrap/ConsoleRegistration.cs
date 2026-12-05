@@ -31,7 +31,7 @@ namespace NewIEMod
             if (Active) throw new InvalidOperationException("Console registration must be disabled before initialization.");
             ConsoleCommands.Initialize(modPath);
             var module = typeof(CommandLineRun).Module;
-            if (module.ModuleVersionId != Compatibility.TargetMvid) throw new InvalidOperationException("Unsupported console module.");
+            if (!Compatibility.IsSupportedModule(module)) throw new InvalidOperationException("Unsupported console module.");
             Check(100675580, "CommandLineRun", "FillMethodParams", "CE2227532538119E272D80227DE47AAA4F15247CF38F7146F7FE45BEB6E74A7C");
             Check(100675584, "CommandLineRun", "GetAllMethods", "F7474709A0332E96BBB45F2F9364BBA8FB44900AA242023B507313EFDA968F03");
             Check(100675585, "CommandLineRun", "MethodIsAvailable", "D9422193DBE442419A47B0F7E147ABC99239475FD761B052A979527DEC2006C7");
@@ -42,7 +42,8 @@ namespace NewIEMod
             Check(100678018, "QuestManager", "get_ActiveQuests", "2767338994EE02733B407AB92F6782E921D7AF5E70D466E0FC10BA865CEADBA2");
             Check(100678079, "QuestManager", "GetQuestByPath", "0AE437C863815E96C6136A7A64679749431C64105BF9C269CA966F967F2F15C4");
             methodsField = typeof(CommandLineRun).GetField("s_CommandLineMethods", BindingFlags.NonPublic | BindingFlags.Static);
-            if (methodsField == null || methodsField.MetadataToken != 67117376 || methodsField.FieldType != typeof(MethodInfo[]))
+            if (methodsField == null || methodsField.MetadataToken != Compatibility.RuntimeToken(methodsField.Module, 67117376)
+                || methodsField.FieldType != typeof(MethodInfo[]))
                 throw new InvalidOperationException("Unsupported console method cache.");
             exports = typeof(ConsoleCommands).GetMethods(BindingFlags.Public | BindingFlags.Static)
                 .Where(ConsoleCommands.IsRegistered).OrderBy(method => method.Name, StringComparer.Ordinal)
@@ -157,11 +158,13 @@ namespace NewIEMod
         }
         private static MethodInfo Check(int token, string type, string name, string hash)
         {
-            var method = typeof(CommandLineRun).Module.ResolveMethod(token) as MethodInfo;
+            var module = typeof(CommandLineRun).Module;
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
             if (method == null || method.DeclaringType.FullName != type || method.Name != name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported console target: " + type + "." + name);
             using (var sha = SHA256.Create())
-                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "") != hash)
+                if (BitConverter.ToString(sha.ComputeHash(method.GetMethodBody().GetILAsByteArray())).Replace("-", "")
+                    != Compatibility.RuntimeHash(method, hash))
                     throw new InvalidOperationException("Unsupported console target body: " + type + "." + name);
             return method;
         }

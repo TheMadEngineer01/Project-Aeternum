@@ -17,7 +17,6 @@ namespace NewIEMod
         private static FieldInfo desiredSpeed;
         private static FieldInfo pathMover, pathMovementType;
         private static MethodInfo scoutingCustomSpeed, scoutingWalkSpeed;
-        private static readonly Guid GameMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
         private static readonly Dictionary<int, int[]> nativeCallsites = new Dictionary<int, int[]>();
         private static long decisionRevision;
         private static int internalSpeedDecisions;
@@ -39,7 +38,7 @@ namespace NewIEMod
             if (desiredSpeed == null || desiredSpeed.FieldType != typeof(float)) throw new InvalidOperationException("Unsupported movement speed field.");
             pathMover = typeof(PathingController).GetField("m_mover", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             pathMovementType = typeof(PathingController).GetField("m_currentMovementType", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-            if (typeof(Mover).Module.ModuleVersionId != GameMvid || pathMover == null || pathMover.FieldType != typeof(Mover)
+            if (!Compatibility.IsSupportedModule(typeof(Mover).Module) || pathMover == null || pathMover.FieldType != typeof(Mover)
                 || pathMovementType == null || pathMovementType.FieldType != typeof(AnimationController.MovementType))
                 throw new InvalidOperationException("Unsupported native path movement contract.");
             session = new OwnedPatchSet(Owner,
@@ -68,13 +67,17 @@ namespace NewIEMod
         private static MethodInfo Target(string name, int token, params Type[] parameters)
         {
             var method = typeof(Mover).GetMethod(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, parameters, null);
-            if (typeof(Mover).Module.ModuleVersionId != GameMvid || method == null || method.MetadataToken != token || method.ReturnType != typeof(void) || method.GetMethodBody() == null) throw new InvalidOperationException("Unsupported movement method: " + name);
+            if (!Compatibility.IsSupportedModule(typeof(Mover).Module) || method == null
+                || method.MetadataToken != Compatibility.RuntimeToken(method.Module, token)
+                || method.ReturnType != typeof(void) || method.GetMethodBody() == null)
+                throw new InvalidOperationException("Unsupported movement method: " + name);
             return method;
         }
         private static PatchBinding NativeSite(int token, string type, string name, int run, int walk, int custom = 0, int setRun = 0, int pathStealth = 0)
         {
-            var method = typeof(Mover).Module.ResolveMethod(token) as MethodInfo;
-            if (method == null || method.Module.ModuleVersionId != GameMvid || method.IsStatic || method.DeclaringType.FullName != type
+            var module = typeof(Mover).Module;
+            var method = module.ResolveMethod(Compatibility.RuntimeToken(module, token)) as MethodInfo;
+            if (method == null || !Compatibility.IsSupportedModule(method.Module) || method.IsStatic || method.DeclaringType.FullName != type
                 || method.Name != name || method.GetMethodBody() == null)
                 throw new InvalidOperationException("Unsupported native movement decision: " + type + "." + name);
             nativeCallsites.Add(token, new[] { run, walk, custom, setRun, pathStealth });
@@ -83,7 +86,9 @@ namespace NewIEMod
         private static IEnumerable<CodeInstruction> ObserveNativeCalls(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
             int[] expected;
-            if (__originalMethod.Module.ModuleVersionId != GameMvid || !nativeCallsites.TryGetValue(__originalMethod.MetadataToken, out expected))
+            var module = __originalMethod.Module;
+            if (!Compatibility.IsSupportedModule(module)
+                || !nativeCallsites.TryGetValue(Compatibility.BaselineToken(module, __originalMethod.MetadataToken), out expected))
                 throw new InvalidOperationException("Unknown native movement callsite.");
             var native = new[] { Target("UseRunSpeed", 100676281), Target("UseWalkSpeed", 100676287), Target("UseCustomSpeed", 100676284, typeof(float)),
                 Target("SetRunSpeed", 100676283, typeof(float)), typeof(PathingController).GetMethod("UpdateStealth", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly) };

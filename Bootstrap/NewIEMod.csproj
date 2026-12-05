@@ -31,6 +31,7 @@
     <Reference Include="Assembly-CSharp"><HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
     <Compile Include="ModMain.cs" />
     <Compile Include="OptionsGui.cs" />
+    <Compile Include="OptionDescriptions.cs" />
     <Compile Include="Settings.cs" />
     <Compile Include="CharacterSettings.cs" />
     <Compile Include="CharacterFeatures.cs" />
