@@ -73,7 +73,9 @@ namespace NewIEMod
             {
                 var target = VerifyRuntime();
 #if BEPINEX
-                Log("Verified " + Compatibility.RuntimeName(target.Module.ModuleVersionId) + " game profile.");
+                string storefront = Compatibility.RuntimeName(target.Module.ModuleVersionId);
+                string coexistence = Compatibility.UsesUmmCoexistence ? " with Unity Mod Manager coexistence" : "";
+                Log("Verified " + storefront + " game profile" + coexistence + ".");
 #endif
                 UtilityFeatures.Initialize();
                 HotkeyShutdownFeatures.Initialize();
@@ -146,8 +148,7 @@ namespace NewIEMod
                 try { GameplayToolsFeatures.Disable(); } catch (Exception cleanup) { error = new AggregateException(error, cleanup); }
                 try { CircleWidthFeatures.Shutdown(); } catch (Exception cleanup) { error = new AggregateException(error, cleanup); }
                 try { UIFeatures.Shutdown(); } catch (Exception cleanup) { error = new AggregateException(error, cleanup); }
-                status = "Compatibility check refused this candidate: " + error.Message;
-                Log(status);
+                ReportFailure("ui.compatibility-check-refused-this-candidate-0", error);
                 installationPath = null;
                 settings = null;
                 writeLog = null;
@@ -184,9 +185,11 @@ namespace NewIEMod
             VerifyLibrary(typeof(BaseUnityPlugin).Assembly, "BepInEx", new Version(5, 4, 23, 6), "780F175821781C14FDC349BF214603B7BAB594AC556AECB1F6679B80248133F0");
             VerifyLibrary(typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 9, 0, 0), "1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031");
             var dependencies = AppDomain.CurrentDomain.GetAssemblies();
-            if (dependencies.Any(assembly => assembly.GetName().Name == "UnityModManager")
-                || dependencies.Count(assembly => assembly.GetName().Name == "0Harmony") != 1)
-                throw new InvalidOperationException("The BepInEx build requires one HarmonyX assembly and no active Unity Mod Manager.");
+            if (dependencies.Count(assembly => assembly.GetName().Name == "0Harmony") != 1)
+                throw new InvalidOperationException("The BepInEx build requires exactly one loaded HarmonyX assembly.");
+            var managers = dependencies.Where(assembly => assembly.GetName().Name == "UnityModManager").ToArray();
+            if (managers.Length > 1)
+                throw new InvalidOperationException("More than one Unity Mod Manager assembly is loaded.");
 #else
             VerifyLibrary(typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 2, 2, 0), "9611251F080E4855CD9D5FA54B5E56034DF25B70B374C49BA09550B08A1BF875");
             VerifyLibrary(typeof(UnityModManager).Assembly, "UnityModManager", new Version(0, 32, 5, 0), "766C60E035F5B3A9A46FD3C523A831B468B0FF4D1AFE27840423812279D58486");
@@ -195,7 +198,9 @@ namespace NewIEMod
             var assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(assembly => assembly.GetName().Name == "Assembly-CSharp").ToArray();
             if (assemblies.Length != 1) throw new InvalidOperationException("Expected exactly one loaded game assembly.");
 #if BEPINEX
-            return Compatibility.VerifyRuntime(assemblies[0], root);
+            return managers.Length == 1
+                ? Compatibility.VerifyUmmCoexistence(assemblies[0], root, managers[0])
+                : Compatibility.VerifyRuntime(assemblies[0], root);
 #else
             var failures = Compatibility.CheckFiles(root);
             if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
@@ -218,13 +223,12 @@ namespace NewIEMod
         {
             if (session == null) return false;
             bool wasActive = session.Active;
+            bool runtimeVerified = !enabled;
             try
             {
                 if (enabled)
                 {
-                    VerifyRuntime();
-                    session.Enable();
-                    ApplyPreferences();
+                    EnableVerified(ref runtimeVerified);
                 }
                 else
                 {
@@ -236,16 +240,39 @@ namespace NewIEMod
             }
             catch (Exception error)
             {
-                try
-                {
-                    if (!wasActive) { DisableAll(); }
-                    else { session.Enable(); ApplyPreferences(); }
-                }
-                catch (Exception rollback) { error = new AggregateException(error, rollback); }
-                status = "Mod transition failed: " + error.Message;
-                Log(status);
-                return false;
+                error = RecoverPatchTransition(error, wasActive && runtimeVerified);
+                return ReportFailure("ui.mod-transition-failed-0", error);
             }
+        }
+
+        private static void EnableVerified(ref bool runtimeVerified)
+        {
+            runtimeVerified = false;
+            VerifyRuntime();
+            runtimeVerified = true;
+            session.Enable();
+            ApplyPreferences();
+        }
+
+        private static Exception RecoverPatchTransition(Exception failure, bool restoreActive, Settings previous = null)
+        {
+            try { DisableAll(); }
+            catch (Exception cleanup) { return new AggregateException(failure, cleanup); }
+            finally { if (previous != null) settings = previous; }
+            if (!restoreActive) return failure;
+
+            try
+            {
+                bool runtimeVerified = false;
+                EnableVerified(ref runtimeVerified);
+            }
+            catch (Exception rollback)
+            {
+                try { DisableAll(); }
+                catch (Exception cleanup) { return new AggregateException(failure, rollback, cleanup); }
+                return new AggregateException(failure, rollback);
+            }
+            return failure;
         }
 
 #if !BEPINEX
@@ -329,14 +356,19 @@ namespace NewIEMod
         private static void OnGUI(UnityModManager.ModEntry modEntry) { DrawSettings(); }
 #endif
 
+        internal static string LocalizationLanguage { get { return settings.LocalizationLanguage; } }
+
         internal static void DrawSettings()
         {
 #if !BEPINEX
-            GUILayout.Label("New IE Mod — modern recreation");
-            GUILayout.Label("Options start with game defaults. Changes take effect while the mod is active.");
+            GUILayout.Label(Loc.Get("ui.new-ie-mod-modern-recreation"));
+            GUILayout.Label(Loc.Get("ui.options-start-with-game-defaults-changes-take-effect-while"));
             settingsTab = OptionsGui.Tabs(settingsTab, SettingsCategories, 4);
 #endif
-            GUILayout.Label(status);
+            GUILayout.Label(Loc.Text(status));
+#if BEPINEX
+            if (settingsTab == 0) DrawLanguage();
+#endif
             if (settingsTab != 0)
             {
                 var draft = settings.Clone();
@@ -373,9 +405,9 @@ namespace NewIEMod
                 }
                 OptionsGui.EndScrollView();
 #if !BEPINEX
-                GUILayout.Label("Use the manager's Save button to retain preferences.");
+                GUILayout.Label(Loc.Get("ui.use-the-manager-s-save-button-to-retain-preferences"));
 #endif
-                GUILayout.Label("Completed level loads observed: " + Volatile.Read(ref observations));
+                GUILayout.Label(Loc.Format("ui.completed-level-loads-observed-0", (object)(Volatile.Read(ref observations))));
                 return;
             }
             advancedScroll = OptionsGui.BeginScrollView(advancedScroll, GUILayout.MaxHeight(400f));
@@ -386,12 +418,12 @@ namespace NewIEMod
                 value => ChangeLegacyUtility(draft => draft.CustomCircleWidth = value == 1), 909);
             if (settings.LegacyUtility.CustomCircleWidth)
             {
-                GUILayout.Label("Selection and engagement ring width: " + settings.LegacyUtility.CircleWidth.ToString("0.###") + " game units");
+                GUILayout.Label(Loc.Format("ui.selection-and-engagement-ring-width-0-game-units", (object)(settings.LegacyUtility.CircleWidth.ToString("0.###"))));
                 float sliderWidth = Mathf.Clamp(settings.LegacyUtility.CircleWidth, 0.005f, 0.2f);
                 float ringWidth = OptionsGui.HorizontalSlider("Selection and engagement ring width", sliderWidth, 0.005f, 0.2f);
                 if (Math.Abs(ringWidth - sliderWidth) > 0.00001f)
                     ChangeLegacyUtility(draft => draft.CircleWidth = ringWidth);
-                GUILayout.Label("Applies to current and newly created HUDs. Game default restores separate native widths. SelectCircles accepts widths above this slider's practical range.");
+                GUILayout.Label(Loc.Get("ui.applies-to-current-and-newly-created-huds-game-default-res"));
             }
             DrawChoice("Selection circle palette", (int)settings.LegacyUtility.CirclePalette,
                 new[] { "Game default", "Modern blue", "Original IE Mod azure", "Original IE Mod cyan", "IE Mod Rewrite colors" },
@@ -401,7 +433,7 @@ namespace NewIEMod
                     new[] { "Green", "Yellow", "Blue", "Cyan", "Magenta", "White", "Orange", "Purple" },
                     value => ChangeLegacyUtility(draft => draft.FriendlyColor = (RewriteCircleColor)value), 902);
             if (settings.LegacyUtility.CirclePalette == CirclePaletteMode.OriginalAzure || settings.LegacyUtility.CirclePalette == CirclePaletteMode.OriginalIECyan)
-                GUILayout.Label("Original palettes recolor friendly NPC circles; party circles retain the game's palette. Cyan also changes selected colorblind circles.");
+                GUILayout.Label(Loc.Get("ui.original-palettes-recolor-friendly-npc-circles-party-circl"));
             bool capes = OptionsGui.Toggle(settings.HideCapes, "Hide cape meshes (equipment remains equipped)");
             bool walk = OptionsGui.Toggle(settings.WalkOutsideCombat, "Walk outside combat");
             bool scout = OptionsGui.Toggle(settings.FastScouting, "Scout at the character's running speed outside combat");
@@ -409,30 +441,30 @@ namespace NewIEMod
             bool shake = OptionsGui.Toggle(settings.SuppressCameraShake, "Suppress camera shake");
             bool zoom = OptionsGui.Toggle(settings.ExtendedCameraZoom, "Extend narrower zoom limits to cover 0.5–2.0");
             if (GameState.Option != null && GameState.Option.MinZoom <= CameraFeatures.ExtendedMinimum && GameState.Option.MaxZoom >= CameraFeatures.ExtendedMaximum)
-                GUILayout.Label("Current game zoom limits already cover this range.");
+                GUILayout.Label(Loc.Get("ui.current-game-zoom-limits-already-cover-this-range"));
             DrawChoice("Reset zoom", (int)settings.LegacyUtility.ZoomReset, new[] { "Game default", "Custom zoom" },
                 value => ChangeLegacyUtility(draft => draft.ZoomReset = (ResetZoomMode)value), 903);
             if (settings.LegacyUtility.ZoomReset == ResetZoomMode.Custom)
             {
-                GUILayout.Label("Reset zoom value: " + settings.LegacyUtility.ResetZoom.ToString("0.00") + "×");
+                GUILayout.Label(Loc.Format("ui.reset-zoom-value-0", (object)(settings.LegacyUtility.ResetZoom.ToString("0.00"))));
                 float reset = OptionsGui.HorizontalSlider("Reset zoom value", settings.LegacyUtility.ResetZoom, CameraFeatures.ExtendedMinimum, CameraFeatures.ExtendedMaximum);
                 if (Math.Abs(reset - settings.LegacyUtility.ResetZoom) > 0.0001f) ChangeLegacyUtility(draft => draft.ResetZoom = reset);
-                GUILayout.Label("Uses the game's Reset Zoom control. The camera still enforces its current zoom limits.");
+                GUILayout.Label(Loc.Get("ui.uses-the-game-s-reset-zoom-control-the-camera-still-enforc"));
             }
             DrawChoice("Ctrl fast / slow speed", (int)settings.LegacyUtility.GameSpeed, new[] { "Game default", "Historical 5× fast / 0.16× slow" },
                 value => ChangeLegacyUtility(draft => draft.GameSpeed = (HistoricalSpeedMode)value), 904);
             if (settings.LegacyUtility.GameSpeed == HistoricalSpeedMode.ControlExtreme)
-                GUILayout.Label("Hold Ctrl while using the game's Fast or Slow control. Exploration speed resumes when normal speed is restored.");
+                GUILayout.Label(Loc.Get("ui.hold-ctrl-while-using-the-game-s-fast-or-slow-control-expl"));
             DrawChoice("Area-transition autosaves", (int)settings.TransitionAutosave,
                 new[] { "Game default", "Before every transition", "Disable transition autosaves (preserve Trial of Iron)",
                     "After transition — at least 15 minutes", "After transition — at least 30 minutes", "Before transition — at least 15 minutes",
                     "Before transition — at least 30 minutes", "Historical disable autosaves (includes Trial of Iron)" },
                 value => ConfigureAutosave((TransitionAutosavePolicy)value), 905);
             if (settings.TransitionAutosave == TransitionAutosavePolicy.LegacyDisableAutosave)
-                GUILayout.Label("This also disables automatic Trial of Iron saves. Explicit Iron save paths, manual saves and quicksaves retain game behavior.");
+                GUILayout.Label(Loc.Get("ui.this-also-disables-automatic-trial-of-iron-saves-explicit"));
             else
-                GUILayout.Label("Trial of Iron retains game behavior. Timed choices use real elapsed minutes between completed transition saves; the first eligible transition saves immediately.");
-            GUILayout.Label("Exploration speed (pause, cutscenes and combat retain game speed)");
+                GUILayout.Label(Loc.Get("ui.trial-of-iron-retains-game-behavior-timed-choices-use-real"));
+            GUILayout.Label(Loc.Get("ui.exploration-speed-pause-cutscenes-and-combat-retain-game-s"));
             var speedPresets = new[] { 0.5f, 1f, 1.5f, 2f };
             int speedChoice = Array.IndexOf(speedPresets, settings.ExplorationSpeed);
             DrawChoice("Exploration speed", speedChoice < 0 ? 4 : speedChoice,
@@ -441,16 +473,43 @@ namespace NewIEMod
             if (circles != settings.AlwaysShowCircles || audio != settings.BackgroundAudio || capes != settings.HideCapes || walk != settings.WalkOutsideCombat || scout != settings.FastScouting || shake != settings.SuppressCameraShake || zoom != settings.ExtendedCameraZoom)
                 Configure(circles, audio, settings.BlueFriendlyCircles, capes, walk, scout, shake, zoom, settings.TransitionAutosave, settings.ExplorationSpeed);
             OptionsGui.EndScrollView();
-            GUILayout.Label("Completed level loads observed: " + Volatile.Read(ref observations));
+            GUILayout.Label(Loc.Format("ui.completed-level-loads-observed-0", (object)(Volatile.Read(ref observations))));
         }
+#if BEPINEX
+        private static void DrawLanguage()
+        {
+            var locales = Loc.Available;
+            var values = new List<string>(locales.Count + 2) { "Use game language" };
+            string configured = String.IsNullOrWhiteSpace(settings.LocalizationLanguage)
+                ? null : LocalizationCatalog.NormalizeLanguage(settings.LocalizationLanguage);
+            int selected = 0;
+            for (int index = 0; index < locales.Count; index++)
+            {
+                string code = locales[index];
+                values.Add(Loc.LanguageName(code));
+                if (String.Equals(configured, code, StringComparison.OrdinalIgnoreCase)) selected = index + 1;
+            }
+            if (configured != null && selected == 0)
+            {
+                selected = values.Count;
+                values.Add(Loc.LanguageName(configured));
+            }
+            DrawChoice("IE Mod language", selected, values.ToArray(),
+                index => settings.LocalizationLanguage = index == 0 ? null : index <= locales.Count ? locales[index - 1] : configured,
+                0x3629168);
+            if (configured != null && Loc.Language == "en" && !configured.Split('-')[0].Equals("en", StringComparison.Ordinal))
+                GUILayout.Label(Loc.Get("ui.localization-unavailable-using-english"));
+        }
+#endif
+
         internal static void DrawChoice(string label, int selected, string[] values, Action<int> changed, int identity)
         {
 #if BEPINEX
             BepInExOptions.DrawChoice(label, selected, values, changed, identity);
 #else
             GUILayout.BeginHorizontal();
-            GUILayout.Label(label, GUILayout.Width(180f));
-            UnityModManager.UI.PopupToggleGroup(selected, values, changed, label, identity, null, GUILayout.MinWidth(240f));
+            GUILayout.Label(Loc.Text(label), GUILayout.Width(180f));
+            UnityModManager.UI.PopupToggleGroup(selected, Loc.Choices(values), changed, Loc.Text(label), identity, null, GUILayout.MinWidth(240f));
             GUILayout.EndHorizontal();
 #endif
         }
@@ -463,7 +522,7 @@ namespace NewIEMod
         {
             if (settings == null || value == null) return false;
             try { value.Validate(); settings.Shortcuts = value.Copy(); ShortcutFeatures.Reset(); return true; }
-            catch (Exception error) { status = "Shortcut change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.shortcut-change-failed-0", error); }
         }
         public static bool ConfigureUI(UISettings value)
         {
@@ -483,7 +542,7 @@ namespace NewIEMod
                 settings.Characters = requested;
                 return true;
             }
-            catch (Exception error) { status = "Character settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.character-settings-change-failed-0", error); }
         }
         public static bool ConfigureDisposition(DispositionSettings value)
         {
@@ -495,7 +554,7 @@ namespace NewIEMod
                 settings.Disposition = requested;
                 return true;
             }
-            catch (Exception error) { status = "Disposition settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.disposition-settings-change-failed-0", error); }
         }
         public static bool ConfigureProgression(ProgressionSettings value)
         {
@@ -507,7 +566,7 @@ namespace NewIEMod
                 settings.Progression = requested;
                 return true;
             }
-            catch (Exception error) { status = "Progression settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.progression-settings-change-failed-0", error); }
         }
         public static bool ConfigureSpells(SpellSettings value)
         {
@@ -518,7 +577,7 @@ namespace NewIEMod
                 if (session.Active) { VerifyRuntime(); SpellFeatures.Configure(requested, true); }
                 settings.Spells = requested; return true;
             }
-            catch (Exception error) { status = "Spell settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.spell-settings-change-failed-0", error); }
         }
         public static bool ConfigureAbilities(AbilitySettings value)
         {
@@ -529,7 +588,7 @@ namespace NewIEMod
                 if (session.Active) { VerifyRuntime(); AbilityFeatures.Configure(requested, true); }
                 settings.Abilities = requested; return true;
             }
-            catch (Exception error) { status = "Ability settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.ability-settings-change-failed-0", error); }
         }
         public static bool ConfigureWizard(WizardSettings value)
         {
@@ -540,7 +599,7 @@ namespace NewIEMod
                 if (session.Active) { VerifyRuntime(); WizardFeatures.Apply(requested, true); }
                 settings.Wizard = requested; return true;
             }
-            catch (Exception error) { status = "Wizard settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.wizard-settings-change-failed-0", error); }
         }
         public static bool ConfigureCombat(CombatSettings value)
         {
@@ -552,7 +611,7 @@ namespace NewIEMod
                 settings.Combat = requested;
                 return true;
             }
-            catch (Exception error) { status = "Combat settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.combat-settings-change-failed-0", error); }
         }
         public static bool ConfigureScouting(ScoutingSettings value)
         {
@@ -564,7 +623,7 @@ namespace NewIEMod
                 settings.Scouting = requested;
                 return true;
             }
-            catch (Exception error) { status = "Scouting settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.scouting-settings-change-failed-0", error); }
         }
         public static bool ConfigureAbilityUse(AbilityUseSettings value)
         {
@@ -576,7 +635,7 @@ namespace NewIEMod
                 settings.AbilityUse = requested;
                 return true;
             }
-            catch (Exception error) { status = "AbilityUse settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.abilityuse-settings-change-failed-0", error); }
         }
         public static bool ConfigureConsole(ConsoleSettings value)
         {
@@ -594,7 +653,7 @@ namespace NewIEMod
                 settings.Console = requested;
                 return true;
             }
-            catch (Exception error) { status = "Console settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.console-settings-change-failed-0", error); }
         }
 
         public static bool ConfigureGameplayTools(GameplayToolsSettings value)
@@ -607,7 +666,7 @@ namespace NewIEMod
                 settings.GameplayTools = requested;
                 return true;
             }
-            catch (Exception error) { status = "Gameplay tools change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.gameplay-tools-change-failed-0", error); }
         }
 
         public static bool DeleteModSettings(bool confirmation)
@@ -615,12 +674,13 @@ namespace NewIEMod
             if (!confirmation || settings == null || installationPath == null || session == null) return false;
             var previous = settings;
             bool wasActive = session.Active;
+            bool runtimeVerified = true;
             try
             {
                 // The modern mod owns this one XML file. Native game and legacy PlayerPrefs remain outside this command.
                 DisableAll();
                 settings = new Settings();
-                if (wasActive) { session.Enable(); ApplyPreferences(); }
+                if (wasActive) EnableVerified(ref runtimeVerified);
 #if BEPINEX
                 previous.DeleteForReset(installationPath, settings);
 #else
@@ -632,14 +692,8 @@ namespace NewIEMod
             }
             catch (Exception error)
             {
-                try
-                {
-                    DisableAll(); settings = previous;
-                    if (wasActive) { session.Enable(); ApplyPreferences(); }
-                }
-                catch (Exception rollback) { error = new AggregateException(error, rollback); }
-                status = "Settings reset failed: " + error.Message; Log(status);
-                return false;
+                error = RecoverPatchTransition(error, wasActive && runtimeVerified, previous);
+                return ReportFailure("ui.settings-reset-failed-0", error);
             }
         }
 
@@ -664,7 +718,7 @@ namespace NewIEMod
                 settings.UI = newUI; settings.Inventory = newInventory;
                 return true;
             }
-            catch (Exception error) { status = "Advanced settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.advanced-settings-change-failed-0", error); }
         }
         public static bool ConfigureBinding(int index, KeyBinding value)
         {
@@ -770,7 +824,7 @@ namespace NewIEMod
                 settings.ExplorationSpeed = speed;
                 return true;
             }
-            catch (Exception error) { status = "Settings change failed: " + error.Message; Log(status); return false; }
+            catch (Exception error) { return ReportFailure("ui.settings-change-failed-0", error); }
         }
 
         internal static void FeatureError(string feature, Exception error)
@@ -778,10 +832,24 @@ namespace NewIEMod
             if (reportedErrors.Add(feature)) Log("Utility error in " + feature + ": " + error.Message);
         }
 
+        private static bool ReportFailure(string messageId, Exception error)
+        {
+            Log("[" + messageId + "] " + error.GetType().Name + ": " + error.Message);
+            status = Loc.Format(messageId, error.Message);
+            return false;
+        }
+
         private static void Log(string message)
         {
             // A diagnostic logger must not turn a successful patch transition into a refused toggle.
-            try { if (writeLog != null) writeLog(message); }
+            try
+            {
+                if (writeLog == null) return;
+                var line = message.ToCharArray();
+                for (int index = 0; index < line.Length; index++)
+                    if (Char.IsControl(line[index]) || line[index] == '\u2028' || line[index] == '\u2029') line[index] = ' ';
+                writeLog(new string(line));
+            }
             catch { }
         }
     }

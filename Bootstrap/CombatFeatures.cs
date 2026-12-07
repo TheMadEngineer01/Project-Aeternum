@@ -306,11 +306,11 @@ namespace NewIEMod
                 new[] { "Game default", "Original faction recovery", "Blues native faction recovery", "Rewrite protection helpers" }, choice => {
                     var value = ModMain.Preferences.Combat.Clone(); value.TurnedEnemies = (TurnedEnemyPolicy)choice; configure(value);
                 }, 2302);
-            GUILayout.Label("Engagement relationships and AI events remain native. Suppression removes disengagement attack dispatch and notices, engagement logs and the two engagement circle/line indicators.");
-            GUILayout.Label("Original / Blues protects friendly actors after defended hit rolls and inside All-target areas; player-owned traps protect party members. Defenseless hits remain native.");
-            GUILayout.Label("Rewrite protects friendly and neutral hit rolls and All-target areas; traps use the owner's friendly/neutral relationship. Area membership retains the source hostile exception, with each native target returned once.");
-            GUILayout.Label("Original and Blues change native hostile/friendly target predicates. Original recovers only applied Charm/Dominate swaps; Blues uses native broad swap recovery. Both preserve confusion recovery and modern eligibility gates.");
-            GUILayout.Label("Rewrite turned targeting affects protection helpers; it does not change ordinary target permissions. Current hostile relationships still take precedence. These options do not write factions or saved statistics.");
+            GUILayout.Label(Loc.Get("ui.engagement-relationships-and-ai-events-remain-native-suppr"));
+            GUILayout.Label(Loc.Get("ui.original-blues-protects-friendly-actors-after-defended-hit"));
+            GUILayout.Label(Loc.Get("ui.rewrite-protects-friendly-and-neutral-hit-rolls-and-all-ta"));
+            GUILayout.Label(Loc.Get("ui.original-and-blues-change-native-hostile-friendly-target-p"));
+            GUILayout.Label(Loc.Get("ui.rewrite-turned-targeting-affects-protection-helpers-it-doe"));
         }
         private static MethodInfo Patch(string name) { return typeof(CombatFeatures).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic); }
         private sealed class NativeContract

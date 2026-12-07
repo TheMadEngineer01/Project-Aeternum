@@ -17,11 +17,14 @@ namespace NewIEMod
         public const string AIOwner = "NewIEMod.Gameplay.AutomaticAI";
         public const string SpiritshiftOwner = "NewIEMod.Gameplay.Spiritshift";
         public const string ExperienceOwner = "NewIEMod.Gameplay.BestiaryXP";
+        private const string OverhaulOwner = "TurnBasedModeOverhaul";
         private static OwnedPatchSet ai, spiritshift, experience;
         private static GameplayToolsSettings current = new GameplayToolsSettings();
         private static FieldInfo spiritTimer, killCounts, potentialTargets;
-        private static MethodInfo abilityForInstruction, conditionValid, spiritDeactivate, effectDuration, addDuration;
+        private static MethodInfo abilityForInstruction, conditionValid, spiritDeactivate, spiritTurnEnd, effectDuration, addDuration;
         private static MethodInfo bestiaryIndex, killProportion, totalExperience, numUnlocks, achievedUnlocks, assignExperience;
+        private static int spiritshiftConflictFrame = -1;
+        private static bool spiritshiftConflict;
         private static bool initialized;
         [ThreadStatic] private static SelectionContext selection;
         [ThreadStatic] private static Spiritshift returningShift;
@@ -49,6 +52,8 @@ namespace NewIEMod
             if (AIActive || SpiritshiftActive || ExperienceActive) throw new InvalidOperationException("Gameplay owners must be disabled before initialization.");
             abilityForInstruction = Method(100663462); conditionValid = Method(100663472);
             spiritDeactivate = Method(100673900); effectDuration = Method(100674971); addDuration = Method(100673927);
+            spiritTurnEnd = Method(100673895);
+            spiritshiftConflictFrame = -1;
             bestiaryIndex = Method(100677210); killProportion = Method(100677209); totalExperience = Method(100677213);
             numUnlocks = Method(100677188); achievedUnlocks = Method(100677189); assignExperience = Method(100663504);
             spiritTimer = Field(typeof(Spiritshift), "m_activeTimer", 67116416, typeof(float));
@@ -60,7 +65,7 @@ namespace NewIEMod
                 new PatchBinding(Method(100663468), prefix: Patch("PreferenceCandidates")));
             spiritshift = new OwnedPatchSet(SpiritshiftOwner,
                 new PatchBinding(Method(100673896), transpiler: Patch("SuppressSpiritTimer")),
-                new PatchBinding(Method(100673895), transpiler: Patch("SuppressSpiritTimer")),
+                new PatchBinding(spiritTurnEnd, transpiler: Patch("SuppressSpiritTimer")),
                 new PatchBinding(Method(100673897), prefix: Patch("ManualReturn")),
                 new PatchBinding(Method(100673984), prefix: Patch("ManualReturnGroupCooldown")),
                 new PatchBinding(Method(100674058), postfix: Patch("ManualReturnUI")),
@@ -163,9 +168,38 @@ namespace NewIEMod
             __3 = filtered;
         }
 
+        private static bool OverhaulControlsSpiritshiftTimer()
+        {
+            if (!Compatibility.UsesUmmCoexistence) return false;
+
+            // Check the live prefix and option once per frame. Both can change while the game is running.
+            int frame = Time.frameCount;
+            if (frame != spiritshiftConflictFrame)
+            {
+                var patches = Harmony.GetPatchInfo(spiritTurnEnd);
+                var prefix = patches?.Prefixes.FirstOrDefault(patch => patch.owner == OverhaulOwner
+                    && patch.PatchMethod.Name == "Prefix"
+                    && patch.PatchMethod.DeclaringType?.FullName == "TurnBasedModeOverhaul.Spiritshift_OnTurnEnd_Patch"
+                    && patch.PatchMethod.DeclaringType.Assembly.GetName().Name == OverhaulOwner);
+                var options = prefix?.PatchMethod.DeclaringType.Assembly.GetType("TurnBasedModeOverhaul.Options");
+                var elapsed = options?.GetField("ElapsedInitiative", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                // Keep native behavior if a matching prefix no longer exposes the expected option.
+                spiritshiftConflict = prefix != null && (elapsed?.FieldType != typeof(bool) || (bool)elapsed.GetValue(null));
+                spiritshiftConflictFrame = frame;
+            }
+            return spiritshiftConflict;
+        }
+
+        private static bool AllowsTimerFreeSpiritshift(Spiritshift shift)
+        {
+            return current.TimerFreeSpiritshift && shift && shift.Activated
+                && !(Compatibility.UsesUmmCoexistence && GameState.Option != null
+                    && TacticalModeManager.IsTacticalModeEnabled && OverhaulControlsSpiritshiftTimer());
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static float ReadSpiritTimer(Spiritshift shift)
-        { return current.TimerFreeSpiritshift && shift && shift.Activated ? 0f : (float)spiritTimer.GetValue(shift); }
+        { return AllowsTimerFreeSpiritshift(shift) ? 0f : (float)spiritTimer.GetValue(shift); }
         private static IEnumerable<CodeInstruction> SuppressSpiritTimer(IEnumerable<CodeInstruction> instructions)
         {
             var code = instructions.ToList();
@@ -177,7 +211,7 @@ namespace NewIEMod
         private static bool OwnsSpiritEffect(StatusEffect effect)
         {
             var origin = effect == null ? null : effect.AbilityOrigin as Spiritshift;
-            return current.TimerFreeSpiritshift && origin && origin.Activated;
+            return AllowsTimerFreeSpiritshift(origin);
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static float SpiritEffectDuration(StatusEffect effect)
@@ -227,7 +261,7 @@ namespace NewIEMod
         }
         private static bool ManualReturn(Spiritshift __instance)
         {
-            if (!current.TimerFreeSpiritshift || !__instance.Activated) return true;
+            if (!AllowsTimerFreeSpiritshift(__instance)) return true;
             if (CanManuallyReturn(__instance))
             {
                 var previous = returningShift; returningShift = __instance;
@@ -247,7 +281,7 @@ namespace NewIEMod
         private static void ManualReturnUI(GenericAbility __instance, ref bool __result)
         {
             var shift = __instance as Spiritshift;
-            if (current.TimerFreeSpiritshift && shift && shift.Activated) __result = CanManuallyReturn(shift);
+            if (AllowsTimerFreeSpiritshift(shift)) __result = CanManuallyReturn(shift);
         }
 
         private static void BeforeKill(BestiaryManager __instance, BestiaryReference __0, out KillState __state)
@@ -280,11 +314,13 @@ namespace NewIEMod
             var draft = value.Clone();
             draft.ImprovedPartyAI = OptionsGui.Toggle(draft.ImprovedPartyAI, "Improve automatic party ability selection");
             draft.ImprovedEnemyAI = OptionsGui.Toggle(draft.ImprovedEnemyAI, "Improve automatic enemy ability selection");
-            GUILayout.Label("Skips unavailable or already active modal abilities and scores only condition-valid targets. Party manual orders and per-rest AI permissions remain in control.");
+            GUILayout.Label(Loc.Get("ui.skips-unavailable-or-already-active-modal-abilities-and-sc"));
             draft.TimerFreeSpiritshift = OptionsGui.Toggle(draft.TimerFreeSpiritshift, "Timer-free Spiritshift with manual return");
-            GUILayout.Label("Click an active Spiritshift to return. Activation costs and use limits stay native. Disabling resumes the stored remaining duration; native combat and incapacitation cleanup remain active.");
+            GUILayout.Label(Loc.Get("ui.click-an-active-spiritshift-to-return-activation-costs-and"));
+            if (OverhaulControlsSpiritshiftTimer())
+                GUILayout.Label(Loc.Get("ui.timer-free-spiritshift-is-unavailable-in-turn-based-mode-w"));
             draft.RepeatBestiaryXP = OptionsGui.Toggle(draft.RepeatBestiaryXP, "Continue bestiary XP after full research");
-            GUILayout.Label("Each later recorded kill repeats the native base research installment. The original completion keeps its rounding remainder; no minimum reward is added. XP already earned stays in the save.");
+            GUILayout.Label(Loc.Get("ui.each-later-recorded-kill-repeats-the-native-base-research"));
             if (draft.ImprovedPartyAI != value.ImprovedPartyAI || draft.ImprovedEnemyAI != value.ImprovedEnemyAI
                 || draft.TimerFreeSpiritshift != value.TimerFreeSpiritshift || draft.RepeatBestiaryXP != value.RepeatBestiaryXP) configure(draft);
         }

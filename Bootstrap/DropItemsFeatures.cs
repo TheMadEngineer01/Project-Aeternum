@@ -54,7 +54,13 @@ namespace NewIEMod
                 if (button) { RemoveButton(); pending = true; }
                 return;
             }
-            if (!Active || GameState.IsLoading || (!pending && button) || Time.frameCount < retryFrame) return;
+            if (!Active || GameState.IsLoading) return;
+            if (button && button.Label)
+            {
+                string label = Loc.Get("ui.drop-items");
+                if (button.Label.text != label) button.Label.text = label;
+            }
+            if ((!pending && button) || Time.frameCount < retryFrame) return;
             retryFrame = Time.frameCount + 60;
             try { if (EnsureButton()) pending = false; }
             catch (Exception error) { pending = true; ModMain.FeatureError("Drop Items button", error); }
@@ -85,7 +91,7 @@ namespace NewIEMod
                 var ownedButton = clone.GetComponent<UIMultiSpriteImageButton>();
                 if (!ownedButton || !ownedButton.Label || clone.GetComponentsInChildren<UICraftingTrigger>(true).Length != 0)
                     throw new InvalidOperationException("The owned Drop Items button could not be isolated from crafting.");
-                ownedButton.IsToggle = false; ownedButton.Label.text = "Drop Items";
+                ownedButton.IsToggle = false; ownedButton.Label.text = Loc.Get("ui.drop-items");
                 ownedButton.Label.multiLine = false; ownedButton.Label.shrinkToFit = true;
                 craft = template; originalPosition = template.localPosition; originalScale = template.localScale;
                 ownedPosition = originalPosition + new Vector3(0, 25, 0); ownedScale = originalScale * 0.82f;
@@ -137,7 +143,7 @@ namespace NewIEMod
                 created.tag = "DropItem"; created.layer = LayerUtility.FindLayerValue("Dynamics");
                 var guid = Guid.NewGuid(); registeredGuid = guid;
                 identity.m_Guid = guid; identity.UniqueID = guid.ToString(); persistence.TemplateOnly = true;
-                container.ManualLabelName = "Drop Items"; container.DeleteMeIfEmpty = true;
+                container.ManualLabelName = Loc.Get("ui.drop-items"); container.DeleteMeIfEmpty = true;
                 inventory.CloseInventoryCB = container.CloseInventoryCB;
                 created.transform.SetParent(null, false); created.transform.position = actor.transform.position;
                 created.transform.rotation = Quaternion.identity; created.SetActive(true);

@@ -30,7 +30,7 @@ namespace NewIEMod
         public static void Message(string value, Color color)
         {
             LastMessage = value;
-            global::Console.AddMessage("[IE Mod] " + value, color);
+            global::Console.AddMessage(Loc.Format("ui.ie-mod-0", (object)(value)), color);
         }
         private static void Success(string value) { Message(value, Color.green); }
         private static void Refuse(string value) { Message(value, Color.yellow); }
@@ -41,11 +41,11 @@ namespace NewIEMod
         private static bool Ready()
         {
             if (!GameState.Instance || GameState.IsLoading || !GameState.s_playerCharacter)
-            { Refuse("Load a game and wait for loading to finish before using this command."); return false; }
+            { Refuse(Loc.Get("ui.load-a-game-and-wait-for-loading-to-finish-before-using-th")); return false; }
             return true;
         }
         private static bool OutsideCombat()
-        { if (!Ready()) return false; if (GameState.InCombat) { Refuse("This command requires being outside combat."); return false; } return true; }
+        { if (!Ready()) return false; if (GameState.InCombat) { Refuse(Loc.Get("ui.this-command-requires-being-outside-combat")); return false; } return true; }
         public static string NormalizeCharacterName(string value)
         {
             if (value == null) return String.Empty;
@@ -56,14 +56,14 @@ namespace NewIEMod
         }
         private static CharacterStats Character(string identifier, bool partyOnly = false)
         {
-            if (String.IsNullOrWhiteSpace(identifier)) { Refuse("A character name or identifier is required."); return null; }
+            if (String.IsNullOrWhiteSpace(identifier)) { Refuse(Loc.Get("ui.a-character-name-or-identifier-is-required")); return null; }
             string normalized = NormalizeCharacterName(identifier);
             var party = PartyMemberAI.PartyMembers.Where(member => member).Select(member => member.GetComponent<CharacterStats>())
                 .Where(stats => stats).Distinct().ToArray();
             var exact = party.Where(stats => String.Equals(NormalizeCharacterName(stats.Name()), normalized, StringComparison.OrdinalIgnoreCase)
                 || String.Equals(stats.name, identifier, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (exact.Length == 1) return exact[0];
-            if (exact.Length > 1) { Refuse("Character name is ambiguous; use its full object name or GUID."); return null; }
+            if (exact.Length > 1) { Refuse(Loc.Get("ui.character-name-is-ambiguous-use-its-full-object-name-or-gu")); return null; }
             if (!partyOnly)
             {
                 Guid guid;
@@ -72,7 +72,7 @@ namespace NewIEMod
             }
             var partial = party.Where(stats => NormalizeCharacterName(stats.Name()).IndexOf(normalized, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
             if (partial.Length == 1) return partial[0];
-            Refuse(partial.Length > 1 ? "Character name is ambiguous; specify a full name or GUID." : "Character not found: " + identifier);
+            Refuse((partial.Length > 1 ? Loc.Get("ui.character-name-is-ambiguous-specify-a-full-name-or-guid") : Loc.Format("ui.character-not-found-0", (object)(identifier))));
             return null;
         }
         public static bool IsPreservedClassFeature(string name, bool racial, bool watcher, bool sagani)
@@ -101,12 +101,12 @@ namespace NewIEMod
                 if (!OutsideCombat()) return;
                 CharacterStats.Class next;
                 if (!NamedEnum(characterClass, out next) || next < CharacterStats.Class.Fighter || next > CharacterStats.Class.Chanter)
-                { Refuse("Choose a named playable class from Fighter through Chanter."); return; }
+                { Refuse(Loc.Get("ui.choose-a-named-playable-class-from-fighter-through-chanter")); return; }
                 var stats = Character(character); if (!stats) return;
                 bool sagani = stats.name.IndexOf("Sagani", StringComparison.OrdinalIgnoreCase) >= 0;
                 var equipment = stats.GetComponent<Equipment>();
                 if (!equipment && (stats.CharacterClass == CharacterStats.Class.Wizard || next == CharacterStats.Class.Wizard))
-                { Refuse("Class conversion requires the character's native equipment component."); return; }
+                { Refuse(Loc.Get("ui.class-conversion-requires-the-character-s-native-equipment")); return; }
                 // The legacy conversion damaged and disabled a ranger's companion. Keep the
                 // existing animal unharmed; the native summon remains associated with its owner.
                 var talents = stats.ActiveTalents.Concat(stats.Talents).Where(talent => talent && !KeepTalent(talent, sagani)).Distinct().ToArray();
@@ -116,7 +116,7 @@ namespace NewIEMod
                 {
                     grimoire = GameResources.LoadPrefab<Equippable>("empty_grimoire_01", true);
                     if (!grimoire || !grimoire.GetComponent<Grimoire>())
-                    { if (grimoire) UnityEngine.Object.Destroy(grimoire.gameObject); Refuse("The native empty grimoire is unavailable; class was not changed."); return; }
+                    { if (grimoire) UnityEngine.Object.Destroy(grimoire.gameObject); Refuse(Loc.Get("ui.the-native-empty-grimoire-is-unavailable-class-was-not-cha")); return; }
                 }
                 bool grimoireTransferred = false;
                 try {
@@ -136,7 +136,7 @@ namespace NewIEMod
                 stats.StealthSkill = stats.StealthBonus = stats.AthleticsSkill = stats.AthleticsBonus = 0;
                 stats.LoreSkill = stats.LoreBonus = stats.MechanicsSkill = stats.MechanicsBonus = 0;
                 stats.SurvivalSkill = stats.SurvivalBonus = 0; stats.RemainingSkillPoints = 0;
-                Success(stats.Name() + " converted to " + next + "; level and skill investment reset for native leveling. Racial, Watcher, story, quest, and special features retained; existing animal companions remain unharmed.");
+                Success(Loc.Format("ui.0-converted-to-1-level-and-skill-investment-reset-for-nati", (object)(stats.Name()), (object)(next)));
                 } finally {
                     // Native Equip may store the slot before a later callback throws. Honor
                     // its actual retained ownership even when the method does not return.
@@ -151,8 +151,8 @@ namespace NewIEMod
         {
             Action("AssignClericalGod", () => {
                 if (!OutsideCombat()) return;
-                Religion.Deity value; if (!NamedEnum(deity, out value)) { Refuse("Unknown named deity: " + deity); return; }
-                var stats = Character(character, true); if (!stats) return; stats.Deity = value; Success(stats.Name() + " deity set to " + value + ".");
+                Religion.Deity value; if (!NamedEnum(deity, out value)) { Refuse(Loc.Format("ui.unknown-named-deity-0", (object)(deity))); return; }
+                var stats = Character(character, true); if (!stats) return; stats.Deity = value; Success(Loc.Format("ui.0-deity-set-to-1", (object)(stats.Name()), (object)(value)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -160,8 +160,8 @@ namespace NewIEMod
         {
             Action("AssignPaladinOrder", () => {
                 if (!OutsideCombat()) return;
-                Religion.PaladinOrder value; if (!NamedEnum(order, out value)) { Refuse("Unknown named paladin order: " + order); return; }
-                var stats = Character(character, true); if (!stats) return; stats.PaladinOrder = value; Success(stats.Name() + " paladin order set to " + value + ".");
+                Religion.PaladinOrder value; if (!NamedEnum(order, out value)) { Refuse(Loc.Format("ui.unknown-named-paladin-order-0", (object)(order))); return; }
+                var stats = Character(character, true); if (!stats) return; stats.PaladinOrder = value; Success(Loc.Format("ui.0-paladin-order-set-to-1", (object)(stats.Name()), (object)(value)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -169,7 +169,7 @@ namespace NewIEMod
         {
             Action("IERemove", () => {
                 if (!OutsideCombat()) return;
-                if (String.IsNullOrWhiteSpace(ability)) { Refuse("An ability or talent name is required."); return; }
+                if (String.IsNullOrWhiteSpace(ability)) { Refuse(Loc.Get("ui.an-ability-or-talent-name-is-required")); return; }
                 var stats = Character(character, true); if (!stats) return;
                 int count = 0;
                 // Preserve the legacy scope: remove at most the last match in each of its
@@ -186,7 +186,7 @@ namespace NewIEMod
                     var generic = value.GetComponent<GenericAbility>(); if (generic) generic.ForceDeactivate(stats.gameObject);
                     if (AbilityProgressionTable.RemoveAbilityFromCharacter(value, stats)) count++;
                 }
-                if (count == 0) Refuse("No matching ability or talent was removed."); else Success("Removed " + count + " matching ability/talent object(s) from " + stats.Name() + ".");
+                if (count == 0) Refuse(Loc.Get("ui.no-matching-ability-or-talent-was-removed")); else Success(Loc.Format("ui.removed-0-matching-ability-talent-object-s-from-1", (object)(count), (object)(stats.Name())));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -195,8 +195,8 @@ namespace NewIEMod
             Action("Skill", () => {
                 if (!OutsideCombat()) return;
                 if (character == Guid.Empty || (int)skill < (int)CharacterStats.SkillType.Stealth || (int)skill > (int)CharacterStats.SkillType.Crafting || score < 0 || score > 1000000)
-                { Refuse("Skill requires a resolved character, one of the six supported skills, and invested points from 0 to 1000000."); return; }
-                var stats = Scripts.GetCharacterStatsComponent(character); if (!stats) { Refuse("Character stats not found."); return; }
+                { Refuse(Loc.Get("ui.skill-requires-a-resolved-character-one-of-the-six-support")); return; }
+                var stats = Scripts.GetCharacterStatsComponent(character); if (!stats) { Refuse(Loc.Get("ui.character-stats-not-found")); return; }
                 switch (skill)
                 {
                     case CharacterStats.SkillType.Stealth: stats.StealthSkill = score; break;
@@ -206,7 +206,7 @@ namespace NewIEMod
                     case CharacterStats.SkillType.Survival: stats.SurvivalSkill = score; break;
                     case CharacterStats.SkillType.Crafting: stats.CraftingSkill = score; break;
                 }
-                Success(stats.Name() + " " + skill + " investment replaced with " + score + " points; temporary bonuses retained.");
+                Success(Loc.Format("ui.0-1-investment-replaced-with-2-points-temporary-bonuses-re", (object)(stats.Name()), (object)(skill), (object)(score)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -219,8 +219,8 @@ namespace NewIEMod
         {
             Action("RenameCreature", () => {
                 if (!OutsideCombat()) return;
-                if (String.IsNullOrWhiteSpace(name) || name.Length > 256 || name.Any(Char.IsControl)) { Refuse("The new name must contain 1 to 256 printable characters."); return; }
-                var stats = Character(character); if (!stats) return; stats.OverrideName = name; Success("Character renamed to " + name + ".");
+                if (String.IsNullOrWhiteSpace(name) || name.Length > 256 || name.Any(Char.IsControl)) { Refuse(Loc.Get("ui.the-new-name-must-contain-1-to-256-printable-characters")); return; }
+                var stats = Character(character); if (!stats) return; stats.OverrideName = name; Success(Loc.Format("ui.character-renamed-to-0", (object)(name)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -231,7 +231,7 @@ namespace NewIEMod
                 var equipment = character == Guid.Empty ? null : Scripts.GetComponentByGuid<Equipment>(character);
                 var primary = equipment ? equipment.CurrentItems.GetItemInSlot(Equippable.EquipmentSlot.PrimaryWeapon) : null;
                 var soulbind = primary ? primary.GetComponent<EquipmentSoulbind>() : null;
-                if (!soulbind) { Refuse("No soulbound primary weapon was found on that character."); return; }
+                if (!soulbind) { Refuse(Loc.Get("ui.no-soulbound-primary-weapon-was-found-on-that-character")); return; }
                 Unlock(soulbind);
             });
         }
@@ -241,21 +241,21 @@ namespace NewIEMod
             Action("UnlockSoulBound", () => {
                 if (!OutsideCombat()) return;
                 var members = PartyMemberAI.GetSelectedPartyMembers().Where(member => member).ToArray();
-                if (members.Length == 0) { Refuse("Select at least one party member."); return; }
+                if (members.Length == 0) { Refuse(Loc.Get("ui.select-at-least-one-party-member")); return; }
                 foreach (var member in members)
                 {
                     var items = member.GetComponentsInChildren<EquipmentSoulbind>();
-                    if (items.Length == 0) Refuse("No soulbound item found on selected character " + member.name + ".");
+                    if (items.Length == 0) Refuse(Loc.Format("ui.no-soulbound-item-found-on-selected-character-0", (object)(member.name)));
                     foreach (var item in items) Unlock(item);
                 }
             });
         }
         private static void Unlock(EquipmentSoulbind item)
         {
-            if (!item.IsBound) { Refuse(item.name + " is not bound; no level was changed."); return; }
-            if (item.AreUnlocksComplete) { Refuse(item.name + " already has all soulbind levels."); return; }
+            if (!item.IsBound) { Refuse(Loc.Format("ui.0-is-not-bound-no-level-was-changed", (object)(item.name))); return; }
+            if (item.AreUnlocksComplete) { Refuse(Loc.Format("ui.0-already-has-all-soulbind-levels", (object)(item.name))); return; }
             int before = item.UnlockLevel; item.DebugLevelUp();
-            if (item.UnlockLevel > before) Success(item.name + " advanced one soulbind level."); else Refuse(item.name + " did not advance a soulbind level.");
+            if (item.UnlockLevel > before) Success(Loc.Format("ui.0-advanced-one-soulbind-level", (object)(item.name))); else Refuse(Loc.Format("ui.0-did-not-advance-a-soulbind-level", (object)(item.name)));
         }
         [IEConsoleCommand, Cheat]
         public static void FixSagani(string character)
@@ -266,7 +266,7 @@ namespace NewIEMod
                 var remove = stats.ActiveAbilities.Where(value => value && value.name.IndexOf("SummonCompanion", StringComparison.OrdinalIgnoreCase) >= 0
                     && value.name.IndexOf("ArcticFox", StringComparison.OrdinalIgnoreCase) < 0).ToArray();
                 foreach (var value in remove) { value.ForceDeactivate(stats.gameObject); AbilityProgressionTable.RemoveAbilityFromCharacter(value.gameObject, stats); }
-                Success("Removed " + remove.Length + " non-ArcticFox companion summon ability(s); the existing animal was not harmed.");
+                Success(Loc.Format("ui.removed-0-non-arcticfox-companion-summon-ability-s-the-exi", (object)(remove.Length)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -274,23 +274,23 @@ namespace NewIEMod
         {
             Action("AddExperienceSelected", () => {
                 if (!OutsideCombat()) return;
-                if (experience < 0 || experience > CharacterStats.MAX_EXPERIENCE) { Refuse("Experience must be between 0 and the native maximum."); return; }
+                if (experience < 0 || experience > CharacterStats.MAX_EXPERIENCE) { Refuse(Loc.Get("ui.experience-must-be-between-0-and-the-native-maximum")); return; }
                 var members = PartyMemberAI.GetSelectedPartyMembers().Where(member => member).Select(member => member.GetComponent<CharacterStats>()).Where(stats => stats).ToArray();
-                if (members.Length == 0) { Refuse("Select at least one character with native stats."); return; }
+                if (members.Length == 0) { Refuse(Loc.Get("ui.select-at-least-one-character-with-native-stats")); return; }
                 foreach (var stats in members) stats.AddExperience(experience);
-                Success("Added " + experience + " experience to " + members.Length + " selected character(s) through native progression.");
+                Success(Loc.Format("ui.added-0-experience-to-1-selected-character-s-through-nativ", (object)(experience), (object)(members.Length)));
             });
         }
         [IEConsoleCommand, Cheat]
         public static void SwitchPOTD()
-        { Action("SwitchPOTD", () => { if (!OutsideCombat()) return; GameState.Instance.Difficulty = GameState.Instance.Difficulty == GameDifficulty.PathOfTheDamned ? GameDifficulty.Hard : GameDifficulty.PathOfTheDamned; Success("Difficulty is now " + GameState.Instance.Difficulty + "; encounter changes follow native area loading."); }); }
+        { Action("SwitchPOTD", () => { if (!OutsideCombat()) return; GameState.Instance.Difficulty = GameState.Instance.Difficulty == GameDifficulty.PathOfTheDamned ? GameDifficulty.Hard : GameDifficulty.PathOfTheDamned; Success(Loc.Format("ui.difficulty-is-now-0-encounter-changes-follow-native-area-l", (object)(GameState.Instance.Difficulty))); }); }
         [IEConsoleCommand, Cheat]
         public static void OpenContainer(string identifier)
         {
             Action("OpenContainer", () => {
                 if (!OutsideCombat()) return; var target = GameObject.Find(identifier); var container = target ? target.GetComponent<Container>() : null;
-                if (!container) { Refuse("Container not found: " + identifier); return; }
-                if (container.Open(GameState.s_playerCharacter.gameObject, true)) Success("Container opened."); else Refuse("The native container did not open.");
+                if (!container) { Refuse(Loc.Format("ui.container-not-found-0", (object)(identifier))); return; }
+                if (container.Open(GameState.s_playerCharacter.gameObject, true)) Success(Loc.Get("ui.container-opened")); else Refuse(Loc.Get("ui.the-native-container-did-not-open"));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -298,11 +298,11 @@ namespace NewIEMod
         {
             Action("Jump", () => {
                 if (!OutsideCombat()) return;
-                if (!GameState.s_playerCharacter.IsMouseOnWalkMesh()) { Refuse("Move the mouse onto the native navigation mesh."); return; }
+                if (!GameState.s_playerCharacter.IsMouseOnWalkMesh()) { Refuse(Loc.Get("ui.move-the-mouse-onto-the-native-navigation-mesh")); return; }
                 var selected = PartyMemberAI.GetSelectedPartyMembers().Where(member => member).ToArray();
-                if (selected.Length == 0) { Refuse("Select at least one party member."); return; }
+                if (selected.Length == 0) { Refuse(Loc.Get("ui.select-at-least-one-party-member")); return; }
                 foreach (var member in selected) member.transform.position = GameInput.WorldMousePosition;
-                Success("Moved " + selected.Length + " selected party member(s) to the mouse position.");
+                Success(Loc.Format("ui.moved-0-selected-party-member-s-to-the-mouse-position", (object)(selected.Length)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -311,23 +311,23 @@ namespace NewIEMod
             Action("BSC", () => {
                 if (!OutsideCombat()) return;
                 if (String.IsNullOrWhiteSpace(prefabName) || prefabName.Length > 256 || prefabName.IndexOfAny(new[] { '/', '\\', ':' }) >= 0)
-                { Refuse("Provide a native creature prefab name without a path."); return; }
-                if (!GameState.s_playerCharacter.IsMouseOnWalkMesh()) { Refuse("Move the mouse onto the native navigation mesh."); return; }
+                { Refuse(Loc.Get("ui.provide-a-native-creature-prefab-name-without-a-path")); return; }
+                if (!GameState.s_playerCharacter.IsMouseOnWalkMesh()) { Refuse(Loc.Get("ui.move-the-mouse-onto-the-native-navigation-mesh")); return; }
                 var creature = GameResources.LoadPrefab<GameObject>(prefabName, true);
-                if (!creature) { Refuse("Creature prefab not found: " + prefabName); return; }
+                if (!creature) { Refuse(Loc.Format("ui.creature-prefab-not-found-0", (object)(prefabName))); return; }
                 bool transferred = false;
                 try {
                 var faction = creature.GetComponent<Faction>(); var ai = creature.GetComponent<AIPackageController>();
                 var team = Team.GetTeamByTag(hostile > 0 ? "monster" : "player");
                 if (!faction || !ai || team == null)
-                { Refuse("Prefab lacks the native creature faction, AI, or team; no creature was retained."); return; }
+                { Refuse(Loc.Get("ui.prefab-lacks-the-native-creature-faction-ai-or-team-no-cre")); return; }
                 creature.transform.position = GameInput.WorldMousePosition; creature.transform.rotation = GameState.s_playerCharacter.transform.rotation;
                 // RelationshipToPlayer mutates the shared team's relations for every unit.
                 // Set the requested native team and this unit's hostile override instead.
                 faction.CurrentTeamInstance = team; faction.UnitHostileToPlayer = hostile > 0;
                 ai.ChangeBehavior(AIPackageController.PackageType.DefaultAI); ai.InitAI();
                 if (CameraControl.Instance) CameraControl.Instance.FocusOnPoint(creature.transform.position);
-                Success("Spawned " + (hostile > 0 ? "hostile" : "friendly player-team") + " creature " + prefabName + ".");
+                Success(Loc.Format("ui.spawned-0-creature-1", (object)((hostile > 0 ? "hostile" : "friendly player-team")), (object)(prefabName)));
                 transferred = true;
                 } finally { if (creature && !transferred) UnityEngine.Object.Destroy(creature); }
             });
@@ -339,12 +339,12 @@ namespace NewIEMod
                 if (!OutsideCombat()) return;
                 var stats = GameState.s_playerCharacter.GetComponent<CharacterStats>();
                 var table = AbilityProgressionTable.LoadAbilityProgressionTable("Wizard");
-                if (!stats || !table || table.AbilityUnlocks == null) { Refuse("The player or native Wizard progression table is unavailable."); return; }
+                if (!stats || !table || table.AbilityUnlocks == null) { Refuse(Loc.Get("ui.the-player-or-native-wizard-progression-table-is-unavailab")); return; }
                 var known = new HashSet<string>(stats.GetCopyOfCoreData().KnownSkills.Where(value => value).Select(value => value.name.Replace("(Clone)", String.Empty)), StringComparer.Ordinal);
                 int added = 0;
                 foreach (var unlock in table.AbilityUnlocks)
                     if (unlock.Ability && known.Add(unlock.Ability.name)) { AbilityProgressionTable.AddAbilityToCharacter(unlock.Ability.name, stats, false); added++; }
-                Success("Added " + added + " missing Wizard progression entries through native acquisition.");
+                Success(Loc.Format("ui.added-0-missing-wizard-progression-entries-through-native", (object)(added)));
             });
         }
         [IEConsoleCommand]
@@ -355,9 +355,9 @@ namespace NewIEMod
                 var getter = typeof(QuestManager).GetProperty("ActiveQuests", BindingFlags.NonPublic | BindingFlags.Instance);
                 if (getter == null) throw new MissingMemberException("QuestManager.ActiveQuests");
                 var quests = getter.GetValue(QuestManager.Instance, null) as Dictionary<string, Quest>;
-                if (quests == null) { Refuse("The native active quest collection is unavailable."); return; }
+                if (quests == null) { Refuse(Loc.Get("ui.the-native-active-quest-collection-is-unavailable")); return; }
                 foreach (string path in quests.Keys.OrderBy(value => value, StringComparer.Ordinal)) Success(path);
-                Success("Active quest count: " + quests.Count);
+                Success(Loc.Format("ui.active-quest-count-0", (object)(quests.Count)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -368,9 +368,9 @@ namespace NewIEMod
                 var lookup = typeof(QuestManager).GetMethod("GetQuestByPath", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(string) }, null);
                 if (lookup == null) throw new MissingMethodException("QuestManager.GetQuestByPath");
                 var quest = String.IsNullOrWhiteSpace(path) ? null : lookup.Invoke(QuestManager.Instance, new object[] { path }) as Quest;
-                if (!quest) { Refuse("Quest path not found: " + path); return; }
-                if (!QuestManager.Instance.IsQuestActive(quest.Filename)) { Refuse("The native quest is not active; no graph state was changed."); return; }
-                QuestManager.Instance.AdvanceQuest(path, true); Success("Requested native forced advancement of quest " + path + ".");
+                if (!quest) { Refuse(Loc.Format("ui.quest-path-not-found-0", (object)(path))); return; }
+                if (!QuestManager.Instance.IsQuestActive(quest.Filename)) { Refuse(Loc.Get("ui.the-native-quest-is-not-active-no-graph-state-was-changed")); return; }
+                QuestManager.Instance.AdvanceQuest(path, true); Success(Loc.Format("ui.requested-native-forced-advancement-of-quest-0", (object)(path)));
             });
         }
         [IEConsoleCommand, Cheat]
@@ -379,7 +379,7 @@ namespace NewIEMod
             Action("ImportStats", () => {
                 if (!OutsideCombat()) return;
                 if (String.IsNullOrWhiteSpace(filename) || filename.Length > 128 || filename.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || filename == "." || filename == "..")
-                { Refuse("Provide a file base name inside this mod's Custom directory."); return; }
+                { Refuse(Loc.Get("ui.provide-a-file-base-name-inside-this-mod-s-custom-director")); return; }
                 string path = "Custom/" + (filename.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? filename : filename + ".xml");
                 var entries = CharacterStatFile.Load(modRoot, path, CharacterStatFileFormat.OriginalXml);
                 var actors = UnityEngine.Object.FindObjectsOfType<CharacterStats>().Where(value => value && value.gameObject.scene.IsValid()).OrderBy(value => value.GetInstanceID()).ToArray();
@@ -395,16 +395,16 @@ namespace NewIEMod
                     stats.BaseMight = entry.Might.Value; stats.BaseConstitution = entry.Constitution.Value; stats.BaseDexterity = entry.Dexterity.Value;
                     stats.BasePerception = entry.Perception.Value; stats.BaseIntellect = entry.Intellect.Value; stats.BaseResolve = entry.Resolve.Value;
                 }
-                Success("Imported " + changes.Count + " character base-attribute row(s) from " + path + ". Changes enter later native saves; automatic custom-stat rules remain unchanged.");
+                Success(Loc.Format("ui.imported-0-character-base-attribute-row-s-from-1-changes-e", (object)(changes.Count), (object)(path)));
             });
         }
         [IEConsoleCommand]
         public static void SetDefaultZoom(float value)
         {
             Action("SetDefaultZoom", () => {
-                if (!CameraFeatures.IsValidResetZoom(value)) { Refuse("Default zoom must be finite and between 0.5 and 2."); return; }
+                if (!CameraFeatures.IsValidResetZoom(value)) { Refuse(Loc.Get("ui.default-zoom-must-be-finite-and-between-0-5-and-2")); return; }
                 var draft = ModMain.Preferences.LegacyUtility.Clone(); draft.ZoomReset = ResetZoomMode.Custom; draft.ResetZoom = value;
-                if (ModMain.ConfigureLegacyUtilities(draft)) Success("Reset zoom set to " + value.ToString("0.###", CultureInfo.InvariantCulture) + ". Save mod preferences to retain it."); else Refuse("Reset zoom configuration was refused.");
+                if (ModMain.ConfigureLegacyUtilities(draft)) Success(Loc.Format("ui.reset-zoom-set-to-0-save-mod-preferences-to-retain-it", (object)(value.ToString("0.###", CultureInfo.InvariantCulture)))); else Refuse(Loc.Get("ui.reset-zoom-configuration-was-refused"));
             });
         }
         [IEConsoleCommand]
@@ -412,77 +412,77 @@ namespace NewIEMod
         {
             Action("DisableBackerDialogues", () => {
                 var draft = ModMain.Preferences.UI.Clone(); draft.DisableBackerDialogs = disabled;
-                if (ModMain.ConfigureUI(draft)) Success("Backer dialogues " + (disabled ? "disabled" : "enabled") + ". Save mod preferences to retain it."); else Refuse("Backer dialogue configuration was refused.");
+                if (ModMain.ConfigureUI(draft)) Success(Loc.Format("ui.backer-dialogues-0-save-mod-preferences-to-retain-it", Loc.Get(disabled ? "ui.disabled" : "ui.enabled"))); else Refuse(Loc.Get("ui.backer-dialogue-configuration-was-refused"));
             });
         }
         [IEConsoleCommand]
         public static void ResetCustomUI()
-        { Action("ResetCustomUI", () => { if (ModMain.ConfigureUI(new UISettings())) Success("UI options reset to native defaults. Other mod settings were retained. Save mod preferences to keep this change."); else Refuse("UI reset was refused."); }); }
+        { Action("ResetCustomUI", () => { if (ModMain.ConfigureUI(new UISettings())) Success(Loc.Get("ui.ui-options-reset-to-native-defaults-other-mod-settings-wer")); else Refuse(Loc.Get("ui.ui-reset-was-refused")); }); }
         [IEConsoleCommand]
         public static void SelectCircles(float width)
         {
             Action("SelectCircles", () => {
                 if (!Ready()) return;
-                if (Single.IsNaN(width) || Single.IsInfinity(width) || width <= 0f || width > 20f) { Refuse("Circle width must be finite, greater than zero, and at most 20."); return; }
-                if (!InGameHUD.Instance) { Refuse("The native HUD is unavailable."); return; }
+                if (Single.IsNaN(width) || Single.IsInfinity(width) || width <= 0f || width > 20f) { Refuse(Loc.Get("ui.circle-width-must-be-finite-greater-than-zero-and-at-most")); return; }
+                if (!InGameHUD.Instance) { Refuse(Loc.Get("ui.the-native-hud-is-unavailable")); return; }
                 var draft = ModMain.Preferences.LegacyUtility.Clone();
                 draft.CustomCircleWidth = true; draft.CircleWidth = width;
-                if (!ModMain.ConfigureLegacyUtilities(draft)) { Refuse("Circle width setting was refused."); return; }
-                Success("Selection and engagement circle width set to " + width.ToString("0.###", CultureInfo.InvariantCulture) + ". While enabled, it applies to newly loaded HUDs. Save mod preferences to retain it after restart.");
+                if (!ModMain.ConfigureLegacyUtilities(draft)) { Refuse(Loc.Get("ui.circle-width-setting-was-refused")); return; }
+                Success(Loc.Format("ui.selection-and-engagement-circle-width-set-to-0-while-enabl", (object)(width.ToString("0.###", CultureInfo.InvariantCulture))));
             });
         }
         [IEConsoleCommand, Cheat]
         public static void DeleteIEModSettings(bool confirmation)
         {
             Action("DeleteIEModSettings", () => {
-                if (!confirmation) { Refuse("Pass true to delete only this mod's modern Settings.xml and reset its live options."); return; }
-                if (ModMain.DeleteModSettings(true)) Success("This mod's Settings.xml was deleted and live options reset. Native and unrelated PlayerPrefs were retained."); else Refuse("The mod settings deletion was refused.");
+                if (!confirmation) { Refuse(Loc.Get("ui.pass-true-to-delete-only-this-mod-s-modern-settings-xml-an")); return; }
+                if (ModMain.DeleteModSettings(true)) Success(Loc.Get("ui.this-mod-s-settings-xml-was-deleted-and-live-options-reset")); else Refuse(Loc.Get("ui.the-mod-settings-deletion-was-refused"));
             });
         }
         [IEConsoleCommand, Cheat]
         public static void PlayerPrefs_DeleteAll(bool confirmation)
         {
             Action("PlayerPrefs_DeleteAll", () => {
-                if (!confirmation) { Refuse("Pass true only to delete ALL native game PlayerPrefs. This includes game settings and requires restarting the game."); return; }
-                PlayerPrefs.DeleteAll(); Success("ALL native game PlayerPrefs were deleted. Restart the game before continuing; this command does not delete game saves.");
+                if (!confirmation) { Refuse(Loc.Get("ui.pass-true-only-to-delete-all-native-game-playerprefs-this")); return; }
+                PlayerPrefs.DeleteAll(); Success(Loc.Get("ui.all-native-game-playerprefs-were-deleted-restart-the-game"));
             });
         }
         [IEConsoleCommand, Cheat]
         public static void PlayerPrefs_Delete(string name)
         {
             Action("PlayerPrefs_Delete", () => {
-                if (String.IsNullOrWhiteSpace(name) || name.Length > 256 || name.Any(Char.IsControl)) { Refuse("Provide a PlayerPrefs key of 1 to 256 printable characters."); return; }
-                if (!PlayerPrefs.HasKey(name)) { Refuse("PlayerPrefs key not found: " + name); return; }
-                PlayerPrefs.DeleteKey(name); Success("Deleted only native PlayerPrefs key '" + name + "'. Restart if this key controls startup settings.");
+                if (String.IsNullOrWhiteSpace(name) || name.Length > 256 || name.Any(Char.IsControl)) { Refuse(Loc.Get("ui.provide-a-playerprefs-key-of-1-to-256-printable-characters")); return; }
+                if (!PlayerPrefs.HasKey(name)) { Refuse(Loc.Format("ui.playerprefs-key-not-found-0", (object)(name))); return; }
+                PlayerPrefs.DeleteKey(name); Success(Loc.Format("ui.deleted-only-native-playerprefs-key-0-restart-if-this-key", (object)(name)));
             });
         }
         [IEConsoleCommand]
         public static void CC()
-        { Action("CC", () => { if (!OutsideCombat()) return; var mover = GameState.s_playerCharacter.GetComponent<Mover>(); if (!mover) { Refuse("The player has no native movement component."); return; } mover.UseWalkSpeed(); Success("Player movement changed to native walk speed."); }); }
+        { Action("CC", () => { if (!OutsideCombat()) return; var mover = GameState.s_playerCharacter.GetComponent<Mover>(); if (!mover) { Refuse(Loc.Get("ui.the-player-has-no-native-movement-component")); return; } mover.UseWalkSpeed(); Success(Loc.Get("ui.player-movement-changed-to-native-walk-speed")); }); }
         [IEConsoleCommand]
         public static void ShowAIState()
         {
             Action("ShowAIState", () => {
                 if (!Ready()) return; var target = GameCursor.CharacterUnderCursor; var ai = target ? target.GetComponent<AIController>() : null;
-                if (!ai || ai.StateManager == null) { Refuse("No native AI state is available under the cursor."); return; }
+                if (!ai || ai.StateManager == null) { Refuse(Loc.Get("ui.no-native-ai-state-is-available-under-the-cursor")); return; }
                 var text = new StringBuilder(); ai.StateManager.BuildDebugText(text); Success(text.ToString());
             });
         }
         [IEConsoleCommand, Cheat]
-        public static void ShowMouseDebug() { Action("ShowMouseDebug", () => { GameCursor.ShowDebug = !GameCursor.ShowDebug; Success("Mouse debug " + (GameCursor.ShowDebug ? "enabled." : "disabled.")); }); }
+        public static void ShowMouseDebug() { Action("ShowMouseDebug", () => { GameCursor.ShowDebug = !GameCursor.ShowDebug; Success(Loc.Format("ui.mouse-debug-0", Loc.Get(GameCursor.ShowDebug ? "ui.enabled-e8c89c33e900" : "ui.disabled-4535006d5d34"))); }); }
         [IEConsoleCommand, Cheat]
-        public static void DD() { Action("DD", () => { QualitySettings.IncreaseLevel(); Success("Native quality level increased to " + QualitySettings.GetQualityLevel() + "."); }); }
+        public static void DD() { Action("DD", () => { QualitySettings.IncreaseLevel(); Success(Loc.Format("ui.native-quality-level-increased-to-0", (object)(QualitySettings.GetQualityLevel()))); }); }
         [IEConsoleCommand, Cheat]
-        public static void TS() { Action("TS", () => { Debug.DrawLine(new Vector3(20f, 0f, 0f), new Vector3(30f, 0f, 0f)); Success("Requested the historical native debug line from (20,0,0) to (30,0,0)."); }); }
+        public static void TS() { Action("TS", () => { Debug.DrawLine(new Vector3(20f, 0f, 0f), new Vector3(30f, 0f, 0f)); Success(Loc.Get("ui.requested-the-historical-native-debug-line-from-20-0-0-to")); }); }
         [IEConsoleCommand]
         public static void ExtractMemorials()
         {
             Action("ExtractMemorials", () => {
                 var resource = Resources.Load<TextAsset>("Data/UI/BackerMemorials");
-                if (!resource) { Refuse("Native BackerMemorials text resource was not found."); return; }
+                if (!resource) { Refuse(Loc.Get("ui.native-backermemorials-text-resource-was-not-found")); return; }
                 var bytes = new UTF8Encoding(false, true).GetBytes(resource.text);
                 ConfinedFile.CreateNew(modRoot, "Exports/MemorialEntries.xml", stream => stream.Write(bytes, 0, bytes.Length));
-                Success("Extracted memorial text to this mod's Exports/MemorialEntries.xml; an existing export is never overwritten.");
+                Success(Loc.Get("ui.extracted-memorial-text-to-this-mod-s-exports-memorialentr"));
             });
         }
         [IEConsoleCommand]

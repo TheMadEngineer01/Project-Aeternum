@@ -1,5 +1,25 @@
 # IE Mod Definitive Edition changelog
 
+## 1.2.0 Universal for Pillars of Eternity 3.10.0.90434
+
+### Language packs
+
+- Added editable XML catalogs for English, French, Italian, German, Spanish for Spain, Polish, Russian, and Korean.
+- IE Mod follows the game's language by default. Choose a different language under **Controls → IE Mod language** and save your preferences to keep it.
+- Individual translations fall back through the available parent locale and English. An embedded English catalog keeps the menu usable when the external English catalog is unavailable. [Language packs](Documentation/Localization.md)
+
+### Optional Unity Mod Manager coexistence
+
+- Added a supported setup for **BepInEx 5.4.23.6** and **Unity Mod Manager 0.33.4** in Assembly mode on the verified Windows x64 builds of standalone GOG and Steam.
+- Added an overlay generation tool that verifies the game files and pinned UMM archive before staging a storefront-specific overlay from local files. Both loaders use the same qualified HarmonyX assembly.
+- In coexistence mode, IE Mod uses **Ctrl+F11** and UMM retains its **Ctrl+F10** default. IE Mod still uses **Ctrl+F10** with the standard BepInEx setup.
+- Verified the coexistence configuration with Gather Your Party 2.0.3 and Turn-Based Mode Overhaul 1.2.2. IE Mod defers Spiritshift duration and manual return to the native or Overhaul implementation when the Overhaul owns elapsed initiative in turn-based combat. [Setup guide](Documentation/UMM-COEXISTENCE.md) · [Verification scope](Documentation/COMPATIBILITY.md)
+
+### Runtime safeguards
+
+- Kept activation checks in the settings-reset and rollback paths. IE Mod removes its own patches while retaining the observed patches from other mods.
+- List and verify eligible catalog files through the same pinned directory handle. The log records stable failure event identifiers and single-line reasons alongside translated in-game messages.
+
 ## 1.1.0 Universal for Pillars of Eternity 3.10.0.90434
 
 - Added a Steam runtime profile for app `291650`, build `26435298`. The same package supports standalone GOG and Steam on Windows x64 with Unity Mono and separately installed BepInEx 5.4.23.6.

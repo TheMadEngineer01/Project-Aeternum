@@ -10,7 +10,7 @@ namespace NewIEMod
     {
         private enum WindowOperation { None, Move, Resize }
 
-        private const string BuildLabel = "IE Mod " + BepInExHost.PluginVersion + "  |  Game " + Compatibility.GameVersion;
+        private static string BuildLabel { get { return Loc.Format("ui.ie-mod-0-game-1", BepInExHost.PluginVersion, Compatibility.GameVersion); } }
         // The widest retained row is the character file editor. A narrow display can
         // force a smaller window, so its settings pane also supports horizontal scrolling.
         private const float MinimumWidth = 816f, MinimumHeight = 460f;
@@ -37,7 +37,7 @@ namespace NewIEMod
         private WindowOperation operation, pointerOperation;
         private Rect pointerStartBounds;
         private Vector2 pointerStart;
-        private GUIStyle titleStyle, helpStyle, footerStyle;
+        private GUIStyle titleStyle, helpStyle, footerStyle, categoryStyle;
         private GUISkin styleSkin;
 
         internal static bool Open { get; private set; }
@@ -100,7 +100,8 @@ namespace NewIEMod
                 focus.ClearPending();
                 capturingBinding = null;
             }
-            if (Application.isFocused && capturingBinding == null && Input.GetKeyDown(KeyCode.F10)
+            KeyCode optionsKey = Compatibility.UsesUmmCoexistence ? KeyCode.F11 : KeyCode.F10;
+            if (Application.isFocused && capturingBinding == null && Input.GetKeyDown(optionsKey)
                 && KeyBinding.CurrentModifiers() == 1)
             {
                 if (Open) Close();
@@ -308,16 +309,16 @@ namespace NewIEMod
             {
                 var launch = LauncherBounds;
                 if (!TitleScreen) InGameHUD.BlockClicksInRect(launch);
-                if (GUI.Button(launch, "IE Mod options")) OpenMenu();
-                if (TitleScreen) GUI.Label(new Rect(launch.x, 47, 210, 21), BuildLabel);
+                if (GUI.Button(launch, Loc.Get("ui.ie-mod-options"))) OpenMenu();
+                if (TitleScreen) GUI.Label(new Rect(launch.x, 47, 210, 21), Loc.Text(BuildLabel));
                 if (controllerInstalled && ControllerActive && TitleControllerInput.ControllerReady)
-                    GUI.Label(new Rect(launch.x, TitleScreen ? 68 : 47, 210, 24), "Click right stick to open");
+                    GUI.Label(new Rect(launch.x, TitleScreen ? 68 : 47, 210, 24), Loc.Get("ui.click-right-stick-to-open"));
                 return;
             }
 
             Rect bounds = WindowBounds;
             if (!TitleScreen) InGameHUD.BlockClicksInRect(bounds);
-            GUI.Window(0x3629167, bounds, _ => DrawWindow(bounds, drawSettings), GUIContent.none, GUIStyle.none);
+            GUI.Window(0x3629167, bounds, _ => DrawWindow(bounds, drawSettings), Loc.Text(GUIContent.none), GUIStyle.none);
             if (Open && focusWindowRequested)
             {
                 GUI.FocusWindow(0x3629167);
@@ -374,7 +375,7 @@ namespace NewIEMod
             HandleKeyboard(input);
             if (!Open) return;
             DrawFrame(bounds, navigation, content, help, handle);
-            GUI.Label(new Rect(Margin, 7f, titleBar.width, 29f), "IE Mod: Definitive Edition", titleStyle);
+            GUI.Label(new Rect(Margin, 7f, titleBar.width, 29f), Loc.Get("ui.ie-mod-definitive-edition"), titleStyle);
 
             focus.BeginPass();
             var previous = OptionsGui.Focus;
@@ -401,7 +402,7 @@ namespace NewIEMod
                 GUI.skin.label.wordWrap = wrap;
                 OptionsGui.Focus = previous;
             }
-            GUI.Label(new Rect(Margin, footerTop, right - Margin - 18f, 22f), layoutSaveNotice ?? BuildLabel, footerStyle);
+            GUI.Label(new Rect(Margin, footerTop, right - Margin - 18f, 22f), Loc.Text(layoutSaveNotice ?? BuildLabel), footerStyle);
         }
 
         private void DrawToolbar(Rect rect)
@@ -424,16 +425,14 @@ namespace NewIEMod
                 GUILayout.BeginHorizontal();
                 try
                 {
-                    GUILayout.Label("Background opacity  " + WindowOpacity + "%", GUILayout.Width(172f));
+                    GUILayout.Label(Loc.Format("ui.background-opacity-0", (object)(WindowOpacity)), GUILayout.Width(172f));
                     float value = OptionsGui.SteppedSlider("Window opacity", WindowOpacity, OptionsWindowLayout.MinimumOpacity,
                         OptionsWindowLayout.MaximumOpacity, OptionsWindowLayout.OpacityStep, GUILayout.MaxWidth(185f));
                     if (layout.SetOpacity(value)) MarkLayoutChanged();
                     if (operation != WindowOperation.None)
-                        GUILayout.Label(operation == WindowOperation.Move
-                            ? "Move: use arrows or D-pad, then confirm or Back."
-                            : "Resize: use arrows or D-pad, then confirm or Back.", footerStyle);
+                        GUILayout.Label((operation == WindowOperation.Move ? Loc.Get("ui.move-use-arrows-or-d-pad-then-confirm-or-back") : Loc.Get("ui.resize-use-arrows-or-d-pad-then-confirm-or-back")), footerStyle);
                     else if (focus.KeyboardEntry)
-                        GUILayout.Label("Use the keyboard to type, then apply the field.", footerStyle);
+                        GUILayout.Label(Loc.Get("ui.use-the-keyboard-to-type-then-apply-the-field"), footerStyle);
                 }
                 finally { GUILayout.EndHorizontal(); }
             }
@@ -447,6 +446,7 @@ namespace NewIEMod
             GUILayout.BeginArea(rect);
             try
             {
+                float buttonWidth = rect.width - 30f;
                 navigationScroll = GUILayout.BeginScrollView(navigationScroll, false, true,
                     GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Width(rect.width), GUILayout.Height(rect.height));
                 try
@@ -458,8 +458,9 @@ namespace NewIEMod
                         if (index == SelectedCategory) GUI.backgroundColor = new Color(0.95f, 0.76f, 0.47f, 1f);
                         try
                         {
-                            if (OptionsGui.ChoiceButton(category, category, GUILayout.Width(rect.width - 30f),
-                                GUILayout.Height(26f))) nextCategory = index;
+                            float height = Mathf.Max(26f, categoryStyle.CalcHeight(new GUIContent(Loc.Text(category)), buttonWidth));
+                            if (OptionsGui.StyledButton(category, category, category, categoryStyle,
+                                GUILayout.Width(buttonWidth), GUILayout.Height(height))) nextCategory = index;
                         }
                         finally { GUI.backgroundColor = previous; }
                     }
@@ -492,9 +493,9 @@ namespace NewIEMod
         {
             string description = ActiveHelpDescription;
             GUI.Label(new Rect(rect.x + 10f, rect.y + 4f, rect.width - 20f, 25f),
-                description == null ? "Setting help" : ActiveHelpLabel, helpStyle);
+                (description == null ? Loc.Get("ui.setting-help") : Loc.Text(ActiveHelpLabel)), helpStyle);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 27f, rect.width - 20f, rect.height - 28f),
-                description ?? "Hover over a setting or navigate to it for more information.", helpStyle);
+                Loc.Text(description ?? "Hover over a setting or navigate to it for more information."), helpStyle);
         }
 
         private void DrawFrame(Rect bounds, Rect navigation, Rect content, Rect help, Rect handle)
@@ -534,14 +535,15 @@ namespace NewIEMod
             helpStyle.normal.textColor = HelpText;
             footerStyle = new GUIStyle(styleSkin.label) { wordWrap = true };
             footerStyle.normal.textColor = WarmText;
+            categoryStyle = new GUIStyle(styleSkin.button) { wordWrap = true, fixedHeight = 0f };
         }
 
         internal static void DrawChoice(string label, int selected, string[] values, Action<int> changed, int identity)
         {
             string current = selected >= 0 && selected < values.Length ? values[selected] : "Choose";
             GUILayout.BeginHorizontal();
-            GUILayout.Label(label, GUILayout.Width(180f));
-            if (OptionsGui.ChoiceButton(current + "  ▾", label, GUILayout.MinWidth(240f)))
+            GUILayout.Label(Loc.Text(label), GUILayout.Width(180f));
+            if (OptionsGui.ChoiceButton(Loc.Text(current) + "  ▾", label, GUILayout.MinWidth(240f)))
             {
                 if (expandedChoice == identity) CollapseChoice();
                 else { expandedChoice = identity; expandedChoiceLabel = label; }
@@ -554,7 +556,7 @@ namespace NewIEMod
             {
                 for (int choice = 0; choice < values.Length; choice++)
                 {
-                    if (!OptionsGui.ChoiceButton(choice == selected ? "✓  " + values[choice] : values[choice], label + ": " + values[choice], label)) continue;
+                    if (!OptionsGui.ChoiceButton(choice == selected ? "✓  " + Loc.Text(values[choice]) : values[choice], label + ": " + values[choice], label)) continue;
                     int picked = choice;
                     if (Event.current.type == EventType.Layout)
                     {

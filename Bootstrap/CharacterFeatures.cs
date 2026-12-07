@@ -126,7 +126,7 @@ namespace NewIEMod
             if (settings == null) throw new ArgumentNullException("settings");
             settings.Validate();
             CharacterStatFile.CreateEmptyTemplate(modRoot, settings.StatFilePath, settings.Format);
-            notice = "Created empty editable template: " + settings.StatFilePath + ". Add named entries, then enable and import.";
+            notice = Loc.Format("ui.created-empty-editable-template-0-add-named-entries-then-e", (object)(settings.StatFilePath));
         }
 
         public static int ApplyNow()
@@ -155,7 +155,7 @@ namespace NewIEMod
             {
                 foreach (var pair in changes) SetAttributes(pair.Key, pair.Value);
                 entries = loaded;
-                notice = "Imported " + changes.Count + " loaded character(s); " + loaded.Length + " validated entries. Base attributes enter subsequent saves; skill bonuses apply while enabled.";
+                notice = Loc.Format("ui.imported-0-loaded-character-s-1-validated-entries-base-att", (object)(changes.Count), (object)(loaded.Length));
                 return changes.Count;
             }
             catch
@@ -244,7 +244,7 @@ namespace NewIEMod
         }
         private static void ReportFailure(string context, Exception error)
         {
-            notice = "Character feature failed: " + error.Message;
+            notice = Loc.Format("ui.character-feature-failed-0", (object)(error.Message));
             if (reported.Count < 64 && reported.Add(context + ":" + error.GetType().FullName + ":" + error.Message))
                 ModMain.FeatureError(context, error);
         }
@@ -266,7 +266,7 @@ namespace NewIEMod
                 var draft = ModMain.Preferences.Characters.Clone(); draft.Scope = (CharacterStatScope)index; configure(draft);
             }, 1302);
             if (lastDisplayedPath != selected.StatFilePath) { lastDisplayedPath = selected.StatFilePath; pathEdit = selected.StatFilePath; }
-            GUILayout.BeginHorizontal(); GUILayout.Label("File under Custom or Data/Examples", GUILayout.Width(180f));
+            GUILayout.BeginHorizontal(); GUILayout.Label(Loc.Get("ui.file-under-custom-or-data-examples"), GUILayout.Width(180f));
             pathEdit = OptionsGui.PathField("Character stat file path", pathEdit, GUILayout.MinWidth(300f));
             if (OptionsGui.Button("Select file", GUILayout.Width(90f)))
             {
@@ -294,12 +294,12 @@ namespace NewIEMod
                 try { ApplyNow(); }
                 catch (Exception error) { ReportFailure("manual character stat import", error); }
             }
-            GUILayout.Label(notice);
-            GUILayout.Label("Base attributes exclude native race and culture bonuses. Imported base values become part of later game saves; disabling this option does not undo them.");
-            GUILayout.Label("Native companion restoration can reset base attributes to prefab values. Keep custom stats and after-load import enabled to reapply your companion values on restore.");
-            GUILayout.Label("Rewrite skill values add untyped bonuses after native ranks, background and effects. They apply only while enabled; native saved skill ranks and bonus fields remain unchanged.");
-            GUILayout.Label("Original XML applies six required attributes to the first matching loaded actor per entry. Rewrite JSON supports omitted attributes, five skill bonuses, Main Character, hireling names and companion names.");
-            GUILayout.Label("Editable files belong in Custom/. Neutral examples are in Data/Examples/. Creating a template never overwrites an existing file.");
+            GUILayout.Label(Loc.Text(notice));
+            GUILayout.Label(Loc.Get("ui.base-attributes-exclude-native-race-and-culture-bonuses-im"));
+            GUILayout.Label(Loc.Get("ui.native-companion-restoration-can-reset-base-attributes-to"));
+            GUILayout.Label(Loc.Get("ui.rewrite-skill-values-add-untyped-bonuses-after-native-rank"));
+            GUILayout.Label(Loc.Get("ui.original-xml-applies-six-required-attributes-to-the-first"));
+            GUILayout.Label(Loc.Get("ui.editable-files-belong-in-custom-neutral-examples-are-in-da"));
         }
     }
 }

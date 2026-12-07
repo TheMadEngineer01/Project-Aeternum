@@ -147,9 +147,9 @@ namespace NewIEMod
             var draft = ModMain.Preferences.AbilityUse.Clone();
             bool selected = OptionsGui.Toggle(draft.AllowCombatOnlyAbilitiesOutsideCombat, "Allow combat-only abilities outside combat");
             if (selected != draft.AllowCombatOnlyAbilitiesOutsideCombat) { draft.AllowCombatOnlyAbilitiesOutsideCombat = selected; configure(draft); }
-            GUILayout.Label("Original / Blues CombatOnlyMod and Rewrite AllowCombatOnlyAbilitiesToBeUsedAnytime. Cooldowns, spell uses, prerequisites and target restrictions still apply.");
-            GUILayout.Label("Active combat-only abilities and their effects can remain outside combat while enabled. Disabling restores owned restrictions; subsequent native updates, combat-end cleanup and reload can deactivate or remove those effects.");
-            GUILayout.Label("Used resources, active effects and ability activation can become saved game data. Disabling does not undo spent uses, completed casts or their saved consequences. The combat-only flag itself is not a saved field.");
+            GUILayout.Label(Loc.Get("ui.original-blues-combatonlymod-and-rewrite-allowcombatonlyab"));
+            GUILayout.Label(Loc.Get("ui.active-combat-only-abilities-and-their-effects-can-remain"));
+            GUILayout.Label(Loc.Get("ui.used-resources-active-effects-and-ability-activation-can-b"));
         }
         private sealed class Contract
         {

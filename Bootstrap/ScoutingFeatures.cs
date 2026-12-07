@@ -199,8 +199,8 @@ namespace NewIEMod
             bool penalty = OptionsGui.Toggle(draft.DisableNonStealthDetectionPenalty, "Remove non-stealth detection penalty");
             if (penalty != draft.DisableNonStealthDetectionPenalty)
             { var next = ModMain.Preferences.Scouting.Clone(); next.DisableNonStealthDetectionPenalty = penalty; configure(next); }
-            GUILayout.Label("Enemy awareness applies while Fast scouting is enabled. Party mode slows every scout when any controllable party member sees a hostile threat; individual mode slows only that scout. Fresh native faction, fog, 19 m distance and wall/door line-of-sight checks do not depend on enemy-spotted autopause.");
-            GUILayout.Label("Basic keeps the existing unconditional fast-scout behavior. Detection removal adds back the native four-point non-stealth penalty without changing target difficulty, stealth detection or other native guards. Revealed objects remain gameplay history after disabling.");
+            GUILayout.Label(Loc.Get("ui.enemy-awareness-applies-while-fast-scouting-is-enabled-par"));
+            GUILayout.Label(Loc.Get("ui.basic-keeps-the-existing-unconditional-fast-scout-behavior"));
         }
     }
 }

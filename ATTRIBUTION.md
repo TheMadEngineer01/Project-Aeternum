@@ -40,7 +40,9 @@ The empty character-stat samples in `Data/Examples` illustrate the original IE M
 
 ## Runtime dependencies and game credits
 
-The 3.10 Windows build uses **BepInEx 5.4.23.6** and its **HarmonyX** runtime, installed separately. The game supplies its own assemblies, HUD sprites, textures, fonts, and other assets at runtime. The historical 3.9.5 development profile uses Unity Mod Manager and Harmony. The desktop preflight uses dnlib. [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) · [HarmonyX](https://github.com/BepInEx/HarmonyX) · [Unity Mod Manager](https://github.com/newman55/unity-mod-manager) · [Harmony](https://github.com/pardeike/Harmony) · [dnlib](https://github.com/0xd4d/dnlib)
+The 3.10 Windows build uses **BepInEx 5.4.23.6** and its **HarmonyX** runtime, installed separately. The game supplies its own assemblies, HUD sprites, textures, fonts, and other assets at runtime. [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) · [HarmonyX](https://github.com/BepInEx/HarmonyX)
+
+The optional coexistence tool uses the Assembly-mode startup metadata from **Unity Mod Manager 0.33.4**, credited to **newman55 and the Unity Mod Manager contributors** under the MIT license. It uses **dnlib** from the separately downloaded UMM archive to read those records and generate an overlay from the player's local game. The UMM archive, dnlib, and generated game assembly are separate from the IE Mod distribution. **Gather Your Party** and **Turn-Based Mode Overhaul** are independently distributed mods by their respective authors. [Unity Mod Manager](https://github.com/newman55/unity-mod-manager) · [UMM MIT license](https://github.com/newman55/unity-mod-manager/blob/master/LICENSE) · [dnlib](https://github.com/0xd4d/dnlib)
 
 The Definitive Edition project claims ownership only over its original contributions. Historical material remains subject to its applicable license and contributor permissions. Proprietary game code, artwork, and assets remain the property of their respective owners.
 

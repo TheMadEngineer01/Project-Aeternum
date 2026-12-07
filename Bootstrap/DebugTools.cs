@@ -50,6 +50,7 @@ namespace NewIEMod
         private static int generationCount;
         private static GUIStyle wrappedLabel;
         private static GUIStyle opaqueWindow;
+        private static GUISkin overlaySkin;
         private static Texture2D opaqueWindowBackground;
         public static bool BrowserOpen { get { return browserOpen; } }
         public static bool ModelViewerOpen { get { return session != null; } }
@@ -134,7 +135,7 @@ namespace NewIEMod
             previewPatches = null; collect = null; combinedMesh = nativeCape = null; initialized = enabled = false;
             if (host) UnityEngine.Object.Destroy(host); host = null;
             if (opaqueWindowBackground) UnityEngine.Object.Destroy(opaqueWindowBackground);
-            opaqueWindowBackground = null; opaqueWindow = null; wrappedLabel = null;
+            opaqueWindowBackground = null; opaqueWindow = null; wrappedLabel = null; overlaySkin = null;
         }
 
         private static bool Ready()
@@ -193,7 +194,7 @@ namespace NewIEMod
             if (!active && ((GameState.s_playerCharacter && GameState.s_playerCharacter.transform.IsChildOf(target))
                 || (UIFeatures.HudCamera && UIFeatures.HudCamera.transform.IsChildOf(target))))
             { status = "The player and native HUD ancestry cannot be disabled from this browser."; return false; }
-            target.gameObject.SetActive(active); status = target.name + " is " + (active ? "active." : "inactive."); return true;
+            target.gameObject.SetActive(active); status = Loc.Format("ui.0-is-1", target.name, Loc.Get(active ? "ui.active" : "ui.inactive")); return true;
         }
         public static void ReadMembers(bool readProperties)
         {
@@ -256,9 +257,9 @@ namespace NewIEMod
             if (!Ready() || GameState.InCombat || session == null || !session.Target) return false;
             string reason;
             DebugAppearanceEdit normalized;
-            try { normalized = NormalizeEdit(value); } catch (Exception error) { status = "Preview refused before changing the model: " + error.Message; return false; }
+            try { normalized = NormalizeEdit(value); } catch (Exception error) { status = Loc.Format("ui.preview-refused-before-changing-the-model-0", (object)(error.Message)); return false; }
             if (!session.EquipmentIntact()) { status = "Equipment changed during editing; cancel this session before trying again."; return false; }
-            if (!CanPreviewAppearance(normalized, out reason)) { status = "Preview refused before changing the model: " + reason; return false; }
+            if (!CanPreviewAppearance(normalized, out reason)) { status = Loc.Format("ui.preview-refused-before-changing-the-model-0", (object)(reason)); return false; }
             var previous = session.Edit.Clone();
             try
             {
@@ -272,7 +273,7 @@ namespace NewIEMod
             {
                 try { session.Edit = previous; session.ApplyBase(previous); Generate(session.Target); }
                 catch (Exception rollback) { throw new AggregateException("Appearance preview and rollback failed.", error, rollback); }
-                status = "Preview failed and the previous appearance was restored: " + error.Message; return false;
+                status = Loc.Format("ui.preview-failed-and-the-previous-appearance-was-restored-0", (object)(error.Message)); return false;
             }
         }
 
@@ -295,7 +296,7 @@ namespace NewIEMod
             catch (Exception error)
             {
                 try { CancelAppearance(); } catch (Exception rollback) { throw new AggregateException("Keep and appearance restoration failed.", error, rollback); }
-                status = "Keep failed; the original appearance was restored: " + error.Message; return false;
+                status = Loc.Format("ui.keep-failed-the-original-appearance-was-restored-0", (object)(error.Message)); return false;
             }
         }
         public static void CancelAppearance()
@@ -773,63 +774,68 @@ namespace NewIEMod
         }
 
         private static void Wrapped(string text)
-        { if (wrappedLabel == null) wrappedLabel = new GUIStyle(GUI.skin.label) { wordWrap = true }; GUILayout.Label(text, wrappedLabel); }
+        { if (wrappedLabel == null) wrappedLabel = new GUIStyle(GUI.skin.label) { wordWrap = true }; GUILayout.Label(Loc.Text(text), wrappedLabel); }
         public static void DrawUI()
         {
-            Wrapped("Advanced tools: BB opens the HUD layout editor; TT browses scene objects and components; ShowModelViewer edits the live character appearance.");
+            Wrapped(Loc.Get("ui.advanced-tools-bb-opens-the-hud-layout-editor-tt-browses-s"));
             GUILayout.BeginHorizontal();
             if (OptionsGui.Button(browserOpen ? "Close object browser" : "Open object browser", GUILayout.Width(190))) ToggleBrowser();
             if (OptionsGui.Button(session != null ? "Cancel model viewer" : "Open model viewer", GUILayout.Width(190))) ToggleModelViewer();
             GUILayout.EndHorizontal(); Wrapped(status);
-            Wrapped("Model changes require Preview, then Keep. Equipment presence is a temporary visual preview; Keep never adds or removes gear.");
+            Wrapped(Loc.Get("ui.model-changes-require-preview-then-keep-equipment-presence"));
         }
         public static void DrawOverlay()
         {
             if (!enabled || GameState.IsLoading || !GameState.s_playerCharacter) return;
-            if (opaqueWindow == null)
+            if (opaqueWindow == null || overlaySkin != GUI.skin)
             {
-                opaqueWindowBackground = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-                opaqueWindowBackground.SetPixel(0, 0, new Color(0.035f, 0.035f, 0.035f, 0.985f)); opaqueWindowBackground.Apply();
+                overlaySkin = GUI.skin;
+                wrappedLabel = null;
+                if (!opaqueWindowBackground)
+                {
+                    opaqueWindowBackground = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+                    opaqueWindowBackground.SetPixel(0, 0, new Color(0.035f, 0.035f, 0.035f, 0.985f)); opaqueWindowBackground.Apply();
+                }
                 opaqueWindow = new GUIStyle(GUI.skin.window) { border = new RectOffset(0, 0, 0, 0) };
                 foreach (var state in new[] { opaqueWindow.normal, opaqueWindow.hover, opaqueWindow.active, opaqueWindow.focused,
                     opaqueWindow.onNormal, opaqueWindow.onHover, opaqueWindow.onActive, opaqueWindow.onFocused })
                 { state.background = opaqueWindowBackground; state.textColor = Color.white; }
             }
             if (Event.current.type == EventType.Repaint) OverlayRepaintCount++;
-            if (browserOpen) { browserRect = Fit(browserRect, 1120, 650); InGameHUD.BlockClicksInRect(browserRect); browserRect = GUI.Window(BrowserId, browserRect, BrowserWindow, "IE Mod — Object / component / reflection browser", opaqueWindow); }
-            if (session != null) { modelRect = Fit(modelRect, 640, 740); InGameHUD.BlockClicksInRect(modelRect); modelRect = GUI.Window(ModelId, modelRect, ModelWindow, "IE Mod — Live appearance editor", opaqueWindow); }
+            if (browserOpen) { browserRect = Fit(browserRect, 1120, 650); InGameHUD.BlockClicksInRect(browserRect); browserRect = GUI.Window(BrowserId, browserRect, BrowserWindow, Loc.Get("ui.ie-mod-object-component-reflection-browser"), opaqueWindow); }
+            if (session != null) { modelRect = Fit(modelRect, 640, 740); InGameHUD.BlockClicksInRect(modelRect); modelRect = GUI.Window(ModelId, modelRect, ModelWindow, Loc.Get("ui.ie-mod-live-appearance-editor"), opaqueWindow); }
         }
         private static Rect Fit(Rect rect, float width, float height)
         { rect.width = Mathf.Min(width, Screen.width - 24); rect.height = Mathf.Min(height, Screen.height - 24); rect.x = Mathf.Clamp(rect.x, 12, Screen.width - rect.width - 12); rect.y = Mathf.Clamp(rect.y, 12, Screen.height - rect.height - 12); return rect; }
         private static void BrowserWindow(int id)
         {
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Scene roots", GUILayout.Width(105))) InspectObject(null);
-            if (GUILayout.Button("Parent", GUILayout.Width(75))) InspectObject(inspected ? inspected.parent : null);
-            if (GUILayout.Button("Player", GUILayout.Width(75))) InspectObject(GameState.s_playerCharacter.transform);
-            if (GUILayout.Button("HUD", GUILayout.Width(75))) { var camera = UIFeatures.HudCamera; InspectObject(camera ? camera.transform : null); }
-            GUILayout.FlexibleSpace(); if (GUILayout.Button("Close", GUILayout.Width(75))) { ToggleBrowser(); GUILayout.EndHorizontal(); return; }
+            if (GUILayout.Button(Loc.Get("ui.scene-roots"), GUILayout.Width(105))) InspectObject(null);
+            if (GUILayout.Button(Loc.Get("ui.parent"), GUILayout.Width(75))) InspectObject(inspected ? inspected.parent : null);
+            if (GUILayout.Button(Loc.Get("ui.player"), GUILayout.Width(75))) InspectObject(GameState.s_playerCharacter.transform);
+            if (GUILayout.Button(Loc.Get("ui.hud"), GUILayout.Width(75))) { var camera = UIFeatures.HudCamera; InspectObject(camera ? camera.transform : null); }
+            GUILayout.FlexibleSpace(); if (GUILayout.Button(Loc.Get("ui.close"), GUILayout.Width(75))) { ToggleBrowser(); GUILayout.EndHorizontal(); return; }
             GUILayout.EndHorizontal(); Wrapped(inspected ? PathOf(inspected) : "Scene roots (including inactive objects)");
             GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical(GUILayout.Width(browserRect.width * 0.31f)); GUILayout.Label("1. Hierarchy — choose an object");
+            GUILayout.BeginVertical(GUILayout.Width(browserRect.width * 0.31f)); GUILayout.Label(Loc.Get("ui.1-hierarchy-choose-an-object"));
             hierarchyScroll = GUILayout.BeginScrollView(hierarchyScroll, GUILayout.Height(Mathf.Max(120f, browserRect.height - 245f)));
             Transform[] children = inspected ? Enumerable.Range(0, inspected.childCount).Take(MaximumRows).Select(inspected.GetChild).ToArray()
                 : Resources.FindObjectsOfTypeAll<Transform>().Where(value => !value.parent && value.gameObject.scene.IsValid() && value.hideFlags == HideFlags.None).OrderBy(value => value.name, StringComparer.Ordinal).Take(MaximumRows).ToArray();
             foreach (var child in children)
             {
                 GUILayout.BeginHorizontal(); if (GUILayout.Button(child.name + " [" + child.childCount + "]", GUILayout.MaxWidth(browserRect.width * 0.23f))) InspectObject(child);
-                if (GUILayout.Button(child.gameObject.activeSelf ? "ON" : "OFF", GUILayout.Width(42))) SetObjectActive(child, !child.gameObject.activeSelf); GUILayout.EndHorizontal();
+                if (GUILayout.Button((child.gameObject.activeSelf ? Loc.Get("ui.on") : Loc.Get("ui.off")), GUILayout.Width(42))) SetObjectActive(child, !child.gameObject.activeSelf); GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView(); GUILayout.EndVertical();
-            GUILayout.BeginVertical(GUILayout.Width(browserRect.width * 0.25f)); GUILayout.Label("2. Components — choose a component"); componentScroll = GUILayout.BeginScrollView(componentScroll, GUILayout.Height(Mathf.Max(120f, browserRect.height - 245f)));
+            GUILayout.BeginVertical(GUILayout.Width(browserRect.width * 0.25f)); GUILayout.Label(Loc.Get("ui.2-components-choose-a-component")); componentScroll = GUILayout.BeginScrollView(componentScroll, GUILayout.Height(Mathf.Max(120f, browserRect.height - 245f)));
             if (inspected) foreach (var component in inspected.GetComponents<Component>().Where(value => value).Take(MaximumRows))
                 if (GUILayout.Button(component.GetType().Name + (component == selectedComponent ? " ✓" : ""))) SelectComponent(component);
             GUILayout.EndScrollView(); GUILayout.EndVertical();
-            GUILayout.BeginVertical(); GUILayout.Label("3. Public fields / reflected properties");
+            GUILayout.BeginVertical(); GUILayout.Label(Loc.Get("ui.3-public-fields-reflected-properties"));
             if (selectedComponent)
-            { if (GUILayout.Button(propertiesRead ? "Refresh fields and properties" : "Read properties (getters may run code)")) ReadMembers(true); }
+            { if (GUILayout.Button((propertiesRead ? Loc.Get("ui.refresh-fields-and-properties") : Loc.Get("ui.read-properties-getters-may-run-code")))) ReadMembers(true); }
             reflectionScroll = GUILayout.BeginScrollView(reflectionScroll, GUILayout.Height(Mathf.Max(120f, browserRect.height - 245f))); foreach (string line in memberLines) Wrapped(line); GUILayout.EndScrollView();
-            Wrapped("Resource-creating Unity getters are omitted. Inspection errors appear beside the member."); GUILayout.EndVertical();
+            Wrapped(Loc.Get("ui.resource-creating-unity-getters-are-omitted-inspection-err")); GUILayout.EndVertical();
             GUILayout.EndHorizontal(); Wrapped(status); GUI.DragWindow(new Rect(0, 0, browserRect.width, 22));
         }
         private static string PathOf(Transform value)
@@ -837,11 +843,11 @@ namespace NewIEMod
         private static void ModelWindow(int id)
         {
             if (session == null || pending == null) return;
-            Wrapped("Editing: " + session.Target.name + " — live player appearance");
-            Wrapped("Change controls, then Preview. Cancel restores the original generated mesh, materials and equipment identities.");
-            GUILayout.BeginHorizontal(); if (GUILayout.Button("Preview", GUILayout.Width(125))) PreviewAppearance(pending);
-            if (GUILayout.Button("Keep", GUILayout.Width(125))) { KeepAppearance(); GUILayout.EndHorizontal(); return; }
-            if (GUILayout.Button("Cancel / Close", GUILayout.Width(150))) { CancelAppearance(); GUILayout.EndHorizontal(); return; }
+            Wrapped(Loc.Format("ui.editing-0-live-player-appearance", (object)(session.Target.name)));
+            Wrapped(Loc.Get("ui.change-controls-then-preview-cancel-restores-the-original"));
+            GUILayout.BeginHorizontal(); if (GUILayout.Button(Loc.Get("ui.preview"), GUILayout.Width(125))) PreviewAppearance(pending);
+            if (GUILayout.Button(Loc.Get("ui.keep"), GUILayout.Width(125))) { KeepAppearance(); GUILayout.EndHorizontal(); return; }
+            if (GUILayout.Button(Loc.Get("ui.cancel-close"), GUILayout.Width(150))) { CancelAppearance(); GUILayout.EndHorizontal(); return; }
             GUILayout.EndHorizontal(); Wrapped(status);
             modelScroll = GUILayout.BeginScrollView(modelScroll, GUILayout.Height(Mathf.Max(120f, modelRect.height - 210f)));
             pending.Race = Choice("Race", pending.Race, new[] { "Human", "Elf", "Dwarf", "Aumaua", "Orlan", "Godlike" });
@@ -849,29 +855,29 @@ namespace NewIEMod
             { pending.Body = Choice("Godlike body", pending.Body, new[] { "Human", "Elf", "Dwarf", "Aumaua", "Orlan" }); pending.Subrace = Choice("Godlike type", Mathf.Clamp(pending.Subrace - 8, 0, 3), new[] { "Death", "Fire", "Nature", "Moon" }) + 8; }
             else { pending.Body = pending.Race; pending.Subrace = NormalizeSubrace(pending.Race, pending.Subrace); }
             pending.Gender = Choice("Gender", pending.Gender, new[] { "Male", "Female" });
-            pending.Head = GUILayout.Toggle(pending.Head, "Head visible"); pending.HeadModel = Number("Head model", pending.HeadModel, 100); pending.HeadMaterial = Number("Head material", pending.HeadMaterial, 100);
-            pending.Hair = GUILayout.Toggle(pending.Hair, "Hair visible"); pending.HairModel = Number("Hair model", pending.HairModel, 100); pending.HairMaterial = Number("Hair material", pending.HairMaterial, 100);
-            pending.FacialHair = GUILayout.Toggle(pending.FacialHair, "Facial hair visible"); pending.FacialHairModel = Number("Facial hair model", pending.FacialHairModel, 100); pending.FacialHairMaterial = Number("Facial hair material", pending.FacialHairMaterial, 100);
+            pending.Head = GUILayout.Toggle(pending.Head, Loc.Get("ui.head-visible")); pending.HeadModel = Number("Head model", pending.HeadModel, 100); pending.HeadMaterial = Number("Head material", pending.HeadMaterial, 100);
+            pending.Hair = GUILayout.Toggle(pending.Hair, Loc.Get("ui.hair-visible")); pending.HairModel = Number("Hair model", pending.HairModel, 100); pending.HairMaterial = Number("Hair material", pending.HairMaterial, 100);
+            pending.FacialHair = GUILayout.Toggle(pending.FacialHair, Loc.Get("ui.facial-hair-visible")); pending.FacialHairModel = Number("Facial hair model", pending.FacialHairModel, 100); pending.FacialHairMaterial = Number("Facial hair material", pending.FacialHairMaterial, 100);
             PieceControls("Armor", pending.Armor, true); PieceControls("Helm", pending.Helm, false); PieceControls("Gloves", pending.Gloves, false); PieceControls("Boots", pending.Boots, false);
-            Wrapped("Equipment presence is session-only: hiding equipped gear or previewing missing gear does not change the inventory. Keep retains variants only for gear already equipped; these presence previews end.");
-            Wrapped("Keep changes the native base appearance and existing equipped appearance pieces. Save your game normally to retain supported native changes. Missing asset combinations are refused before Preview.");
+            Wrapped(Loc.Get("ui.equipment-presence-is-session-only-hiding-equipped-gear-or"));
+            Wrapped(Loc.Get("ui.keep-changes-the-native-base-appearance-and-existing-equip"));
             GUILayout.EndScrollView(); GUI.DragWindow(new Rect(0, 0, modelRect.width, 22));
         }
         private static int Choice(string label, int value, string[] choices)
         {
-            value = Mathf.Clamp(value, 0, choices.Length - 1); GUILayout.BeginHorizontal(); GUILayout.Label(label, GUILayout.Width(145));
-            if (GUILayout.Button("◀", GUILayout.Width(35))) value = Math.Max(0, value - 1); GUILayout.Label(choices[value], GUILayout.Width(170));
-            if (GUILayout.Button("▶", GUILayout.Width(35))) value = Math.Min(choices.Length - 1, value + 1); GUILayout.EndHorizontal(); return value;
+            value = Mathf.Clamp(value, 0, choices.Length - 1); GUILayout.BeginHorizontal(); GUILayout.Label(Loc.Text(label), GUILayout.Width(145));
+            if (GUILayout.Button(Loc.Text("◀"), GUILayout.Width(35))) value = Math.Max(0, value - 1); GUILayout.Label(Loc.Text(choices[value]), GUILayout.Width(170));
+            if (GUILayout.Button(Loc.Text("▶"), GUILayout.Width(35))) value = Math.Min(choices.Length - 1, value + 1); GUILayout.EndHorizontal(); return value;
         }
         private static int Number(string label, int value, int maximum)
         {
-            GUILayout.BeginHorizontal(); GUILayout.Label(label, GUILayout.Width(145)); if (GUILayout.Button("−", GUILayout.Width(35))) value--;
+            GUILayout.BeginHorizontal(); GUILayout.Label(Loc.Text(label), GUILayout.Width(145)); if (GUILayout.Button(Loc.Text("−"), GUILayout.Width(35))) value--;
             string input = GUILayout.TextField(value.ToString(CultureInfo.InvariantCulture), GUILayout.Width(170)); int parsed; if (Int32.TryParse(input, out parsed)) value = parsed;
-            if (GUILayout.Button("+", GUILayout.Width(35))) value++; GUILayout.EndHorizontal(); return Mathf.Clamp(value, 1, maximum);
+            if (GUILayout.Button(Loc.Text("+"), GUILayout.Width(35))) value++; GUILayout.EndHorizontal(); return Mathf.Clamp(value, 1, maximum);
         }
         private static void PieceControls(string label, DebugPieceEdit piece, bool armor)
         {
-            piece.Present = GUILayout.Toggle(piece.Present, label + " visible (temporary presence preview)");
+            piece.Present = GUILayout.Toggle(piece.Present, Loc.Format("ui.0-visible-temporary-presence-preview", (object)(label)));
             if (armor) piece.ArmorType = Choice("Armor type", Mathf.Clamp(piece.ArmorType - 1, 0, 8), new[] { "Cloth", "Padded", "Hide", "Leather", "Scale", "Mail", "Brigandine", "Plate", "Breastplate" }) + 1;
             piece.Model = Number(label + " model", piece.Model, armor ? 9 : 100); piece.Material = Number(label + " material", piece.Material, armor ? 9 : 100);
         }
@@ -881,7 +887,7 @@ namespace NewIEMod
     {
         private void OnGUI()
         {
-            try { DebugTools.DrawOverlay(); }
+            try { Loc.Draw(DebugTools.DrawOverlay); }
             catch (Exception error) { ModMain.FeatureError("Advanced debug tools", error); }
         }
     }

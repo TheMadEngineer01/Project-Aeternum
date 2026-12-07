@@ -29,7 +29,7 @@ namespace NewIEMod
 #if BEPINEX
             var control = Focus?.Control(focusLabel, helpKey);
 #endif
-            bool clicked = GUILayout.Button(label, style, options);
+            bool clicked = GUILayout.Button(Loc.Text(label), style, options);
 #if BEPINEX
             if (control != null)
             {
@@ -45,7 +45,7 @@ namespace NewIEMod
 #if BEPINEX
             var control = Focus?.Control(label);
 #endif
-            bool result = GUILayout.Toggle(value, label, options);
+            bool result = GUILayout.Toggle(value, Loc.Text(label), options);
 #if BEPINEX
             if (control != null)
             {
@@ -58,7 +58,7 @@ namespace NewIEMod
 
         internal static int Tabs(int value, string[] choices, int columns, params GUILayoutOption[] options)
         {
-            return GUILayout.SelectionGrid(value, choices, columns, options);
+            return GUILayout.SelectionGrid(value, Loc.Choices(choices), columns, options);
         }
 
         internal static int SelectionGrid(int value, string[] choices, int columns, params GUILayoutOption[] options)
@@ -84,7 +84,7 @@ namespace NewIEMod
                 }
             }
 #endif
-            int result = GUILayout.SelectionGrid(value, choices, columns, options);
+            int result = GUILayout.SelectionGrid(value, Loc.Choices(choices), columns, options);
 #if BEPINEX
             if (control != null) Focus.Record(control);
 #endif

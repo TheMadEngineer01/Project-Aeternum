@@ -10,7 +10,7 @@ namespace NewIEMod
     [BepInProcess("PillarsOfEternity.exe")]
     public sealed class BepInExHost : BaseUnityPlugin
     {
-        internal const string PluginVersion = "1.1.0";
+        internal const string PluginVersion = "1.2.0";
 
         private readonly BepInExOptions options = new BepInExOptions();
         private bool initialized;
@@ -23,6 +23,7 @@ namespace NewIEMod
                 InitializeAtTitle();
             if (!initialized) return;
 
+            Loc.Refresh(ModMain.LocalizationLanguage);
             options.Update();
             if (!ModMain.Active) return;
             try { ModMain.Tick(); }
@@ -44,6 +45,7 @@ namespace NewIEMod
                 initialized = ModMain.LoadBepInEx(expected, message => Logger.LogInfo(message));
                 if (initialized)
                 {
+                    Loc.Initialize(expected, message => Logger.LogInfo(message));
                     options.InitializeLayout(expected);
                     try { options.InstallController(); }
                     catch (Exception error) { Logger.LogError("IE Mod title controller support unavailable: " + error); }
@@ -67,9 +69,13 @@ namespace NewIEMod
         private void OnGUI()
         {
             if (!initialized) return;
+            Loc.Draw(DrawHost);
+        }
+
+        private void DrawHost()
+        {
             if (ModMain.Active) ShortcutFeatures.DrawFeedback();
-            if (!BepInExOptions.CanShow) return;
-            options.Draw(DrawOptions);
+            if (BepInExOptions.CanShow) options.Draw(DrawOptions);
         }
 
         private void DrawOptions()
@@ -89,13 +95,13 @@ namespace NewIEMod
                     ModMain.SaveSettings();
                     notice = "Preferences saved.";
                 }
-                if (!String.IsNullOrEmpty(notice)) GUILayout.Label(notice);
+                if (!String.IsNullOrEmpty(notice)) GUILayout.Label(Loc.Text(notice));
                 ModMain.DrawSettings();
             }
             catch (ExitGUIException) { throw; }
             catch (Exception error)
             {
-                notice = "Could not apply this change: " + error.Message;
+                notice = Loc.Format("ui.could-not-apply-this-change-0", (object)(error.Message));
                 Logger.LogError(error);
                 GUIUtility.ExitGUI();
             }
@@ -126,6 +132,6 @@ namespace NewIEMod
             }
         }
 
-        private void OnDestroy() { options.Shutdown(); }
+        private void OnDestroy() { options.Shutdown(); Loc.ReleasePresentation(); }
     }
 }

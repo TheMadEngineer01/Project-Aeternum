@@ -20,6 +20,13 @@
     <Compile Include="ConfinedFile.EditableXml.cs" />
     <Compile Include="EditableXmlFile.cs" />
     <Compile Include="SteamRuntimeProfile.cs" />
+    <Compile Include="UmmRuntimeProfile.cs" />
+    <EmbeddedResource Include="GogUmmNativeBindings.csv">
+      <LogicalName>NewIEMod.Core.GogUmmNativeBindings.csv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SteamUmmNativeBindings.csv">
+      <LogicalName>NewIEMod.Core.SteamUmmNativeBindings.csv</LogicalName>
+    </EmbeddedResource>
     <Compile Include="OwnedPatchSession.cs" />
     <Compile Include="OwnedPatchSet.cs" />
     <Compile Include="CircleVisibility.cs" />
@@ -39,6 +46,10 @@
     <Compile Include="OptionsWindowLayout.cs" />
     <Compile Include="PresentationAssetFile.cs" />
     <Compile Include="BoundedXml.cs" />
+    <Compile Include="LocalizationCatalog.cs" />
+    <EmbeddedResource Include="..\Localization\en.xml">
+      <LogicalName>NewIEMod.Core.Localization.en.xml</LogicalName>
+    </EmbeddedResource>
     <Compile Include="MemorialFile.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

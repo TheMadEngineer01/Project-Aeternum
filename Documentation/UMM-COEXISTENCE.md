@@ -1,0 +1,24 @@
+# Optional Unity Mod Manager coexistence
+
+IE Mod runs under BepInEx. This optional setup lets the verified Windows x64 GOG and Steam installations of Pillars of Eternity **3.10.0.90434** use **BepInEx 5.4.23.6** and **Unity Mod Manager 0.33.4** in Assembly mode together. The verified Steam build is **26435298**. Both storefronts use the same IE Mod files, including the XML language packs. [Supported profiles and verification](COMPATIBILITY.md)
+
+## Prepare a separate game copy
+
+1. Make a separate copy of your GOG or Steam installation. Keep the original for normal play and rollback. Start with a clean game assembly and an empty UMM setup in the copy. Install Windows x64 BepInEx 5.4.23.6 and IE Mod there. [BepInEx and IE Mod installation](../INSTALL.md)
+2. Download the exact UMM 0.33.4 ZIP from the official Nexus file listing. The required SHA-256 is `82e56d1bd935281f36796ef173160bfaf387ee3c361cd2922eb0009b1702e74a`. Keep the archive intact. [Unity Mod Manager files](https://www.nexusmods.com/site/mods/21?tab=files)
+3. Open PowerShell 7.4 or later in the extracted IE Mod archive folder. Enter the full paths when prompted. The staging path must be a new folder outside the game installation, under a parent directory that already exists.
+
+   ```powershell
+   $gameCopy = Read-Host "Full path to your separate game copy"
+   $ummZip = Read-Host "Full path to the UMM 0.33.4 ZIP"
+   $newOverlayPath = Read-Host "Full path for the new overlay folder"
+   $overlay = & .\Tools\New-VerifiedUmmOverlay.ps1 -GameRoot $gameCopy -UmmArchive $ummZip -Destination $newOverlayPath
+   $overlay.Members | Format-Table -AutoSize
+   ```
+
+   The script identifies the storefront from the game files and stages a five-file overlay. It checks the ZIP and each output against the pinned profile. The game copy and vendor ZIP serve as read-only inputs during staging. This workflow uses the .NET ZIP reader and reads UMM startup metadata from the verified archive as data. [Desktop archive-library advisory](https://github.com/advisories/GHSA-7378-6268-4278)
+
+4. Close the copied game if it is running. Merge the staged `PillarsOfEternity_Data` folder into the **separate game copy**. The one replacement is the copy's `PillarsOfEternity_Data/Managed/Assembly-CSharp.dll`. Keep the original installation available. UMM uses the shared HarmonyX library already supplied by BepInEx. Leave `0Harmony.dll` in `BepInEx/core` and keep a second `0Harmony.dll` out of `Managed/UnityModManager`.
+5. Add separately obtained UMM mods using their own manual installation instructions. Launch the executable in the separate game copy and confirm that both loaders initialize. Open **IE Mod options** from the title screen or the game's **Options** window in a loaded save. Use **Ctrl+F11** for IE Mod and the UMM default **Ctrl+F10** for Unity Mod Manager. Keep the generated overlay and its game assembly private.
+
+A profile or checksum refusal means at least one selected input differs from the verified setup. Retry with the specified archive and a clean copy of the supported game. To return to standard BepInEx, launch the clean installation you kept for rollback.
