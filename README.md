@@ -2,6 +2,13 @@
 
 IE Mod: Definitive Edition supports **Pillars of Eternity 3.10.0.90434** on Windows x64. The same plugin supports standalone GOG and Steam app `291650`, build `26435298`, through **BepInEx 5.4.23.6**. This release adds eight editable language packs and an optional setup for running BepInEx and Unity Mod Manager together.
 
+## Downloads
+
+| For | Download |
+| --- | --- |
+| Players | [Windows installation ZIP on Nexus Mods](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). On the Files tab, choose the Main file marked **1.2.0** when available. |
+| Developers | [Universal Source ZIP on GitHub](https://github.com/TheMadEngineer01/Project-Aeternum/releases/download/v1.2.0/IE-Mod-Definitive-Edition-1.2.0-Universal-Source.zip). It contains the source and build files. |
+
 - [Installation](INSTALL.md) · [Features](FEATURES.md) · [Changelog](CHANGELOG.md)
 - [Supported game and loader profiles](Documentation/COMPATIBILITY.md)
 - [Optional Unity Mod Manager setup](Documentation/UMM-COEXISTENCE.md) · [Edit or add language packs](Documentation/Localization.md)

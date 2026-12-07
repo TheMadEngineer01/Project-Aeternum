@@ -1,5 +1,11 @@
 # Install IE Mod Definitive Edition 1.2.0 Universal
 
+## Download the Windows installer
+
+Open the [Nexus Mods Files tab](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) and select the **1.2.0** Main file, `IE-Mod-Definitive-Edition-1.2.0-Universal-PoE-3.10.zip`, when it is available. Check the listed version before downloading.
+
+The [GitHub Universal Source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/releases/download/v1.2.0/IE-Mod-Definitive-Edition-1.2.0-Universal-Source.zip) and GitHub's automatically generated **Source code** archives are for developers and require a build. Use the Nexus installation ZIP for the steps below.
+
 ## Requirements
 
 - **Pillars of Eternity 3.10.0.90434** on 64-bit Windows, using Unity Mono. Check the version at the title screen. This package supports standalone GOG and Steam app `291650`, build `26435298`. [Compatibility and verification scope](Documentation/COMPATIBILITY.md)
@@ -11,7 +17,7 @@
 1. Close the game and open the folder containing `PillarsOfEternity.exe`. On Steam, right-click **Pillars of Eternity** in your library and choose **Manage** → **Browse local files**. For standalone GOG, open the folder where you installed the game or use **Open file location** on the game's shortcut. If upgrading from an earlier IE Mod installation, set aside its preferences and custom files first. [Update or reinstall](#update-or-reinstall)
 2. If BepInEx 5.4.23.6 for Windows x64 is already installed and working in this game folder, skip to step 4. Otherwise, extract the contents of the official BepInEx ZIP directly into the game folder. `winhttp.dll`, `doorstop_config.ini`, and the `BepInEx` folder should sit beside `PillarsOfEternity.exe`. [Official BepInEx installation guide](https://docs.bepinex.dev/articles/user_guide/installation/index.html)
 3. Launch the game once and exit at the title screen. Use **Play** in Steam or launch `PillarsOfEternity.exe` from the standalone GOG installation. Check for `BepInEx/LogOutput.log` in the game folder to confirm the loader started.
-4. Open the IE Mod Universal ZIP and copy its `BepInEx` folder into the same game folder. Merge the folders when prompted. Check that the mod files are installed at the paths below. The Markdown guides are in the ZIP for reference.
+4. Open the Universal installation ZIP from Nexus Mods and copy its `BepInEx` folder into the same game folder. Merge the folders when prompted. Check that the mod files are installed at the paths below. The Markdown guides are in the ZIP for reference.
 
    ```text
    Pillars of Eternity/
