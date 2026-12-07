@@ -1,8 +1,0 @@
-* text=auto eol=lf
-*.dll binary
-*.zip binary
-*.bundle binary
-Data/** binary
-LICENSE -text !eol whitespace=blank-at-eol,-blank-at-eof,space-before-tab,cr-at-eol
-Core/*UmmNativeBindings.csv -text !eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-Localization/*.xml -text !eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
