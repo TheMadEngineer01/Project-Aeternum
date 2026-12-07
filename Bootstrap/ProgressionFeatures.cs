@@ -185,12 +185,12 @@ namespace NewIEMod
                     if (choice < 0 || choice >= presets.Length) return;
                     var selected = ModMain.Preferences.Progression.Clone(); selected.AdventurerLimit = presets[choice]; configure(selected);
                 }, 1102);
-            GUILayout.Label("Changes XP thresholds, including native level checks and character creation. Quest and enemy XP awards remain native.");
-            GUILayout.Label("Original square: (level - 1) squared x 1000. Rewrite's Squared option uses (level - 1) x level x 1000; both remain selectable.");
-            GUILayout.Label("Selecting a table does not directly rewrite stored XP or levels. Native character creation and restore/scaling can use the selected thresholds, including scaled non-mobile NPCs.");
-            GUILayout.Label("Future level eligibility and the native XP cap follow this table. Changing back can make future XP awards apply a lower native cap.");
-            GUILayout.Label("The hireling limit counts active and stored adventurers. Lowering it blocks further hiring while over the limit; existing hires remain in your save.");
-            GUILayout.Label("Disabling restores native thresholds and hiring rules. Levels and hires deliberately acquired while enabled remain saved.");
+            GUILayout.Label(Loc.Get("ui.changes-xp-thresholds-including-native-level-checks-and-ch"));
+            GUILayout.Label(Loc.Get("ui.original-square-level-1-squared-x-1000-rewrite-s-squared-o"));
+            GUILayout.Label(Loc.Get("ui.selecting-a-table-does-not-directly-rewrite-stored-xp-or-l"));
+            GUILayout.Label(Loc.Get("ui.future-level-eligibility-and-the-native-xp-cap-follow-this"));
+            GUILayout.Label(Loc.Get("ui.the-hireling-limit-counts-active-and-stored-adventurers-lo"));
+            GUILayout.Label(Loc.Get("ui.disabling-restores-native-thresholds-and-hiring-rules-leve"));
         }
 
         private sealed class Contract

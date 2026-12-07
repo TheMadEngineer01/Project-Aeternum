@@ -570,15 +570,15 @@ namespace NewIEMod
                 new[] { "Game default", "Original positive table-capacity rule", "Rewrite positive final-capacity rule" }, choice => {
                     var selected = ModMain.Preferences.Spells.Clone(); selected.IntellectSlots = (IntellectSpellSlotMode)choice; configure(selected);
                 }, 2105);
-            GUILayout.Label("Original thresholds filter the displayed mastery choices within native stage/count limits. Empty stages are omitted. Early schedules do not create slots before level 9 or exceed native tier stages; deliberately acquired masteries remain saved.");
-            GUILayout.Label("If you change Original mastery thresholds while a level-up window is open, close and reopen that window to refresh the displayed choices. Stale ineligible choices are refused when clicked.");
-            GUILayout.Label("Blues restores qualifying Priest, Wizard and Druid tier uses after combat using raw character level. Its per-rest schedule adds no recovery below the historical level-256 sentinel; existing mastered spell cooldowns remain native.");
-            GUILayout.Label("Rewrite refunds an actual out-of-combat spell-tier use and restores every tier after combat. Free or mastered casts are not blindly decremented.");
-            GUILayout.Label("Tier recovery changes shared spell-tier counters. Ability-file cooldown fields remain intact, but spells sharing a recovered tier share the recovery.");
-            GUILayout.Label("Original focus preserves raw-Level maximum calculations for Three quarters and None; other fractions use ScaledLevel. Rewrite changes starting focus and retains native maximum. Both keep the maximum-focus bonus, including None.");
-            GUILayout.Label("Focus choices apply on native initialization, level-up, combat-end and exploration resets. Menu changes do not directly overwrite current focus.");
-            GUILayout.Label("Intellect adds one slot at Intellect 14 + spell tier, then one per four further points. Original tests table capacity before native bonuses; Rewrite tests the final native capacity.");
-            GUILayout.Label("Disabling removes these policy patches. It does not undo spell uses already recovered or masteries deliberately acquired; bonus-slot capacity is derived while enabled.");
+            GUILayout.Label(Loc.Get("ui.original-thresholds-filter-the-displayed-mastery-choices-w"));
+            GUILayout.Label(Loc.Get("ui.if-you-change-original-mastery-thresholds-while-a-level-up"));
+            GUILayout.Label(Loc.Get("ui.blues-restores-qualifying-priest-wizard-and-druid-tier-use"));
+            GUILayout.Label(Loc.Get("ui.rewrite-refunds-an-actual-out-of-combat-spell-tier-use-and"));
+            GUILayout.Label(Loc.Get("ui.tier-recovery-changes-shared-spell-tier-counters-ability-f"));
+            GUILayout.Label(Loc.Get("ui.original-focus-preserves-raw-level-maximum-calculations-fo"));
+            GUILayout.Label(Loc.Get("ui.focus-choices-apply-on-native-initialization-level-up-comb"));
+            GUILayout.Label(Loc.Get("ui.intellect-adds-one-slot-at-intellect-14-spell-tier-then-on"));
+            GUILayout.Label(Loc.Get("ui.disabling-removes-these-policy-patches-it-does-not-undo-sp"));
         }
 
         private sealed class NativeContract

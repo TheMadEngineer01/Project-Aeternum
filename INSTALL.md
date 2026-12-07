@@ -1,10 +1,10 @@
-# Install IE Mod Definitive Edition 1.1.0 Universal
+# Install IE Mod Definitive Edition 1.2.0 Universal
 
 ## Requirements
 
-- **Pillars of Eternity 3.10.0.90434** on 64-bit Windows, using Unity Mono. Check the version at the title screen. This package supports the standalone GOG release and Steam app `291650`, build `26435298`. GOG Galaxy client and overlay behavior remain unverified. [Compatibility and verification scope](FEATURES.md#compatibility-and-verification-scope)
+- **Pillars of Eternity 3.10.0.90434** on 64-bit Windows, using Unity Mono. Check the version at the title screen. This package supports standalone GOG and Steam app `291650`, build `26435298`. [Compatibility and verification scope](Documentation/COMPATIBILITY.md)
 - **BepInEx 5.4.23.6 for Windows x64** is a separate download. Choose `BepInEx_win_x64_5.4.23.6.zip`. [Official BepInEx release](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
-- One loader per game installation. Keep a working older installation that uses Unity Mod Manager in its own game folder. Use a clean 3.10 installation or one already running the required BepInEx version.
+- For the standard setup, use a clean 3.10 installation or one already running the required BepInEx version. If you also use UMM mods, start with a separate clean game copy and follow the [optional coexistence guide](Documentation/UMM-COEXISTENCE.md) after installing BepInEx and IE Mod.
 
 ## Install
 
@@ -21,6 +21,9 @@
          NewIEMod.Diagnostics/
            NewIEMod.dll
            NewIEMod.Core.dll
+           ATTRIBUTION.md
+           Data/
+           Localization/
    ```
 
 5. Start the game the same way. At the title screen, open **IE Mod options**, select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
@@ -29,9 +32,9 @@ The official BepInEx Windows x64 ZIP has SHA-256 `6C57A714A892EFB4E9E1FEF63D608A
 
 ## Open and navigate the options
 
-At the title screen, click **IE Mod options** in the top right, press **Ctrl+F10**, or press the controller's **right stick**. Enable IE Mod each session. A clean installation starts with the game's defaults. **Save preferences** stores your feature selections for future launches.
+At the title screen, click **IE Mod options** in the top right, press **Ctrl+F10** with BepInEx alone, or press the controller's **right stick**. In coexistence mode, use **Ctrl+F11** for IE Mod. Enable IE Mod each session. A clean installation starts with the game's defaults. **Save preferences** stores your feature selections for future launches.
 
-With a save loaded, open the game's **Options** screen first. From there, use the same top-right button, shortcut, or right-stick click. Closing IE Mod Options returns you to the game's **Options** screen. Close that screen to resume play. If a custom binding conflicts with the controller opener, use the button or **Ctrl+F10**.
+With a save loaded, open the game's **Options** screen first. From there, use the same top-right button, shortcut, or right-stick click. Closing IE Mod Options returns you to the game's **Options** screen. Close that screen to resume play. If a custom binding conflicts with the controller opener, use the button or the keyboard shortcut for your setup.
 
 Use the left pane to select one of the thirteen categories. The settings pane scrolls independently, and the blue help area follows the setting under the pointer or the focused control.
 
@@ -50,15 +53,19 @@ The keyboard uses Tab or Down to advance, Shift+Tab or Up to go back one control
 
 File path fields can open the game's on-screen keyboard where available, with keyboard input as a fallback. Assigning a shortcut requires a keyboard key. [Feature guide](FEATURES.md)
 
+## Choose a language
+
+Under **Controls → IE Mod language**, choose a language or keep **Use game language**. Then use **Save preferences** to retain the choice. Players can add UTF-8 XML catalogs to the mod's `Localization` folder. [Languages, editing, and fallback](Documentation/Localization.md)
+
 ## HUD artwork
 
 The mod uses artwork from your installed game. To use custom button sheets or portrait frames, place your own files in `BepInEx/plugins/NewIEMod.Diagnostics/Custom` and enter a path relative to that folder in **Interface**, such as `my-buttons.png`. You can move and reorient HUD elements with either artwork source. [Custom HUD assets](FEATURES.md#using-custom-hud-assets)
 
 ## Update or reinstall
 
-1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, `WindowLayout.xml` if present, and the `Custom` folder if present. If you use both Steam and GOG, back up and restore each installation's files independently.
+1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, `WindowLayout.xml`, `Custom`, and any language packs you added or edited. If you use both Steam and GOG, back up and restore each installation's files independently.
 2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the Universal package in the same game folder using the steps above.
-3. With the game still closed, restore your backed-up files to the new `BepInEx/plugins/NewIEMod.Diagnostics` folder. Launch the game and check your saved settings and window layout.
+3. With the game still closed, restore your backed-up preferences, window layout, and custom files to the new mod folder. Restore added language packs under `Localization`. If you edited a bundled pack, apply your edits to the new copy so it retains the current keys and formatting arguments. Launch the game and check your saved settings and window layout.
 
 Earlier preferences that selected a bundled legacy button sheet or portrait frame will use the game's artwork after migration. Your HUD positions, orientations, and unrelated settings carry over.
 
@@ -67,6 +74,7 @@ Earlier preferences that selected a bundled legacy button sheet or portrait fram
 ## Remove or troubleshoot
 
 - To remove IE Mod, close the game and move `NewIEMod.Diagnostics` outside `BepInEx/plugins`. Check the feature guide for options that can create saved changes, especially extra grimoire preparations. [Settings that affect a save](FEATURES.md#settings-that-affect-a-save)
-- If the title control is missing, check `BepInEx/LogOutput.log`, confirm the game's build and both mod DLL paths, and look for a `Verified Steam game profile.` or `Verified GOG game profile.` entry. The compatibility check matches the runtime files for the selected storefront, so a title screen that displays the expected version is only one check. Restart the game after changing loader or mod files.
+- If the title control is missing, check `BepInEx/LogOutput.log`, confirm the game's build and both mod DLL paths, and look for the `Verified Steam game profile` or `Verified GOG game profile` message. In coexistence mode, the message also names Unity Mod Manager. The compatibility check verifies the runtime files for the selected storefront. Restart the game after changing loader or mod files.
+- If a previously configured UMM profile or overlay fails verification, generate a fresh overlay from a clean copy of your game using the [coexistence guide](Documentation/UMM-COEXISTENCE.md).
 
 For project license information and upstream credits, see [Licensing and attribution](ATTRIBUTION.md).

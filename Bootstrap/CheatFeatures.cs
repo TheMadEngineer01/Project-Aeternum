@@ -110,7 +110,7 @@ namespace NewIEMod
                 int action = latch.Poll(ContextAllows(active), pressed);
                 if (action < 0) return;
                 string conflict = Conflict(bindings[action], bindings, action);
-                if (conflict != null) { Result("Cheat key blocked: conflicts with " + conflict, false); return; }
+                if (conflict != null) { Result(Loc.Format("ui.cheat-key-blocked-conflicts-with-0", (object)(conflict)), false); return; }
                 Execute(action);
             }
             catch (Exception error) { latch.Reset(); ModMain.FeatureError("cheat keys", error); }
@@ -130,7 +130,7 @@ namespace NewIEMod
                 default: return false;
             }
             if (changed) AcceptedActions++;
-            return Result(changed ? Names[action] + ": completed." : Names[action] + ": no eligible target or action unavailable.", changed);
+            return Result((changed ? Loc.Format("ui.0-completed", (object)(Names[action])) : Loc.Format("ui.0-no-eligible-target-or-action-unavailable", (object)(Names[action]))), changed);
         }
         private static bool Live(GameObject value) { return value && value.scene.IsValid(); }
         public static bool TeleportSelectedTo(Vector3 position, bool cursorOnWalkMesh)
@@ -184,7 +184,7 @@ namespace NewIEMod
             foreach (var ability in stats.ActiveAbilities.ToArray()) if (ability) ability.RestoreCooldown();
             return true;
         }
-        private static bool Result(string message, bool success) { LastResult = message; global::Console.AddMessage(message, success ? Color.green : Color.yellow); return success; }
+        private static bool Result(string message, bool success) { LastResult = message; global::Console.AddMessage(Loc.Text(message), success ? Color.green : Color.yellow); return success; }
         private static bool Same(KeyBinding first, KeyBinding second)
         { return first != null && second != null && first.keyCode != KeyCode.None && first.keyCode == second.keyCode && first.modifiers == second.modifiers; }
         public static string Conflict(KeyBinding binding, KeyBinding[] bindings, int ownIndex)
@@ -206,8 +206,8 @@ namespace NewIEMod
                 value => { draft.IRoll20sAchievements = (IRoll20sAchievementPolicy)value; configure(draft); }, 3301);
             bool advance = OptionsGui.Toggle(draft.AdvanceStrongholdTimeWithCommands, "WaitHours / WaitDays also notify stronghold time changes (Rewrite)");
             if (advance != draft.AdvanceStrongholdTimeWithCommands) { draft.AdvanceStrongholdTimeWithCommands = advance; configure(draft); }
-            GUILayout.Label(StatusMessageForUI());
-            GUILayout.Label("Preserve eligibility affects future IRoll20s calls. It never clears an existing disabled flag. Use CheckAchievements / CheckAchievementStatus to inspect it, and ReenableAchievements / EnableAchievements for an explicit change. No command awards achievements.");
+            GUILayout.Label(Loc.Text(StatusMessageForUI()));
+            GUILayout.Label(Loc.Get("ui.preserve-eligibility-affects-future-iroll20s-calls-it-neve"));
             bool keys = OptionsGui.Toggle(draft.CheatKeysEnabled, "Enable cheat keys (Blues)");
             if (keys != draft.CheatKeysEnabled) { draft.CheatKeysEnabled = keys; configure(draft); }
             if (OptionsGui.Button("Assign historical Ctrl+J / Y / R / T / L / S bindings")) { draft.CheatKeys = CheatKeySettings.Historical(); configure(draft); }
@@ -215,15 +215,15 @@ namespace NewIEMod
             for (int index = 0; index < bindings.Length; index++)
             {
                 int captured = index;
-                GUILayout.BeginHorizontal(); GUILayout.Label(Names[index], GUILayout.Width(350f));
+                GUILayout.BeginHorizontal(); GUILayout.Label(Loc.Text(Names[index]), GUILayout.Width(350f));
                 ShortcutFeatures.DrawBinding(bindings[index], Names[index], value =>
                 { var next = ModMain.Preferences.Console.Clone(); next.CheatKeys.Bindings()[captured].Change(value.keyCode, value.modifiers); configure(next); });
                 GUILayout.EndHorizontal(); string conflict = Conflict(bindings[index], bindings, index);
-                if (conflict != null) GUILayout.Label(Names[index] + ": conflicts with " + conflict + "; this binding is blocked.");
+                if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-this-binding-is-blocked", (object)(Names[index]), (object)(conflict)));
             }
-            GUILayout.Label("Cheat actions change the current game: health, afflictions, location, time, locks and spent uses can persist in saves. Disabling the option stops future actions; it does not undo completed actions. The time cheat advances eight hours and one stronghold turn independently of the WaitHours / WaitDays option. The restore-use key resets all spell counts and calls the native RestoreCooldown once per active ability, restoring one spent ability use per press.");
-            if (!String.IsNullOrEmpty(LastResult)) GUILayout.Label(LastResult);
-            if (!String.IsNullOrEmpty(AchievementFeatures.LastTimeResult)) GUILayout.Label(AchievementFeatures.LastTimeResult);
+            GUILayout.Label(Loc.Get("ui.cheat-actions-change-the-current-game-health-afflictions-l"));
+            if (!String.IsNullOrEmpty(LastResult)) GUILayout.Label(Loc.Text(LastResult));
+            if (!String.IsNullOrEmpty(AchievementFeatures.LastTimeResult)) GUILayout.Label(Loc.Text(AchievementFeatures.LastTimeResult));
         }
         private static string StatusMessageForUI() { return AchievementFeatures.StatusMessage(); }
     }

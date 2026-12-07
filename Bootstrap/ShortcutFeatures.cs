@@ -90,7 +90,7 @@ namespace NewIEMod
                 if (command >= 0)
                 {
                     string conflict = Conflict(bindings[command], bindings, command);
-                    if (conflict != null) { Notify("Shortcut blocked: " + conflict); return; }
+                    if (conflict != null) { Notify(Loc.Format("ui.shortcut-blocked-0", (object)(conflict))); return; }
                     Execute(command);
                 }
             }
@@ -118,9 +118,7 @@ namespace NewIEMod
             if (changed)
             {
                 AcceptedCommands++;
-                Notify(command == 0 ? "Walking " + (preferences.WalkOutsideCombat ? "enabled" : "disabled")
-                    : command == 1 ? "Fast scouting " + (preferences.FastScouting ? "enabled" : "disabled")
-                    : "Exploration speed: " + preferences.ExplorationSpeed.ToString("0.00") + "×");
+                Notify((command == 0 ? Loc.Format("ui.walking-0", (object)((preferences.WalkOutsideCombat ? "enabled" : "disabled"))) : (command == 1 ? Loc.Format("ui.fast-scouting-0", (object)((preferences.FastScouting ? "enabled" : "disabled"))) : Loc.Format("ui.exploration-speed-0", (object)(preferences.ExplorationSpeed.ToString("0.00"))))));
             }
             return changed;
         }
@@ -129,7 +127,7 @@ namespace NewIEMod
         {
             if (ModMain.Preferences == null || ModMain.Preferences.Shortcuts == null || !ModMain.Preferences.Shortcuts.Feedback
                 || String.IsNullOrEmpty(feedback) || Time.realtimeSinceStartup > feedbackUntil || !InGameHUD.Instance) return;
-            GUI.Box(new Rect(Mathf.Max(0f, (Screen.width - 340f) / 2f), 24f, 340f, 28f), feedback);
+            GUI.Box(new Rect(Mathf.Max(0f, (Screen.width - 340f) / 2f), 24f, 340f, 28f), Loc.Text(feedback));
         }
         private static bool Same(KeyBinding first, KeyBinding second)
         { return first != null && second != null && first.keyCode != KeyCode.None && first.keyCode == second.keyCode && first.modifiers == second.modifiers; }
@@ -168,13 +166,13 @@ namespace NewIEMod
         public static bool DrawSettings(ShortcutSettings draft)
         {
             bool changed = false;
-            GUILayout.Label("Assign keys here. Shortcuts act in the loaded world and respect text entry, menus and focus.");
+            GUILayout.Label(Loc.Get("ui.assign-keys-here-shortcuts-act-in-the-loaded-world-and-res"));
             var displayBindings = draft.Bindings();
             for (int index = 0; index < displayBindings.Length; index++)
             {
                 int capturedIndex = index;
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(Names[index], GUILayout.Width(230f));
+                GUILayout.Label(Loc.Text(Names[index]), GUILayout.Width(230f));
                 DrawBinding(displayBindings[index], Names[index], value => ModMain.ConfigureBinding(capturedIndex, value));
                 GUILayout.EndHorizontal();
             }
@@ -184,7 +182,7 @@ namespace NewIEMod
             for (int index = 0; index < bindings.Length; index++)
             {
                 string conflict = Conflict(bindings[index], bindings, index);
-                if (conflict != null) GUILayout.Label(Names[index] + ": conflicts with " + conflict + "; choose another key.");
+                if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-choose-another-key", (object)(Names[index]), (object)(conflict)));
             }
             return changed;
         }

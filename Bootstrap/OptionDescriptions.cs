@@ -172,20 +172,20 @@ namespace NewIEMod
         {
             if (String.IsNullOrEmpty(key)) return null;
             string description;
-            if (Descriptions.TryGetValue(key, out description)) return description;
+            if (Descriptions.TryGetValue(key, out description)) return Loc.Text(description);
 
             if (key.StartsWith("Bind ", StringComparison.Ordinal)
                 && Descriptions.TryGetValue(key.Substring(5), out description))
-                return description;
+                return Loc.Text(description);
 
             if (key.StartsWith("Clear ", StringComparison.Ordinal)
                 && Descriptions.ContainsKey(key.Substring(6)))
-                return "Remove the assigned key for " + key.Substring(6) + ".";
+                return Loc.Format("ui.remove-the-assigned-key-for-0", Loc.Text(key.Substring(6)));
 
             // Popup choice rows inherit help from their own setting.
             int separator = key.IndexOf(": ", StringComparison.Ordinal);
             if (separator > 0 && Descriptions.TryGetValue(key.Substring(0, separator), out description))
-                return description;
+                return Loc.Text(description);
 
             return null;
         }

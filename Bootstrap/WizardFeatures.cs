@@ -438,10 +438,10 @@ namespace NewIEMod
             ModMain.DrawChoice("Wizard preparations per spell level", draft.BonusPreparationSlots,
                 new[] { "Game default (4)", "One extra (5)", "Two extra (6)", "Three extra (7)" },
                 index => { draft.BonusPreparationSlots = index; configure(draft); }, 2201);
-            GUILayout.Label("Original, Blues and Rewrite support zero through three extra preparations in each of the eight grimoire chapters. This does not add spell casts or spell levels.");
-            GUILayout.Label("Lowering an enabled limit keeps already prepared spells and blocks additions while the chapter is full. Remove excess preparations in the grimoire editor before returning to four slots.");
-            GUILayout.Label("Game default or master disable immediately returns the editor and spell eligibility to the native first four preparations. Extra spell entries remain stored until edited or reloaded; reenable before loading to retain them.");
-            GUILayout.Label("Prepared spells are saved game data. Keep this option enabled when loading saves containing extra preparations: loading with the option or mod disabled uses native four-slot restore rules and can discard extras.");
+            GUILayout.Label(Loc.Get("ui.original-blues-and-rewrite-support-zero-through-three-extr"));
+            GUILayout.Label(Loc.Get("ui.lowering-an-enabled-limit-keeps-already-prepared-spells-an"));
+            GUILayout.Label(Loc.Get("ui.game-default-or-master-disable-immediately-returns-the-edi"));
+            GUILayout.Label(Loc.Get("ui.prepared-spells-are-saved-game-data-keep-this-option-enabl"));
         }
 
         private sealed class Contract

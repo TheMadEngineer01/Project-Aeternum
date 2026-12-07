@@ -1,10 +1,14 @@
-# IE Mod: Definitive Edition 1.1.0 Universal
+# IE Mod: Definitive Edition 1.2.0 Universal
 
-IE Mod: Definitive Edition builds for **Pillars of Eternity 3.10.0.90434** on Windows x64. The same plugin supports the standalone GOG release and Steam app `291650`, build `26435298`. Both use **BepInEx 5.4.23.6** for Windows x64. See the [installation guide](INSTALL.md), [feature list](FEATURES.md), and [changelog](CHANGELOG.md) for setup, controls, and compatibility details.
+IE Mod: Definitive Edition supports **Pillars of Eternity 3.10.0.90434** on Windows x64. The same plugin supports standalone GOG and Steam app `291650`, build `26435298`, through **BepInEx 5.4.23.6**. This release adds eight editable language packs and an optional setup for running BepInEx and Unity Mod Manager together.
+
+- [Installation](INSTALL.md) · [Features](FEATURES.md) · [Changelog](CHANGELOG.md)
+- [Supported game and loader profiles](Documentation/COMPATIBILITY.md)
+- [Optional Unity Mod Manager setup](Documentation/UMM-COEXISTENCE.md) · [Edit or add language packs](Documentation/Localization.md)
 
 ## Build on Windows
 
-Install Visual Studio MSBuild with the .NET Framework 4.7.2 targeting pack. Install the game from either supported storefront and set up BepInEx as described in the installation guide. From the extracted source folder, open Developer PowerShell for Visual Studio and run these commands. Choose the folder containing `PillarsOfEternity.exe` when prompted.
+Install Visual Studio MSBuild with the .NET Framework 4.7.2 targeting pack. Use a clean standalone GOG 3.10.0.90434 game copy and the Windows x64 BepInEx version from the installation guide as build references. Open Developer PowerShell for Visual Studio in the extracted source folder and run these commands. Choose the folder containing `PillarsOfEternity.exe` when prompted.
 
 ```powershell
 $gameRoot = Read-Host "Pillars of Eternity game folder"
@@ -12,8 +16,8 @@ $loaderCore = Join-Path $gameRoot "BepInEx/core"
 MSBuild .\Bootstrap\NewIEMod.csproj /t:Rebuild /p:Configuration=Release /p:NewIEModLoader=BepInEx "/p:GameRoot=$gameRoot" "/p:BepInExCorePath=$loaderCore"
 ```
 
-MSBuild reads the game and loader references from that installation. It writes `NewIEMod.dll` and `NewIEMod.Core.dll` to `artifacts/BepInEx/Release` in the source folder. To run your build, use the plugin directory layout in the [installation guide](INSTALL.md). Copy the entire `Data` directory and `ATTRIBUTION.md` from this snapshot alongside the two DLLs so the `Data/Names` and `Data/Examples` paths stay intact.
+MSBuild reads the game and loader references from that installation. It writes `NewIEMod.dll` and `NewIEMod.Core.dll` to `artifacts/BepInEx/Release` in the source folder. Install the two DLLs with `ATTRIBUTION.md`, `Data`, and `Localization` beside them under `BepInEx/plugins/NewIEMod.Diagnostics`, preserving the directory structure. [Installation guide](INSTALL.md)
 
 ## License and credits
 
-The [license and credits](ATTRIBUTION.md) cover the original Definitive Edition contributions under **CC BY-SA 4.0 International** and identify the contributions of the original IE Mod team and SiliconMage's IE Mod: Rewrite. The ten inherited fantasy-name lists in `Data/Names` carry **CC BY-SA 2.0 Generic**.
+The project's original contributions use [CC BY-SA 4.0 International](LICENSE). The ten inherited fantasy-name lists carry CC BY-SA 2.0 Generic. See [attribution](ATTRIBUTION.md) for the original IE Mod team, the BluesKutya continuation, SiliconMage's IE Mod Rewrite, dependency credits, and the applicable terms.

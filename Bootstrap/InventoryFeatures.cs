@@ -321,7 +321,7 @@ namespace NewIEMod
         public static void DrawSettings(InventorySettings draft)
         {
             if (draft == null) throw new ArgumentNullException("draft");
-            GUILayout.Label("Inventory and equipment");
+            GUILayout.Label(Loc.Get("ui.inventory-and-equipment"));
             draft.AllInventorySlots = OptionsGui.Toggle(draft.AllInventorySlots, "Expand quick slots to at least 6, weapon sets to at least 4, and expose every equipment slot");
             draft.UnlockEquipmentSlots = OptionsGui.Toggle(draft.UnlockEquipmentSlots, "Unlock Godlike head and companion pet slots");
             draft.CombatInventory = OptionsGui.Toggle(draft.CombatInventory, "Allow combat inventory and normal containers");
@@ -331,15 +331,15 @@ namespace NewIEMod
                     new[] { "Modern protected rules", "Original IE Mod name guards" },
                     (value, choice) => value.CombatCompatibility = (CombatInventoryCompatibility)choice, 9411);
                 if (draft.CombatCompatibility == CombatInventoryCompatibility.OriginalNameGuards)
-                    GUILayout.Label("Original rules protect armor, 13 named temporary weapons, DefaultDropItem containers and corpses. Other summoned items and containers tagged only DropItem use the game's remaining checks.");
-                else GUILayout.Label("Modern rules protect armor, summoned gear, ground loot and corpses.");
+                    GUILayout.Label(Loc.Get("ui.original-rules-protect-armor-13-named-temporary-weapons-de"));
+                else GUILayout.Label(Loc.Get("ui.modern-rules-protect-armor-summoned-gear-ground-loot-and-c"));
             }
             draft.DropItemsButton = OptionsGui.Toggle(draft.DropItemsButton, "Show Drop Items button (opens an empty ground container)");
             draft.ShuffleLoot = OptionsGui.Toggle(draft.ShuffleLoot, "Randomize future loot generation");
-            GUILayout.Label("Camping and enchanting");
+            GUILayout.Label(Loc.Get("ui.camping-and-enchanting"));
             int effectiveLimit = draft.CampingSupplyLimit > 0 ? draft.CampingSupplyLimit : draft.NoCampingSuppliesConsumed ? 99 : 0;
-            GUILayout.Label("Camping supply limit: " + (effectiveLimit == 0 ? "native difficulty limit" : effectiveLimit.ToString()
-                + (draft.CampingSupplyLimit == 0 ? " (no-supplies default)" : "")));
+            GUILayout.Label(Loc.Format("ui.camping-supply-limit-0", (object)((effectiveLimit == 0 ? "native difficulty limit" : effectiveLimit.ToString()
+                + (draft.CampingSupplyLimit == 0 ? " (no-supplies default)" : "")))));
             draft.CampingSupplyLimit = Mathf.RoundToInt(OptionsGui.HorizontalSlider("Camping supply limit", draft.CampingSupplyLimit, 0, 100));
             draft.NoCampingSuppliesConsumed = OptionsGui.Toggle(draft.NoCampingSuppliesConsumed, "Camp without supplies or consumption (other camping restrictions remain)");
             int[] campingPresets = { 8, 16, 24, 32, 64, 99 };
@@ -361,11 +361,11 @@ namespace NewIEMod
                     new[] { "Modern eligible items", "BluesKutya force button" },
                     (value, choice) => value.SoulboundCompatibility = (SoulboundEnchantCompatibility)choice, 9413);
                 if (draft.SoulboundCompatibility == SoulboundEnchantCompatibility.BluesForceButton)
-                    GUILayout.Label("Historical behavior shows the soulbound Enchant button even for store, prefab and no-enchant inspections. Native crafting eligibility and combat restrictions still apply.");
+                    GUILayout.Label(Loc.Get("ui.historical-behavior-shows-the-soulbound-enchant-button-eve"));
             }
-            GUILayout.Label("Extra enchantment capacity: " + draft.ExtraEnchantmentCapacity);
+            GUILayout.Label(Loc.Format("ui.extra-enchantment-capacity-0", (object)(draft.ExtraEnchantmentCapacity)));
             draft.ExtraEnchantmentCapacity = Mathf.RoundToInt(OptionsGui.HorizontalSlider("Extra enchantment capacity", draft.ExtraEnchantmentCapacity, 0, 50));
-            GUILayout.Label("Disabling restores native rules. Items or enchantments you deliberately acquired remain in your save.");
+            GUILayout.Label(Loc.Get("ui.disabling-restores-native-rules-items-or-enchantments-you"));
         }
         private static void InventoryChoice(InventorySettings draft, string label, int selected, string[] choices,
             Action<InventorySettings, int> change, int identity)

@@ -46,6 +46,7 @@ namespace NewIEMod
         public AbilityUseSettings AbilityUse = new AbilityUseSettings();
         public ConsoleSettings Console = new ConsoleSettings();
         public GameplayToolsSettings GameplayTools = new GameplayToolsSettings();
+        public string LocalizationLanguage;
 
         // An absent group identifies a pre-0.9 file. A saved Native selection remains Native.
         public void MigrateLegacyUtilities(string settingsPath)

@@ -801,7 +801,7 @@ namespace NewIEMod
                 : "{\"moddedAbilities\":[]}\n";
             byte[] bytes = AbilityModFile.Encode(template);
             ConfinedFile.CreateNew(modRoot, selectedPath, stream => stream.Write(bytes, 0, bytes.Length));
-            notice = "Created empty ability template: " + selectedPath;
+            notice = Loc.Format("ui.created-empty-ability-template-0", (object)(selectedPath));
         }
         public static void DrawUI(Action<AbilitySettings> configure)
         {
@@ -811,9 +811,9 @@ namespace NewIEMod
                 new[] { "Native class groups", "Original / Blues caster groups", "Rewrite druid / priest / wizard groups" }, choice => {
                     var value = ModMain.Preferences.Abilities.Clone(); value.ToolbarGrouping = (AbilityToolbarGrouping)choice; configure(value);
                 }, 1401);
-            GUILayout.Label("Original / Blues routes cross-class spells into the level bars for wizard, priest, druid, chanter and cipher actors. Rewrite groups druid / priest / wizard spells for those three caster classes; its legacy filter can hide those spell classes on other actors.");
+            GUILayout.Label(Loc.Get("ui.original-blues-routes-cross-class-spells-into-the-level-ba"));
             Toggle(configure, "Chanter: start combat with maximum invocation phrases", draft.ChanterCombatStartMaxPhrases, (value, enabled) => value.ChanterCombatStartMaxPhrases = enabled);
-            GUILayout.Label("Blues behavior: after native combat-start setup, grant enough phrases for the most expensive known active invocation (native minimum 1). Disabling stops future grants; earned or spent phrases remain gameplay state.");
+            GUILayout.Label(Loc.Get("ui.blues-behavior-after-native-combat-start-setup-grant-enoug"));
             ModMain.DrawChoice("Ability file format", (int)draft.AbilityModsFormat, new[] { "Rewrite ability / talent JSON", "BluesKutya attack XML" }, choice =>
             {
                 var value = ModMain.Preferences.Abilities.Clone();
@@ -822,7 +822,7 @@ namespace NewIEMod
             }, 1402);
             Toggle(configure, "Enable file customization", draft.EnableAbilityMods, (value, enabled) => value.EnableAbilityMods = enabled);
             if (displayedPath != draft.SelectedDataFile) { displayedPath = draft.SelectedDataFile; pathEdit = displayedPath; }
-            GUILayout.BeginHorizontal(); GUILayout.Label("Ability file", GUILayout.Width(190)); pathEdit = OptionsGui.PathField("Ability file path", pathEdit ?? "", GUILayout.MinWidth(250));
+            GUILayout.BeginHorizontal(); GUILayout.Label(Loc.Get("ui.ability-file"), GUILayout.Width(190)); pathEdit = OptionsGui.PathField("Ability file path", pathEdit ?? "", GUILayout.MinWidth(250));
             if (OptionsGui.Button("Use path", GUILayout.Width(95))) { var value = ModMain.Preferences.Abilities.Clone(); value.SelectedDataFile = pathEdit; configure(value); }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
@@ -832,16 +832,16 @@ namespace NewIEMod
             try { if (OptionsGui.Button("Reload file and apply")) try { ReloadAndApply(); } catch (Exception error) { notice = error.Message; Report("ability reload", error); } }
             finally { GUI.enabled = priorEnabled; }
             GUILayout.EndHorizontal();
-            GUILayout.Label(notice);
+            GUILayout.Label(Loc.Text(notice));
             if (draft.UsesLegacyAttackXml)
             {
-                GUILayout.Label("XML matches exact attack prefab names. Named and all-attack exports appear in the mod log. Nested edits reach owned scene children and area attacks the game spawns at impact. Shared prefabs stay intact.");
-                GUILayout.Label("A valid file is required to switch formats while enabled. Disable customization first to set up a new file.");
+                GUILayout.Label(Loc.Get("ui.xml-matches-exact-attack-prefab-names-named-and-all-attack"));
+                GUILayout.Label(Loc.Get("ui.a-valid-file-is-required-to-switch-formats-while-enabled-d"));
                 return;
             }
-            GUILayout.Label("The complete Rewrite schema uses localized ability / talent display names, ignoring case. MainCharacterOnly and PartyMembersOnly scopes combine. StatusEffectMods edits by index; empty objects retain a position. Whole-file errors retain the previous configuration.");
-            GUILayout.Label("Edits use private runtime parameter copies; shared talent ability prefabs stay intact. Native fields restore on disabling where still owned. Active effects and native spell-use counters can enter saves; global per-encounter spell resets share class / tier counters even with an explicit per-rest file entry.");
-            GUILayout.Label("File limits: 1 MiB, 1000 named entries, 256 positional effects. Damage, distance, uses and duration: 0–1000000; accuracy / effect values: ±1000000; angle: 0–360; speed: 0 Instant / 1 Short / 2 Long. Defense and use-type strings must name supported native choices.");
+            GUILayout.Label(Loc.Get("ui.the-complete-rewrite-schema-uses-localized-ability-talent"));
+            GUILayout.Label(Loc.Get("ui.edits-use-private-runtime-parameter-copies-shared-talent-a"));
+            GUILayout.Label(Loc.Get("ui.file-limits-1-mib-1000-named-entries-256-positional-effect"));
         }
         private static void Toggle(Action<AbilitySettings> configure, string label, bool selected, Action<AbilitySettings, bool> change)
         {

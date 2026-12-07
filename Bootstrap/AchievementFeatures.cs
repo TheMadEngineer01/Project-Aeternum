@@ -60,33 +60,33 @@ namespace NewIEMod
         {
             if (!Active || current.IRoll20sAchievements != IRoll20sAchievementPolicy.PreserveEligibility) return true;
             var state = GameState.Instance;
-            if (!state) { global::Console.AddMessage("IRoll20s: no loaded game state.", Color.yellow); return false; }
+            if (!state) { global::Console.AddMessage(Loc.Get("ui.iroll20s-no-loaded-game-state"), Color.yellow); return false; }
             // The native cheat toggle remains explicit. A prior achievement-disable flag is never cleared here.
             state.CheatsEnabled = !state.CheatsEnabled;
-            global::Console.AddMessage(state.CheatsEnabled ? "Cheats Enabled" : "Cheats Disabled");
-            global::Console.AddMessage(StatusMessage()); return false;
+            global::Console.AddMessage((state.CheatsEnabled ? Loc.Get("ui.cheats-enabled") : Loc.Get("ui.cheats-disabled")));
+            global::Console.AddMessage(Loc.Text(StatusMessage())); return false;
         }
         public static string StatusMessage()
         {
             var tracker = AchievementTracker.Instance;
-            return !tracker ? "Achievement eligibility unavailable: no achievement tracker."
-                : tracker.DisableAchievements ? "Achievement eligibility disabled for this playthrough."
-                : "Achievement eligibility enabled for this playthrough; platform awards are handled by the game.";
+            return !tracker ? Loc.Get("ui.achievement-eligibility-unavailable-no-achievement-tracker")
+                : tracker.DisableAchievements ? Loc.Get("ui.achievement-eligibility-disabled-for-this-playthrough")
+                : Loc.Get("ui.achievement-eligibility-enabled-for-this-playthrough-platf");
         }
-        public static void OriginalCheckAchievements() { global::Console.AddMessage(StatusMessage()); }
-        public static void RewriteCheckAchievementStatus() { global::Console.AddMessage(StatusMessage()); }
+        public static void OriginalCheckAchievements() { global::Console.AddMessage(Loc.Text(StatusMessage())); }
+        public static void RewriteCheckAchievementStatus() { global::Console.AddMessage(Loc.Text(StatusMessage())); }
         public static void OriginalReenableAchievements() { Reenable("ReenableAchievements"); }
         public static void RewriteEnableAchievements() { Reenable("EnableAchievements"); }
         private static void Reenable(string command)
         {
-            if (!enabled) { global::Console.AddMessage(command + ": the mod is inactive.", Color.yellow); return; }
+            if (!enabled) { global::Console.AddMessage(Loc.Format("ui.0-the-mod-is-inactive", (object)(command)), Color.yellow); return; }
             var tracker = AchievementTracker.Instance;
-            if (!tracker) { global::Console.AddMessage(command + ": no achievement tracker.", Color.yellow); return; }
-            if (!tracker.DisableAchievements) { global::Console.AddMessage(command + ": achievement eligibility is already enabled."); return; }
+            if (!tracker) { global::Console.AddMessage(Loc.Format("ui.0-no-achievement-tracker", (object)(command)), Color.yellow); return; }
+            if (!tracker.DisableAchievements) { global::Console.AddMessage(Loc.Format("ui.0-achievement-eligibility-is-already-enabled", (object)(command))); return; }
             // The native public setter intentionally latches disabled=true, so explicit reenabling uses the pinned field.
             disabledField.SetValue(tracker, false);
             if (tracker.DisableAchievements) throw new InvalidOperationException(command + ": native eligibility flag did not clear.");
-            global::Console.AddMessage(command + ": achievement eligibility enabled; no achievements were awarded.", Color.green);
+            global::Console.AddMessage(Loc.Format("ui.0-achievement-eligibility-enabled-no-achievements-were-awa", (object)(command)), Color.green);
         }
         public static void WaitHours(string value) { AdvanceTime(value, false); }
         public static void WaitDays(string value) { AdvanceTime(value, true); }
@@ -95,17 +95,17 @@ namespace NewIEMod
             string command = days ? "WaitDays" : "WaitHours"; int hours, seconds;
             var clock = WorldTime.Instance;
             if (!enabled || !clock || clock.CurrentTime == null)
-            { LastTimeResult = command + ": unavailable (mod inactive or world clock absent)."; global::Console.AddMessage(LastTimeResult, Color.yellow); return false; }
+            { LastTimeResult = Loc.Format("ui.0-unavailable-mod-inactive-or-world-clock-absent", (object)(command)); global::Console.AddMessage(Loc.Text(LastTimeResult), Color.yellow); return false; }
             if (!ConsolePolicy.TryTimeAdvance(value, days, clock.HoursPerDay, clock.MinutesPerHour, clock.SecondsPerMinute,
                 clock.CurrentTime.TotalSeconds, out hours, out seconds))
-            { LastTimeResult = command + ": rejected; require a positive whole number within the world clock range."; global::Console.AddMessage(LastTimeResult, Color.yellow); return false; }
+            { LastTimeResult = Loc.Format("ui.0-rejected-require-a-positive-whole-number-within-the-worl", (object)(command)); global::Console.AddMessage(Loc.Text(LastTimeResult), Color.yellow); return false; }
             if (current.AdvanceStrongholdTimeWithCommands) clock.AdvanceTimeByHours(hours, false);
             else if (days) clock.CurrentTime.AddDays(hours / clock.HoursPerDay);
             else clock.CurrentTime.AddHours(hours);
             TimeCommandsAccepted++;
-            LastTimeResult = command + ": advanced " + hours + " hours (" + seconds + " seconds); stronghold time jumps "
-                + (current.AdvanceStrongholdTimeWithCommands ? "enabled." : "disabled.");
-            global::Console.AddMessage(LastTimeResult); return true;
+            LastTimeResult = Loc.Format("ui.0-advanced-1-hours-2-seconds-stronghold-time-jumps-3", command, hours, seconds,
+                Loc.Get(current.AdvanceStrongholdTimeWithCommands ? "ui.enabled-e8c89c33e900" : "ui.disabled-4535006d5d34"));
+            global::Console.AddMessage(Loc.Text(LastTimeResult)); return true;
         }
         internal static MethodInfo Contract(Type type, string name, int token, string hash, Type[] arguments)
         {

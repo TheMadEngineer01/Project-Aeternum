@@ -56,20 +56,23 @@ namespace NewIEMod.Core
         }
         public void Disable()
         {
-            // Do not rebuild native wrappers when this owner is already absent.
-            // This also leaves an unrelated owner's already-installed wrapper untouched.
-            if (CountOwned() == 0) { Active = false; return; }
             var failures = new List<Exception>();
             foreach (var binding in bindings)
-                try { harmony.Unpatch(binding.Target, HarmonyPatchType.All, Owner); }
+                try
+                {
+                    if (CountOwned(binding.Target) != 0)
+                        harmony.Unpatch(binding.Target, HarmonyPatchType.All, Owner);
+                }
                 catch (Exception error) { failures.Add(error); }
             Active = CountOwned() != 0;
             if (Active) failures.Add(new InvalidOperationException("Owned feature patches remain: " + Owner));
             if (failures.Count != 0) throw new AggregateException("Feature cleanup failed: " + Owner, failures);
         }
-        private int CountOwned()
+        private int CountOwned() { return bindings.Sum(binding => CountOwned(binding.Target)); }
+        private int CountOwned(MethodInfo target)
         {
-            return bindings.Sum(binding => { var info = Harmony.GetPatchInfo(binding.Target); return info == null ? 0 : info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers).Count(patch => patch.owner == Owner); });
+            var info = Harmony.GetPatchInfo(target);
+            return info == null ? 0 : info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers).Count(patch => patch.owner == Owner);
         }
         private void AssertInstalled()
         {

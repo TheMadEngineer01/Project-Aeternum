@@ -28,6 +28,9 @@ namespace NewIEMod.Core
         public const string TargetMethod = "FinalizeLevelLoad";
         public const int TargetToken = 100672170;
         public static readonly Guid TargetMvid = new Guid("a01ba40c-d517-4473-909a-3840be61dbce");
+        private static Module verifiedUmmGameModule;
+        public static bool UsesUmmCoexistence { get { return verifiedUmmGameModule != null; } }
+
         private static readonly Guid GogInControlMvid = new Guid("12e8f4d3-5237-4642-a034-99fbd34ebffd");
 
         public static IEnumerable<FileFingerprint> RequiredFiles
@@ -96,16 +99,22 @@ namespace NewIEMod.Core
 
         public static int RuntimeToken(Module module, int baselineToken)
         {
+            if (ReferenceEquals(module, verifiedUmmGameModule))
+                return UmmRuntimeProfile.For(module.ModuleVersionId).RuntimeToken(baselineToken);
             return IsSteam(module.ModuleVersionId) ? SteamRuntimeProfile.RuntimeToken(baselineToken) : baselineToken;
         }
 
         public static int BaselineToken(Module module, int runtimeToken)
         {
+            if (ReferenceEquals(module, verifiedUmmGameModule))
+                return UmmRuntimeProfile.For(module.ModuleVersionId).BaselineToken(runtimeToken);
             return IsSteam(module.ModuleVersionId) ? SteamRuntimeProfile.BaselineToken(runtimeToken) : runtimeToken;
         }
 
         public static string RuntimeHash(MethodBase method, string baselineHash)
         {
+            if (ReferenceEquals(method.Module, verifiedUmmGameModule))
+                return UmmRuntimeProfile.For(method.Module.ModuleVersionId).RuntimeHash(method.MetadataToken, baselineHash);
             return IsSteam(method.Module.ModuleVersionId) ? SteamRuntimeProfile.RuntimeHash(method.MetadataToken, baselineHash) : baselineHash;
         }
 
@@ -162,6 +171,16 @@ namespace NewIEMod.Core
             var failures = CheckFiles(gameRoot, module.ModuleVersionId);
             if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
             return ResolveTarget(assembly, RuntimeToken(module, TargetToken));
+        }
+
+        public static MethodInfo VerifyUmmCoexistence(Assembly assembly, string gameRoot, Assembly manager)
+        {
+            var module = RequireGameModule(assembly, gameRoot);
+            var profile = UmmRuntimeProfile.For(module.ModuleVersionId);
+            profile.Verify(module, gameRoot, manager);
+            var target = ResolveTarget(assembly, profile.RuntimeToken(TargetToken));
+            verifiedUmmGameModule = module;
+            return target;
         }
 
         private static Module RequireGameModule(Assembly assembly, string gameRoot)

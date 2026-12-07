@@ -921,25 +921,25 @@ namespace NewIEMod
                 settings.HideButtonBackgrounds = OptionsGui.Toggle(settings.HideButtonBackgrounds, "Hide HUD button backgrounds");
                 settings.DisablePortraitHighlights = OptionsGui.Toggle(settings.DisablePortraitHighlights, "Hide portrait highlight panels");
                 settings.TooltipOffset = OptionsGui.Toggle(settings.TooltipOffset, "Offset the large enemy tooltip for a custom frame");
-                GUILayout.Label("Button PNG path within Custom:");
+                GUILayout.Label(Loc.Get("ui.button-png-path-within-custom"));
                 settings.ButtonTexturePath = DrawBufferedPath("buttons", settings.ButtonTexturePath, "Apply button path");
                 if (string.IsNullOrEmpty(settings.ButtonTexturePath))
                     settings.UseCustomButtonTexture = false;
                 else
                 {
-                    GUILayout.Label("Custom sheet packing:");
+                    GUILayout.Label(Loc.Get("ui.custom-sheet-packing-d00f34116b51"));
                     settings.CustomButtonLayout = (ButtonTextureLayout)OptionsGui.SelectionGrid("Custom sheet packing", (int)settings.CustomButtonLayout,
                         new[] { "Current native", "Original legacy", "Repacked legacy" }, 3);
                     settings.UseCustomButtonTexture = OptionsGui.Toggle(settings.UseCustomButtonTexture, "Use custom button texture");
                 }
-                GUILayout.Label("Frame PNG path within Custom (blank uses the game's frame). Its .txt supplies border sizes:");
+                GUILayout.Label(Loc.Get("ui.frame-png-path-within-custom-blank-uses-the-game-s-frame-i"));
                 settings.FramePath = DrawBufferedPath("frame", settings.FramePath, "Apply frame path");
-                GUILayout.Label("Move elements in the in-game layout editor, or adjust offsets here:");
+                GUILayout.Label(Loc.Get("ui.move-elements-in-the-in-game-layout-editor-or-adjust-offse"));
                 selectedLayoutElement = OptionsGui.SelectionGrid("HUD layout element", selectedLayoutElement, names, 2);
                 var selectedOffset = settings.PositionOffsets[selectedLayoutElement];
-                GUILayout.Label("Horizontal offset: " + selectedOffset.x.ToString("0", CultureInfo.InvariantCulture));
+                GUILayout.Label(Loc.Format("ui.horizontal-offset-0", (object)(selectedOffset.x.ToString("0", CultureInfo.InvariantCulture))));
                 selectedOffset.x = OptionsGui.HorizontalSlider("Horizontal HUD offset", selectedOffset.x, -1500f, 1500f);
-                GUILayout.Label("Vertical offset: " + selectedOffset.y.ToString("0", CultureInfo.InvariantCulture));
+                GUILayout.Label(Loc.Format("ui.vertical-offset-0", (object)(selectedOffset.y.ToString("0", CultureInfo.InvariantCulture))));
                 selectedOffset.y = OptionsGui.HorizontalSlider("Vertical HUD offset", selectedOffset.y, -1000f, 1000f);
                 settings.PositionOffsets[selectedLayoutElement] = selectedOffset;
                 if (OptionsGui.Button("Reset this element's position")) { settings.PositionOffsets[selectedLayoutElement] = Vector2.zero; GUI.changed = true; }
@@ -951,19 +951,19 @@ namespace NewIEMod
                     settings.TooltipOffset = false; settings.UseCustomButtonTexture = false; settings.FramePath = "";
                     GUI.changed = true;
                 }
-                GUILayout.Label(status);
+                GUILayout.Label(Loc.Text(status));
             }
-            GUILayout.Label("Backer NPC names:");
+            GUILayout.Label(Loc.Get("ui.backer-npc-names-b610bb8fb4fc"));
             settings.BackerNames = (BackerNamePolicy)OptionsGui.SelectionGrid("Backer NPC names", (int)settings.BackerNames,
                 new[] { "Original", "Fantasy names", "Race only" }, 3);
             settings.DisableBackerDialogs = OptionsGui.Toggle(settings.DisableBackerDialogs, "Disable backer NPC dialogues");
             settings.MinimizeTombstones = OptionsGui.Toggle(settings.MinimizeTombstones, "Minimize tombstone interaction and highlighting");
-            GUILayout.Label("Custom memorial XML path within Custom (blank uses game entries):");
+            GUILayout.Label(Loc.Get("ui.custom-memorial-xml-path-within-custom-blank-uses-game-ent"));
             settings.MemorialEntriesPath = DrawBufferedPath("memorial", settings.MemorialEntriesPath, "Apply memorial path");
             settings.ChangeFogOpacity = OptionsGui.Toggle(settings.ChangeFogOpacity, "Adjust visual fog opacity without changing discovery or line of sight");
             if (settings.ChangeFogOpacity)
             {
-                GUILayout.Label("Fog opacity: " + settings.FogOpacity.ToString("0.00", CultureInfo.InvariantCulture));
+                GUILayout.Label(Loc.Format("ui.fog-opacity-0", (object)(settings.FogOpacity.ToString("0.00", CultureInfo.InvariantCulture))));
                 settings.FogOpacity = OptionsGui.HorizontalSlider("Visual fog opacity", settings.FogOpacity, 0f, 1f);
             }
             settings.HideWeaponEffects = OptionsGui.Toggle(settings.HideWeaponEffects, "Hide special weapon equip glows and effects");
@@ -1034,13 +1034,13 @@ namespace NewIEMod
             var editOffset = current.PositionOffsets[9];
             var button = new Rect(Mathf.Clamp(30f + editOffset.x, 0f, Math.Max(0f, Screen.width - 130f)), Mathf.Clamp(30f - editOffset.y, 0f, Math.Max(0f, Screen.height - 32f)), 130f, 30f);
             if (InGameHUD.Instance) InGameHUD.BlockClicksInRect(button);
-            if (GUI.Button(button, "Customize HUD"))
+            if (GUI.Button(button, Loc.Get("ui.customize-hud")))
             { if (editorOpen) CloseLayoutEditor(false); else OpenLayoutEditor(); }
             if (!editorOpen) return;
             editorRect.x = Mathf.Clamp(editorRect.x, 0f, Math.Max(0f, Screen.width - editorRect.width));
             editorRect.y = Mathf.Clamp(editorRect.y, 0f, Math.Max(0f, Screen.height - editorRect.height));
             InGameHUD.BlockClicksInRect(editorRect);
-            editorRect = GUI.Window(19374021, editorRect, DrawEditorWindow, "New IE Mod — HUD layout");
+            editorRect = GUI.Window(19374021, editorRect, DrawEditorWindow, Loc.Get("ui.new-ie-mod-hud-layout"));
             if (selectedLayoutElement < paths.Length)
             {
                 var target = Find(paths[selectedLayoutElement]);
@@ -1050,7 +1050,7 @@ namespace NewIEMod
                     var point = camera.WorldToScreenPoint(target.position);
                     var handle = new Rect(Mathf.Clamp(point.x - 45f, 0f, Math.Max(0f, Screen.width - 90f)), Mathf.Clamp(Screen.height - point.y - 15f, 0f, Math.Max(0f, Screen.height - 30f)), 90f, 30f);
                     InGameHUD.BlockClicksInRect(handle);
-                    GUI.Box(handle, "Drag " + names[selectedLayoutElement]);
+                    GUI.Box(handle, Loc.Format("ui.drag-0", (object)(names[selectedLayoutElement])));
                     var e = Event.current;
                     if (e.type == EventType.MouseDown && e.button == 0 && handle.Contains(e.mousePosition)) { dragging = true; dragStart = e.mousePosition; offsetStart = current.PositionOffsets[selectedLayoutElement]; e.Use(); }
                     if (dragging && e.type == EventType.MouseDrag)
@@ -1068,7 +1068,7 @@ namespace NewIEMod
             {
                 var handle = new Rect(button.x, Mathf.Clamp(button.y + 34f, 0f, Math.Max(0f, Screen.height - 30f)), 130f, 30f);
                 InGameHUD.BlockClicksInRect(handle);
-                GUI.Box(handle, "Drag customize button");
+                GUI.Box(handle, Loc.Get("ui.drag-customize-button"));
                 var e = Event.current;
                 if (e.type == EventType.MouseDown && e.button == 0 && handle.Contains(e.mousePosition)) { dragging = true; dragStart = e.mousePosition; offsetStart = current.PositionOffsets[9]; e.Use(); }
                 if (dragging && e.type == EventType.MouseDrag)
@@ -1083,11 +1083,11 @@ namespace NewIEMod
         private static void DrawEditorWindow(int id)
         {
             selectedLayoutElement = GUILayout.SelectionGrid(selectedLayoutElement, names, 2);
-            GUILayout.Label("Select an element and drag its label. Settings keep offsets from each fresh native layout.");
+            GUILayout.Label(Loc.Get("ui.select-an-element-and-drag-its-label-settings-keep-offsets"));
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Save layout")) CloseLayoutEditor(true);
-            if (GUILayout.Button("Cancel")) CloseLayoutEditor(false);
-            if (GUILayout.Button("Reset UI to defaults")) ResetLayoutEditorToDefault();
+            if (GUILayout.Button(Loc.Get("ui.save-layout"))) CloseLayoutEditor(true);
+            if (GUILayout.Button(Loc.Get("ui.cancel"))) CloseLayoutEditor(false);
+            if (GUILayout.Button(Loc.Get("ui.reset-ui-to-defaults"))) ResetLayoutEditorToDefault();
             GUILayout.EndHorizontal();
             GUI.DragWindow(new Rect(0f, 0f, editorRect.width, 22f));
         }
@@ -1105,7 +1105,7 @@ namespace NewIEMod
     }
     internal sealed class NewIEModUIHost : MonoBehaviour
     {
-        private void OnGUI() { try { UIFeatures.DrawOverlay(); } catch (Exception error) { ModMain.FeatureError("HUD layout editor", error); } }
+        private void OnGUI() { try { Loc.Draw(UIFeatures.DrawOverlay); } catch (Exception error) { ModMain.FeatureError("HUD layout editor", error); } }
         private void LateUpdate() { try { UIFeatures.RefreshFrameVisibility(); UIFeatures.RefreshActionTip(); } catch (Exception error) { ModMain.FeatureError("HUD frame and tooltip placement", error); } }
     }
 }

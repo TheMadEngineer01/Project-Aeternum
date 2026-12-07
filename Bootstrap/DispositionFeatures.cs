@@ -142,8 +142,8 @@ namespace NewIEMod
             var draft = ModMain.Preferences.Disposition.Clone();
             Choice(configure, "NPC priest / paladin bonuses", (int)draft.NPCBonuses,
                 new[] { "Native: player only", "Apply to party NPCs", "Historical: all NPCs" }, (value, choice) => value.NPCBonuses = (NPCDispositionScope)choice, 1201);
-            GUILayout.Label("Holy Radiance and Faith and Conviction use the player's disposition ranks and the native bonus curves. Party NPCs includes companions and hirelings marked as party members.");
-            GUILayout.Label("The Historical: all NPCs choice also applies bonuses to non-party priests and paladins, including enemies, reproducing the original NPC Disposition Fix scope.");
+            GUILayout.Label(Loc.Get("ui.holy-radiance-and-faith-and-conviction-use-the-player-s-di"));
+            GUILayout.Label(Loc.Get("ui.the-historical-all-npcs-choice-also-applies-bonuses-to-non"));
             Choice(configure, "Pallegina's order dispositions", (int)draft.PalleginaRules,
                 new[] { "Native order traits", "Custom favored / disfavored" }, (value, choice) => value.PalleginaRules = (PalleginaDispositionRules)choice, 1202);
             // UMM can consume a queued selection and invoke its callback during Layout.
@@ -159,8 +159,8 @@ namespace NewIEMod
                 Choice(configure, "Disfavored disposition 2", (int)draft.Disfavored2, axisNames, (value, choice) => value.Disfavored2 = (Disposition.Axis)choice, 1206, true);
             }
             finally { GUI.enabled = priorEnabled; }
-            GUILayout.Label("Custom slots are dormant under Native order traits. They apply to the Brotherhood of the Five Suns (Frermas mes Canc Suolias); enable an NPC bonus scope to affect Pallegina. Repeated or opposing axes are allowed and each slot contributes separately.");
-            GUILayout.Label("The mod changes bonus calculations without editing reputation ranks, character class, deity or order. Disabling restores native calculations; no order table is rewritten.");
+            GUILayout.Label(Loc.Get("ui.custom-slots-are-dormant-under-native-order-traits-they-ap"));
+            GUILayout.Label(Loc.Get("ui.the-mod-changes-bonus-calculations-without-editing-reputat"));
         }
 
         private static void Choice(Action<DispositionSettings> configure, string label, int selected, string[] choices, Action<DispositionSettings, int> change, int identity, bool customOnly = false)

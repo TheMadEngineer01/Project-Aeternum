@@ -21,6 +21,8 @@ namespace NewIEMod.Core
         private const uint CaseInsensitive = 0x40, DontReparse = 0x1000;
         private const uint FileTypeDisk = 1;
         private const int FileRenameInformation = 10, FileDispositionInfo = 4;
+        private const int FileNamesInformation = 12, DirectoryQueryBufferSize = 64 * 1024;
+        private const int StatusNoMoreFiles = unchecked((int)0x80000006);
 
         public static string ResolvePath(string root, string relativePath)
         {
@@ -68,6 +70,82 @@ namespace NewIEMod.Core
             string directory = NormalizeDirectoryPath(root);
             using (var directories = new PinnedDirectories(root, directory, false))
                 return Identity(GetInformation(directories.Root));
+        }
+
+        internal static IEnumerable<string> EnumerateReadableChildNames(string root, Predicate<string> includeName)
+        {
+            string directory = NormalizeDirectoryPath(root);
+            using (var directories = new PinnedDirectories(root, directory, false))
+            {
+                // Keep discovery and ordinary-file validation on the same directory handle.
+                foreach (string name in EnumerateChildNames(directories.Root))
+                {
+                    if (includeName(name) && IsReadableChild(directories.Root, directory, name))
+                        yield return name;
+                }
+            }
+        }
+
+        private static bool IsReadableChild(SafeFileHandle directory, string root, string name)
+        {
+            try
+            {
+                if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+                ResolvePath(root, name);
+                using (var file = OpenChild(directory, name, GenericRead, FileShare.Read, NativeOpen, true))
+                    return file != null;
+            }
+            catch (Exception error) when (error is IOException || error is InvalidDataException || error is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        private static IEnumerable<string> EnumerateChildNames(SafeFileHandle directory)
+        {
+            // FILE_NAMES_INFORMATION has three 32-bit fields before the UTF-16 name.
+            const int headerSize = 3 * sizeof(int);
+            IntPtr buffer = Marshal.AllocHGlobal(DirectoryQueryBufferSize);
+            try
+            {
+                while (true)
+                {
+                    // The first query on a fresh handle starts the scan. Following calls resume it.
+                    int status = NtQueryDirectoryFile(directory, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
+                        out IoStatusBlock result, buffer, DirectoryQueryBufferSize, FileNamesInformation, 0, IntPtr.Zero, 0);
+                    if (status == StatusNoMoreFiles) yield break;
+                    if (status != 0) throw FileError("List mod directory", (int)RtlNtStatusToDosError(status));
+
+                    long bytes = result.Information.ToInt64();
+                    if (bytes < headerSize || bytes > DirectoryQueryBufferSize)
+                        throw new IOException("The directory listing returned an invalid size.");
+
+                    int offset = 0;
+                    while (true)
+                    {
+                        int remaining = (int)bytes - offset;
+                        if (remaining < headerSize) throw InvalidDirectoryEntry();
+                        IntPtr entry = IntPtr.Add(buffer, offset);
+                        int next = Marshal.ReadInt32(entry);
+                        int nameBytes = Marshal.ReadInt32(entry, 2 * sizeof(int));
+                        if (next != 0 && (next < headerSize || next > remaining - headerSize || next % sizeof(int) != 0))
+                            throw InvalidDirectoryEntry();
+                        int entrySize = next == 0 ? remaining : next;
+                        if (nameBytes <= 0 || nameBytes % sizeof(char) != 0 || nameBytes > entrySize - headerSize)
+                            throw InvalidDirectoryEntry();
+
+                        yield return Marshal.PtrToStringUni(IntPtr.Add(entry, headerSize), nameBytes / sizeof(char));
+                        if (next == 0) break;
+                        offset += next;
+                    }
+                }
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        private static IOException InvalidDirectoryEntry()
+        {
+            return new IOException("The directory listing returned an invalid file entry.");
         }
 
         public static void CreateNew(string root, string relativePath, Action<Stream> write)
@@ -420,6 +498,11 @@ namespace NewIEMod.Core
         [DllImport("ntdll.dll", ExactSpelling = true)]
         private static extern int NtCreateFile(out IntPtr file, uint access, ref ObjectAttributes attributes, out IoStatusBlock status,
             IntPtr allocationSize, uint fileAttributes, uint share, uint disposition, uint options, IntPtr eaBuffer, uint eaLength);
+
+        [DllImport("ntdll.dll", ExactSpelling = true)]
+        private static extern int NtQueryDirectoryFile(SafeFileHandle handle, IntPtr completionEvent, IntPtr apcRoutine,
+            IntPtr apcContext, out IoStatusBlock status, IntPtr buffer, uint length, int kind, byte singleEntry,
+            IntPtr fileName, byte restartScan);
 
         [DllImport("ntdll.dll", ExactSpelling = true)]
         private static extern int NtSetInformationFile(SafeFileHandle handle, out IoStatusBlock status, IntPtr data, uint size, int kind);
