@@ -91,6 +91,10 @@ namespace NewIEMod
                 var ownedButton = clone.GetComponent<UIMultiSpriteImageButton>();
                 if (!ownedButton || !ownedButton.Label || clone.GetComponentsInChildren<UICraftingTrigger>(true).Length != 0)
                     throw new InvalidOperationException("The owned Drop Items button could not be isolated from crafting.");
+                // Craft can be disabled during an input switch, so initialize our own button.
+                ownedButton.enabled = true;
+                // Native pointer clicks arrive through the collider's child callback.
+                ownedButton.onClick = OnOwnedClick;
                 ownedButton.IsToggle = false; ownedButton.Label.text = Loc.Get("ui.drop-items");
                 ownedButton.Label.multiLine = false; ownedButton.Label.shrinkToFit = true;
                 craft = template; originalPosition = template.localPosition; originalScale = template.localScale;
@@ -113,9 +117,14 @@ namespace NewIEMod
         private static bool ClickBefore(UIMultiSpriteImageButton __instance)
         {
             if (__instance != button || !button) return true;
+            OnOwnedClick(__instance.gameObject);
+            return false;
+        }
+        private static void OnOwnedClick(GameObject source)
+        {
+            if (!button || source != button.gameObject) return;
             try { TryOpenDropContainer(); }
             catch (Exception error) { ModMain.FeatureError("Drop Items action", error); }
-            return false;
         }
         // This deliberately requires an explicit player action. Apply/Tick/Disable never creates a world container.
         public static bool TryOpenDropContainer()

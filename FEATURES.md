@@ -1,6 +1,6 @@
-# IE Mod Definitive Edition 1.2.0 features
+# IE Mod: Definitive Edition 2.0.0 features
 
-The Definitive Edition carries forward features from the original IE Mod, its BluesKutya continuation, and SiliconMage's IE Mod Rewrite. **IE Mod Options** groups the modern controls in thirteen categories. You can open it from the title screen or from the game's **Options** window with a save loaded. Most changes are opt-in, and fresh preferences use the game's defaults. [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
+The Definitive Edition carries forward features from the original IE Mod, its BluesKutya continuation, and SiliconMage's IE Mod Rewrite. **IE Mod Options** groups the modern controls in nineteen categories. You can open it from the title screen or from the game's **Options** window with a save loaded. Most changes are opt-in, and fresh preferences use the game's defaults. [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
 
 | Category | Features |
 | --- | --- |
@@ -17,6 +17,51 @@ The Definitive Edition carries forward features from the original IE Mod, its Bl
 | **Combat** | Disengagement and indicator options, movement recovery, Original and Rewrite friendly-fire and turned-targeting variants, and combat-only ability restrictions. |
 | **Console** | Retained commands and aliases, optional cheat shortcuts, cheat availability and achievement-eligibility policy, and time advancement with optional stronghold progression. |
 | **Tools** | Scene browser, player appearance editor, HUD layout tools, independent party and enemy AI options, timer-free Spiritshift with manual return, and optional repeated bestiary XP after research completes. |
+| **Profiles** | Use a preset, store up to 16 named profiles, or exchange one draft using XML. Set health recovery, party XP, exploration, scouting, camera shake and independent interface and text scales. |
+| **Items** | Search by name, native ID or category. Check the selected version, carried quantity and available provenance. Add or remove supported ordinary items. |
+| **Party editor** | Set the active party limit at the title screen and choose when eligible banter can play. Review base attributes for active party members and preview equipment, abilities and talents. |
+| **World** | Adjust trap detection and loot distances. Inspect positive and negative faction reputation, adjust mutual team relationships and request travel to an eligible world destination. |
+| **Journal** | Inspect quests, objectives, conditions and integer globals. Review a note change or ask the game to check progress. |
+| **Caed Nua** | Manage construction, visitors, adventures, personnel, defense, scores, finances, prisoners and pending events once the stronghold is active. |
+
+## Work safely with the new pages
+
+Make a manual save before editing. The new editors need an eligible session for world changes. Leave combat, dialogue and cutscenes first. Trial of Iron restricts consequential edits. Check the target, current value, proposed value and consequences, then select **Confirm change** or cancel. A changed target can invalidate your review. A successful readback of one value cannot guarantee future story outcomes.
+
+- **Profiles** starts with Game defaults, Exploration and Reading. Edit a draft, review it, apply it and use **Save preferences** for the next session. Import reads `GameplayProfile.xml` beside the mod DLLs into the draft. Export replaces the exchange file after review. Back it up before exporting. Profiles cover the listed options only. The interface scale is 85–125% and text scale is 90–130%. Window geometry remains separate.
+- A healing threshold of zero switches automatic healing off. Otherwise the check runs about once a second during eligible unpaused exploration and restores conscious party members below the threshold to full health. Party XP scales positive awards from 50–300% before native adjustments. Set 100% for normal gain.
+- **Items** loads progressively. Select an exact native variant, such as Fine, before reviewing a quantity from 1 to 99. Worn equipment and protected items are outside ordinary transfers. Reveal spoilers only if you want to see available acquisition clues. These include current-area observations and a small set of authored grants. An unknown result leaves other sources possible.
+- **Party editor** previews abilities, talents and equipment. Use the existing file-based tools for supported ability and attack changes. A preview does not teach an ability or bypass class and level prerequisites.
+- **World** stages a single destination for the next ordinary area exit within five minutes. Use the game’s travel confirmation. You can cancel the request. Existing local teleport and scene inspection remain separate. A reputation change can affect later encounters.
+- **Journal** asks the game to evaluate its own advancement rules. Unmet objectives can stay unchanged. Showing or hiding a journal note can change saved state. The editor restricts `b_` globals to 0 and 1 even where a script uses other integer values. Only change a global whose consequences you understand.
+
+## Party and exploration options
+
+Each option is independent and starts off. Select **Save preferences** to remember your choices. [Setup and recovery](INSTALL.md#optional-party-and-exploration-settings)
+
+- **Party editor → Allow up to 12 active party members** raises the active party limit from six to 12, including the Watcher. Pets use their owners’ portraits. Set it at the title screen before loading. The game still handles recruitment and reserves. Party Management has two rows of six active slots. With more than six active characters, the standard HUD makes room for the portraits by moving controls to the right and lifting the log. All active companions remain eligible for their own scripted comments. Relationships, quests, area triggers and random selection still determine who speaks. This leaves the adventurer hiring limit and Caed Nua payroll separate. Keep a save from before the change. If Gather Your Party is loaded, it controls party size. When using IE Mod expansion, [reduce the party before disabling it](INSTALL.md#before-disabling-or-removing-the-mod).
+- **Party editor → Wait for a quiet moment for native banter** lets an eligible area conversation wait through interruptions such as combat, resting, open windows or another conversation. The game chooses the speakers, dialogue and chance of an exchange. Silence can be normal.
+- **World → Use scouting detection for traps** removes the usual non-scouting detection penalty for eligible hidden traps during exploration. Visibility, skill and difficulty still matter. The bonus cannot stack with **Controls → Remove non-stealth detection penalty**. You still need to disarm a discovered trap.
+- **World → Extend nearby area loot by 2 m** widens the area around the pile you open. **Extend loot interaction reach by 1 m** lets a party member open an eligible pile from slightly farther away. You still choose what to take. The extra distances apply only to accessible loose drops and bodies with ordinary loot. Both piles must qualify for grouping. The game keeps its usual rules for locks, ownership, traps, scripts, hidden objects, quest items and loot awaiting generation. A wall, poor visibility or a change in elevation can prevent the extra reach.
+
+## Caed Nua
+
+Unlock the stronghold through normal play. Construction uses native prerequisites and costs. You may halve the remaining time or finish existing work. Adjusting base Prestige or Security can change later outcomes. Use available party funds to pay debt. The Treasury shows the bonus actually paid per turn. A zero or negative bonus pays nothing.
+
+**Pending events** shows the schedule and the number of queued turns. The game spends earned stronghold turns automatically, even while paused. Turn numbers mark when taxes, adventure offers and other turn events are due. Timers show remaining game seconds. Use **Defense** to resolve an eligible attack while away from Caed Nua or **Construction** to speed up a paid project. Review each change before confirming it.
+
+Select the next adventure tier once or keep it for subsequent offers. Availability and assignment rules still apply. An eligible assignment can be settled early only when the Treasury shows zero bonus income per turn. A positive bonus blocks early completion so the game cannot pay it twice.
+
+### Visitor priority
+
+1. After restoring the main keep, open **Caed Nua → Visitors**. Select each desired visitor or guest hireling and confirm each change. Numbers show queue order. **100%** means priority at the next eligible random event. The game controls when that event happens.
+2. The first eligible entry gets priority once current visitors, a guest hireling and delayed arrivals have cleared. A successful choice moves to the end. Ineligible entries stay queued. Prestige, Security, quest flags, prisoners and unresolved dilemmas can all affect eligibility. Even very high scores can put some events outside the normal range.
+3. For Azzuro, start with **Azzuro • initial request**. Resolve the request in play. A qualifying outcome opens **Azzuro • return visits** for the game’s choice of offer, or choose a specific return by its displayed tag. **Allow Azzuro below the normal Prestige threshold** relaxes only the lower score requirement. It leaves story decisions and permanent departures intact.
+4. To restore the normal selection rules, choose **Clear visitor queue** and confirm. Turn off the Azzuro override if enabled. Existing visitors stay. Preferences apply across saves, so check the order when switching campaigns.
+
+### Personnel and defense
+
+The personnel limit comes from distinct recruits. The original limit is eight. Only nine and ten hires were exercised above that limit. Keep a pre-hire save, check payroll and use native dismissal before lowering the limit. Higher values remain unqualified. Away defense, structure protection and casualty protection are independent choices. Prisoner controls apply to existing captives after building the dungeons. Story capture still belongs to the game. See [verification limits](Documentation/COMPATIBILITY.md) before changing a campaign.
 
 ## Configuration window
 
@@ -25,6 +70,12 @@ The Definitive Edition carries forward features from the original IE Mod, its Bl
 Background opacity changes immediately in 5-point steps. The panel starts at 85% and supports 20% through 100%. Window settings are stored in `WindowLayout.xml`. **Reset Window Layout** affects the window position, size, and opacity.
 
 Under **Controls → IE Mod language**, choose English, French, Italian, German, Spanish for Spain, Polish, Russian, Korean, or automatic selection from the game. The mod uses valid translations and falls back through the parent locale and English as needed. [Edit or add language packs](Documentation/Localization.md)
+
+## Drop Items
+
+Enable IE Mod for the current session. Under **Inventory** in IE Mod Options, select **Show Drop Items button (opens an empty ground container)**. Choose **Save preferences** to retain that setting for future launches.
+
+With keyboard and mouse active, leave the options screen, select a party member, and open the game's inventory outside combat. Click **Drop Items** below **Craft** to open an empty container at the character's feet. Move only the items you want to leave. The button is available during exploration with either combat mode selected and is hidden while controller input is active. If you were using a controller, switch back to the mouse and reopen inventory. The setting enables the button. Click the button to open the window.
 
 ## Settings that affect a save
 
@@ -51,5 +102,7 @@ Use your own compatible button sheet or portrait frame to change the artwork. Pl
 ## Compatibility and verification scope
 
 Windows x64 Pillars of Eternity **3.10.0.90434** supports the same IE Mod plugin on standalone GOG and Steam app `291650`, build `26435298`. **BepInEx 5.4.23.6** runs IE Mod in both the standard and optional UMM setups. [Supported profiles and tested behavior](Documentation/COMPATIBILITY.md)
+
+Live testing on both storefronts included a twelve-member party in part of a turn-based encounter with **Turn-Based Mode Overhaul 1.2.2**. In separate exploration sessions with **Gather Your Party 2.0.3** also loaded, Gather Your Party retained roster control. See the [test matrix and remaining issues](Documentation/COMPATIBILITY.md#200-verification-scope).
 
 When Turn-Based Mode Overhaul owns elapsed initiative in turn-based combat, IE Mod defers its timer-free Spiritshift and manual return behavior to the native or Overhaul implementation. Your IE Mod preference is retained for when those conditions clear. [Optional coexistence setup](Documentation/UMM-COEXISTENCE.md)

@@ -79,7 +79,7 @@ namespace NewIEMod
         internal void SetPane(OptionsPane value, Rect viewport)
         {
             pane = value;
-            viewports[(int)value] = new Rect(GUIUtility.GUIToScreenPoint(viewport.position), viewport.size);
+            viewports[(int)value] = new Rect(GUIUtility.GUIToScreenPoint(viewport.position) / BepInExOptions.Scale, viewport.size);
         }
 
         internal void UsePointer()
@@ -112,8 +112,8 @@ namespace NewIEMod
         {
             if (Event.current.type != EventType.Repaint) return;
             Rect bounds = GUILayoutUtility.GetLastRect();
-            entry.ScreenBounds = new Rect(GUIUtility.GUIToScreenPoint(bounds.position), bounds.size);
-            Vector2 pointer = GUIUtility.GUIToScreenPoint(Event.current.mousePosition);
+            entry.ScreenBounds = new Rect(GUIUtility.GUIToScreenPoint(bounds.position) / BepInExOptions.Scale, bounds.size);
+            Vector2 pointer = GUIUtility.GUIToScreenPoint(Event.current.mousePosition) / BepInExOptions.Scale;
             if (entry.ScreenBounds.Contains(pointer) && viewports[(int)entry.Pane].Contains(pointer))
                 repaintHover = entry;
             if (!entry.Selectable) return;

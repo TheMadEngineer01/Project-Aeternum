@@ -47,6 +47,12 @@ namespace NewIEMod
         public ConsoleSettings Console = new ConsoleSettings();
         public GameplayToolsSettings GameplayTools = new GameplayToolsSettings();
         public string LocalizationLanguage;
+#if BEPINEX
+        public ToolkitSettings Toolkit = new ToolkitSettings();
+        public StrongholdSettings Stronghold = new StrongholdSettings();
+        public PartyFeatureSettings PartyFeatures = new PartyFeatureSettings();
+        public bool AutoDetectTraps, ExtendAreaLoot, ExtendLootReach;
+#endif
 
         // An absent group identifies a pre-0.9 file. A saved Native selection remains Native.
         public void MigrateLegacyUtilities(string settingsPath)

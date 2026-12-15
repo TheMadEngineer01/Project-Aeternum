@@ -27,6 +27,7 @@
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)\UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(GameManaged)\UnityEngine.ImageConversionModule.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AIModule"><HintPath>$(GameManaged)\UnityEngine.AIModule.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="UnityEngine.AnimationModule"><HintPath>$(GameManaged)\UnityEngine.AnimationModule.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(GameManaged)\Assembly-CSharp-firstpass.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="Assembly-CSharp"><HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
@@ -84,6 +85,24 @@
     <Content Include="Info.json" Condition="'$(NewIEModLoader)' != 'BepInEx'"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
   <ItemGroup Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <Reference Include="OEIFormats"><HintPath>$(GameManaged)\OEIFormats.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="PartyEditor.cs" />
+    <Compile Include="PartyEditorCatalog.cs" />
+    <Compile Include="PartyEditorItems.cs" />
+    <Compile Include="StrongholdHooks.cs" />
+    <Compile Include="StrongholdPanel.cs" />
+    <Compile Include="StrongholdSettings.cs" />
+    <Compile Include="PartyFeatures.cs" />
+    <Compile Include="PartyHud.cs" />
+    <Compile Include="PartyHudGeometry.cs" />
+    <Compile Include="PartyPanels.cs" />
+    <Compile Include="PartyRosterHooks.cs" />
+    <Compile Include="DetectionFeatures.cs" />
+    <Compile Include="WorldEditor.cs" />
+    <Compile Include="WorldEditorJournal.cs" />
+    <Compile Include="WorldEditorTravel.cs" />
+    <Compile Include="Toolkit.cs" />
+    <Compile Include="ToolkitProfiles.cs" />
     <Compile Include="BepInExHost.cs" />
     <Compile Include="BepInExOptions.cs" />
     <Compile Include="TitleMenuFocus.cs" />

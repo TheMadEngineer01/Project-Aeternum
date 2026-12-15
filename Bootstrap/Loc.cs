@@ -45,6 +45,9 @@ namespace NewIEMod
         {
             var original = GUI.skin;
             var localized = presentation.GetSkin(original, Language);
+#if BEPINEX
+            if (BepInExOptions.Open) localized = presentation.ScaleText(localized, ModMain.Preferences.Toolkit.Active.TextPercent);
+#endif
             if (localized != original) GUI.skin = localized;
             try { action(); }
             finally { if (localized != original) GUI.skin = original; }

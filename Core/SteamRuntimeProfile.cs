@@ -22,6 +22,7 @@ namespace NewIEMod.Core
                 yield return new FileFingerprint("PillarsOfEternity_Data/globalgamemanagers", "198400E963FC6C16ED07395A33C00CA39087E6BDD024617840BEF26B75DFC280");
                 yield return new FileFingerprint(Compatibility.GameAssemblyPath, "92E9574EEDB9E94993808A870B7A1014E953BE06FF3004BC72D056102CF9EC22");
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/Assembly-CSharp-firstpass.dll", "76395EEBF369A32462E19B17C06F464B8ED8445AF0985CC492B681920E55D00A");
+                yield return new FileFingerprint("PillarsOfEternity_Data/Managed/OEIFormats.dll", "6C5547A86BDEF9EF49A067BC3F149CD130F5DAEE8900C1C3995C1657D735343B");
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/UnityEngine.CoreModule.dll", "2567DB328AC9E0C31DB18596BE50927262408D725D7696DFBF9AF857376B77F0");
                 yield return new FileFingerprint("PillarsOfEternity_Data/Managed/UnityEngine.UI.dll", "E8D0B50836E05359B052B14804DBEDB30CA77A3D2243D89B0C8F7BB0730C81D6");
                 yield return new FileFingerprint(Compatibility.InControlPath, "D6798D1A22A983981D25A49B6DFD17B00B4A6B6D20E571CF03DA7445805158A5");

@@ -10,7 +10,7 @@ namespace NewIEMod
     [BepInProcess("PillarsOfEternity.exe")]
     public sealed class BepInExHost : BaseUnityPlugin
     {
-        internal const string PluginVersion = "1.2.0";
+        internal const string PluginVersion = "2.0.0";
 
         private readonly BepInExOptions options = new BepInExOptions();
         private bool initialized;

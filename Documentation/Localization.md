@@ -4,6 +4,8 @@ IE Mod follows the game’s text language by default. In **IE Mod options → Co
 
 The included languages are English (`en`), French (`fr`), Italian (`it`), German (`de`), Spanish for Spain (`es-ES`), Polish (`pl`), Russian (`ru`), and Korean (`ko`). Korean menus use an available Windows font with Hangul glyphs. English is the fallback when the required glyphs are unavailable.
 
+Version 2.0.0 contains 1,018 entries per bundled language, including 297 additional entries. Merge earlier edits by key. Keep numbered formatting arguments intact. The game supplies native item names, quest content and some descriptions. An internal identifier can appear when display text is unavailable. Automated key and formatting checks do not establish translation quality.
+
 ## Add a locale
 
 1. Copy `en.xml` from `BepInEx/plugins/NewIEMod.Diagnostics/Localization` into the same directory using a language tag as the new name, such as `pt-BR.xml`.

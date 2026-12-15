@@ -33,6 +33,7 @@ namespace NewIEMod
         private string layoutRoot;
         private float writeAfter;
         private bool layoutDirty, controllerInstalled, focusWindowRequested;
+        private bool previousReview;
         private int nextCategory = -1, pointerControl;
         private WindowOperation operation, pointerOperation;
         private Rect pointerStartBounds;
@@ -44,6 +45,9 @@ namespace NewIEMod
         internal static bool TitleScreen { get { return SceneManager.GetActiveScene().name == "MainMenu"; } }
         internal static bool ControllerActive { get { return GameInput.Instance && GameInput.UsingGamepad; } }
         internal static bool CanShow { get { return TitleScreen || TitleControllerInput.InGameOptionsVisible; } }
+        internal static float Scale { get { return (ModMain.Preferences?.Toolkit?.Active?.InterfacePercent ?? 100) / 100f; } }
+        private static float ViewWidth { get { return Screen.width / Scale; } }
+        private static float ViewHeight { get { return Screen.height / Scale; } }
         internal static Rect LauncherBounds { get { return new Rect(Math.Max(8, Screen.width - 222), 12, 210, 34); } }
         internal string FocusedControlLabel { get { return focus.Label; } }
         internal int FocusIndex { get { return focus.Index; } }
@@ -58,7 +62,7 @@ namespace NewIEMod
         {
             get
             {
-                var bounds = layout.Bounds(Screen.width, Screen.height, MinimumWidth, MinimumHeight);
+                var bounds = layout.Bounds(ViewWidth, ViewHeight, MinimumWidth, MinimumHeight);
                 return new Rect(bounds.X, bounds.Y, bounds.Width, bounds.Height);
             }
         }
@@ -208,6 +212,7 @@ namespace NewIEMod
         internal void Close()
         {
             Open = false;
+            Toolkit.Cancel();
             focusWindowRequested = false;
             FinishPointer();
             operation = WindowOperation.None;
@@ -230,7 +235,7 @@ namespace NewIEMod
             var bounds = kind == WindowOperation.Move
                 ? new OptionsWindowBounds(source.x + difference.x, source.y + difference.y, source.width, source.height)
                 : new OptionsWindowBounds(source.x, source.y, source.width + difference.x, source.height + difference.y);
-            if (layout.SetBounds(bounds, Screen.width, Screen.height, MinimumWidth, MinimumHeight)) MarkLayoutChanged();
+            if (layout.SetBounds(bounds, ViewWidth, ViewHeight, MinimumWidth, MinimumHeight)) MarkLayoutChanged();
         }
 
         private void MarkLayoutChanged()
@@ -289,13 +294,13 @@ namespace NewIEMod
             {
                 if (input.type == EventType.MouseDrag)
                 {
-                    OffsetBounds(pointerStartBounds, pointerOperation, GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart);
+                    OffsetBounds(pointerStartBounds, pointerOperation, (GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart) / Scale);
                     input.Use();
                 }
                 else if (input.type == EventType.MouseUp || input.type == EventType.Ignore)
                 {
                     if (input.type == EventType.MouseUp)
-                        OffsetBounds(pointerStartBounds, pointerOperation, GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart);
+                        OffsetBounds(pointerStartBounds, pointerOperation, (GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart) / Scale);
                     FinishPointer();
                     input.Use();
                 }
@@ -317,8 +322,15 @@ namespace NewIEMod
             }
 
             Rect bounds = WindowBounds;
-            if (!TitleScreen) InGameHUD.BlockClicksInRect(bounds);
-            GUI.Window(0x3629167, bounds, _ => DrawWindow(bounds, drawSettings), Loc.Text(GUIContent.none), GUIStyle.none);
+            float factor = Scale;
+            if (!TitleScreen) InGameHUD.BlockClicksInRect(new Rect(bounds.position * factor, bounds.size * factor));
+            var original = GUI.matrix;
+            try
+            {
+                GUIUtility.ScaleAroundPivot(new Vector2(factor, factor), Vector2.zero);
+                GUI.Window(0x3629167, bounds, _ => DrawWindow(bounds, drawSettings), Loc.Text(GUIContent.none), GUIStyle.none);
+            }
+            finally { GUI.matrix = original; }
             if (Open && focusWindowRequested)
             {
                 GUI.FocusWindow(0x3629167);
@@ -334,10 +346,13 @@ namespace NewIEMod
                 focus.UsePointer();
             if (type == EventType.Layout)
             {
+                if (Toolkit.Reviewing && !previousReview) contentScroll = Vector2.zero;
+                previousReview = Toolkit.Reviewing;
                 if (nextCategory >= 0)
                 {
                     if (nextCategory != SelectedCategory)
                     {
+                        Toolkit.Cancel();
                         ModMain.SettingsTab = nextCategory;
                         focus.SelectLabel(ModMain.SettingsCategories[nextCategory]);
                         focus.ResetScroll();

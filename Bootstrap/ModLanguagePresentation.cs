@@ -52,8 +52,40 @@ namespace NewIEMod
             return skin;
         }
 
+#if BEPINEX
+        private GUISkin scaled, scaleSource;
+        private int textScale;
+        internal GUISkin ScaleText(GUISkin source, int percent)
+        {
+            if (!source || percent == 100) return source;
+            if (scaled && scaleSource == source && textScale == percent) return scaled;
+            if (scaled) UnityEngine.Object.Destroy(scaled);
+            scaleSource = source;
+            textScale = percent;
+            scaled = UnityEngine.Object.Instantiate(source);
+            scaled.hideFlags = HideFlags.HideAndDontSave;
+            scaled.label = ScaleStyle(source.label, percent);
+            scaled.button = ScaleStyle(source.button, percent);
+            scaled.toggle = ScaleStyle(source.toggle, percent);
+            scaled.textField = ScaleStyle(source.textField, percent);
+            scaled.textArea = ScaleStyle(source.textArea, percent);
+            scaled.box = ScaleStyle(source.box, percent);
+            return scaled;
+        }
+
+        private static GUIStyle ScaleStyle(GUIStyle style, int percent)
+        {
+            int size = style.fontSize > 0 ? style.fontSize : 13;
+            return new GUIStyle(style) { fontSize = Mathf.RoundToInt(size * percent / 100f), wordWrap = true };
+        }
+#endif
+
         public void Dispose()
         {
+#if BEPINEX
+            if (scaled) UnityEngine.Object.Destroy(scaled);
+            scaled = scaleSource = null;
+#endif
             if (hangulSkin) UnityEngine.Object.Destroy(hangulSkin);
             if (hangulFont) UnityEngine.Object.Destroy(hangulFont);
             hangulSkin = null;

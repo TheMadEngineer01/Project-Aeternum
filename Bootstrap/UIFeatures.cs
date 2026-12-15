@@ -433,7 +433,7 @@ namespace NewIEMod
             var delta = target.parent.InverseTransformVector(camera.ScreenToWorldPoint(origin + new Vector3(dx, dy, 0f)) - camera.ScreenToWorldPoint(origin));
             return new Vector3(delta.x, delta.y, 0f);
         }
-        private static Rect VisibleHudBounds(Transform target)
+        internal static Rect VisibleHudBounds(Transform target)
         {
             var camera = HudCamera;
             if (!camera) throw new InvalidOperationException("The actual native HUD camera is unavailable for control bounds.");
@@ -468,10 +468,16 @@ namespace NewIEMod
             }
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);
+            var near = camera.nearClipPlane;
+            var far = camera.farClipPlane;
+            if (float.IsNaN(near) || float.IsInfinity(near) || float.IsNaN(far) || float.IsInfinity(far) || near >= far)
+                throw new InvalidOperationException("The native HUD camera clip range is invalid.");
             foreach (var world in points)
             {
                 var point = camera.WorldToScreenPoint(world);
-                if (float.IsNaN(point.x) || float.IsInfinity(point.x) || float.IsNaN(point.y) || float.IsInfinity(point.y) || point.z <= 0f)
+                // The orthographic HUD camera can render controls on both sides of z=0.
+                if (float.IsNaN(point.x) || float.IsInfinity(point.x) || float.IsNaN(point.y) || float.IsInfinity(point.y)
+                    || float.IsNaN(point.z) || float.IsInfinity(point.z) || point.z < near || point.z > far)
                     throw new InvalidOperationException("The native HUD button projection is invalid.");
                 min = Vector2.Min(min, point); max = Vector2.Max(max, point);
             }
@@ -668,6 +674,9 @@ namespace NewIEMod
         private static bool IsParty(UIMapTooltip tip) { return tip && targetIsParty != null && (bool)targetIsParty.GetValue(tip, null); }
         private static void RestoreLayout()
         {
+#if BEPINEX
+            PartyHud.Restore();
+#endif
             restoringLayout = true;
             try
             {
@@ -1106,6 +1115,14 @@ namespace NewIEMod
     internal sealed class NewIEModUIHost : MonoBehaviour
     {
         private void OnGUI() { try { Loc.Draw(UIFeatures.DrawOverlay); } catch (Exception error) { ModMain.FeatureError("HUD layout editor", error); } }
-        private void LateUpdate() { try { UIFeatures.RefreshFrameVisibility(); UIFeatures.RefreshActionTip(); } catch (Exception error) { ModMain.FeatureError("HUD frame and tooltip placement", error); } }
+        private void LateUpdate()
+        {
+#if BEPINEX
+            try { PartyHud.Update(); }
+            catch (Exception error) { PartyHud.Restore(); ModMain.FeatureError("expanded party HUD", error); }
+#endif
+            try { UIFeatures.RefreshFrameVisibility(); UIFeatures.RefreshActionTip(); }
+            catch (Exception error) { ModMain.FeatureError("HUD frame and tooltip placement", error); }
+        }
     }
 }

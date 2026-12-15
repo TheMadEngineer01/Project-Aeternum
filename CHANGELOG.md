@@ -1,4 +1,27 @@
-# IE Mod Definitive Edition changelog
+# IE Mod: Definitive Edition changelog
+
+## 2.0.0 for Pillars of Eternity 3.10.0.90434
+
+- Added Profiles, Items, Party editor, World, Journal and Caed Nua to the existing options window. See [how to use them](FEATURES.md#work-safely-with-the-new-pages).
+- Added review and confirmation for consequential editor actions, with checks for stale selections and saved-state recovery guidance.
+- Added editable profiles, independent scaling, automatic healing and a party XP multiplier. Extended each of the eight localization packs by 297 entries.
+- Added an optional 12-member active party limit at the title screen and an independent setting that lets eligible companion banter wait for a quiet moment.
+- Added separate exploration options for trap detection, nearby loot grouping and the distance for opening eligible loot. All start off. [Party and exploration controls](FEATURES.md#party-and-exploration-options)
+- Added individual choices for Azzuro’s nine possible return offers alongside the general return rule. Visitor priority respects the game’s preference for unresolved dilemmas and rotates after a matching arrival.
+- Moved the optional UMM overlay generator to the developer source package. The player ZIP installs by copying files. [Compatibility and limitations](Documentation/COMPATIBILITY.md)
+
+### Included maintenance fixes
+
+- Fixed early adventure completion when a negative turn bonus pays nothing. Positive bonuses still block early completion to prevent duplicate income.
+- Clarified the automatic turn schedule in **Caed Nua → Pending events** and removed the manual turn button. The Treasury shows zero bonus income when the game pays none.
+- Fixed a failure when enabling expanded parties with Unity Mod Manager 0.33.4 in Assembly mode on Steam and standalone GOG.
+- Corrected the portrait layout check when switching to turn-based mode so it accepts positions inside the camera’s visible range.
+- Fixed the **Drop Items** mouse click and restored the button after switching from controller back to keyboard and mouse. Enable the option in IE Mod, then click the button below **Craft** when exploring with keyboard and mouse. [Drop Items instructions](FEATURES.md#drop-items)
+
+### Compatibility and recovery
+
+- Steam and standalone GOG tests covered part of a twelve-member encounter with Turn-Based Mode Overhaul. In separate exploration checks, Gather Your Party controlled the roster. See [tested combinations and diagnostics](Documentation/COMPATIBILITY.md#200-verification-scope).
+- Before disabling expansion, move extra companions to reserve and save separately with six or fewer active members. Both storefronts passed the tested reduction from seven to six and a subsequent reserve exchange and reload without IE Mod. [Removal steps](INSTALL.md#before-disabling-or-removing-the-mod)
 
 ## 1.2.0 Universal for Pillars of Eternity 3.10.0.90434
 

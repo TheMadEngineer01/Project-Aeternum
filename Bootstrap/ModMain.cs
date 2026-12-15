@@ -29,6 +29,9 @@ namespace NewIEMod
         internal static readonly string[] SettingsCategories = {
             "Controls", "Shortcuts", "Interface", "Inventory", "Characters", "Disposition", "Progression",
             "Spells", "Abilities", "Wizard", "Combat", "Console", "Tools"
+#if BEPINEX
+            , "Profiles", "Items", "Party editor", "World", "Journal", "Caed Nua"
+#endif
         };
 #if BEPINEX
         internal static int SettingsTab { get { return settingsTab; } set { settingsTab = value; } }
@@ -103,6 +106,15 @@ namespace NewIEMod
                 AchievementFeatures.Initialize();
                 CheatFeatures.Initialize();
                 settings = loadSettings();
+#if BEPINEX
+                if (settings.Toolkit == null) settings.Toolkit = new ToolkitSettings();
+                if (settings.Stronghold == null) settings.Stronghold = new StrongholdSettings();
+                settings.Toolkit.Validate();
+                settings.Stronghold.Validate();
+                if (settings.PartyFeatures == null) settings.PartyFeatures = new PartyFeatureSettings();
+                settings.PartyFeatures.Validate();
+                Toolkit.Initialize(path);
+#endif
                 if (settings.Shortcuts == null) settings.Shortcuts = new ShortcutSettings();
                 if (settings.UI == null) settings.UI = new UISettings();
                 if (settings.Inventory == null) settings.Inventory = new InventorySettings();
@@ -158,6 +170,11 @@ namespace NewIEMod
 
         internal static void Tick()
         {
+#if BEPINEX
+            try { Toolkit.Tick(); } catch (Exception failure) { FeatureError("party helpers", failure); }
+            try { WorldEditor.Update(); } catch (Exception failure) { FeatureError("travel", failure); }
+            try { PartyFeatures.Update(); } catch (Exception failure) { FeatureError("party features", failure); }
+#endif
             try { ScoutingFeatures.Tick(); } catch (Exception failure) { FeatureError("scouting awareness", failure); }
             MovementFeatures.Tick();
             AppearanceFeatures.PruneDestroyedCapes();
@@ -224,6 +241,13 @@ namespace NewIEMod
             if (session == null) return false;
             bool wasActive = session.Active;
             bool runtimeVerified = !enabled;
+#if BEPINEX
+            if (!enabled && wasActive && !PartyFeatures.CanDisable())
+            {
+                status = Loc.Text("Reduce the active party to six or fewer, save, then return to the main menu before disabling IE Mod.");
+                return false;
+            }
+#endif
             try
             {
                 if (enabled)
@@ -316,6 +340,12 @@ namespace NewIEMod
                 () => AchievementFeatures.Apply(settings == null ? new ConsoleSettings() : settings.Console, false),
                 ConsoleRegistration.Disable,
                 () => DebugTools.Apply(false),
+#if BEPINEX
+                Toolkit.Disable,
+                PartyFeatures.Disable,
+                DetectionFeatures.Disable,
+                StrongholdPanel.Disable,
+#endif
                 GameplayToolsFeatures.Disable,
                 CircleWidthFeatures.Shutdown,
                 () => UIFeatures.Apply(settings == null ? new UISettings() : settings.UI, false),
@@ -341,6 +371,9 @@ namespace NewIEMod
         {
             // Observer exceptions must never escape into the game or its save/level logic.
             foreach (var refresh in new KeyValuePair<string, Action>[] {
+#if BEPINEX
+                new KeyValuePair<string, Action>("toolkit", Toolkit.Reset),
+#endif
                 new KeyValuePair<string, Action>("appearance", AppearanceFeatures.RefreshLoadedWorld),
                 new KeyValuePair<string, Action>("circle width", CircleWidthFeatures.RefreshLoadedWorld),
                 new KeyValuePair<string, Action>("debug tools", DebugTools.Tick),
@@ -367,6 +400,7 @@ namespace NewIEMod
 #endif
             GUILayout.Label(Loc.Text(status));
 #if BEPINEX
+            if (settingsTab >= 13) { Toolkit.Draw(settingsTab); return; }
             if (settingsTab == 0) DrawLanguage();
 #endif
             if (settingsTab != 0)
@@ -672,6 +706,9 @@ namespace NewIEMod
         public static bool DeleteModSettings(bool confirmation)
         {
             if (!confirmation || settings == null || installationPath == null || session == null) return false;
+#if BEPINEX
+            if (session.Active && !PartyFeatures.CanDisable()) { status = Loc.Text("Reduce the active party to six or fewer, save, then return to the main menu before disabling IE Mod."); return false; }
+#endif
             var previous = settings;
             bool wasActive = session.Active;
             bool runtimeVerified = true;
@@ -773,6 +810,33 @@ namespace NewIEMod
         {
             return settings != null && Configure(settings.AlwaysShowCircles, settings.BackgroundAudio, settings.BlueFriendlyCircles, settings.HideCapes, settings.WalkOutsideCombat, settings.FastScouting, settings.SuppressCameraShake, settings.ExtendedCameraZoom, settings.TransitionAutosave, speed);
         }
+#if BEPINEX
+        internal static bool ApplyProfile(GameplayProfile profile)
+        {
+            profile.Validate();
+            if (Active) VerifyRuntime();
+            var previous = settings.Toolkit.Active;
+            try
+            {
+                Toolkit.SetAwardPatch(Active && profile.XpPercent != 100);
+                if (Configure(settings.AlwaysShowCircles, settings.BackgroundAudio, settings.BlueFriendlyCircles,
+                    settings.HideCapes, profile.Walk, profile.FastScout, profile.NoShake,
+                    settings.ExtendedCameraZoom, settings.TransitionAutosave, profile.SpeedPercent / 100f))
+                {
+                    settings.Toolkit.Active = profile.Copy();
+                    return true;
+                }
+            }
+            catch
+            {
+                Toolkit.SetAwardPatch(Active && previous.XpPercent != 100);
+                throw;
+            }
+            Toolkit.SetAwardPatch(Active && previous.XpPercent != 100);
+            return false;
+        }
+#endif
+
         private static void ApplyPreferences()
         {
             HotkeyShutdownFeatures.Apply(true);
@@ -792,6 +856,12 @@ namespace NewIEMod
             AchievementFeatures.Apply(settings.Console, true);
             CheatFeatures.Apply(settings.Console, true);
             GameplayToolsFeatures.Apply(settings.GameplayTools, true);
+#if BEPINEX
+            Toolkit.Enable();
+            PartyFeatures.Apply(settings.PartyFeatures, true);
+            DetectionFeatures.Configure(settings.AutoDetectTraps, settings.ExtendAreaLoot, settings.ExtendLootReach);
+            StrongholdPanel.Apply(settings.Stronghold, true);
+#endif
             DebugTools.Apply(true);
         }
         private static bool Configure(bool circles, bool audio, bool blue, bool capes, bool walk, bool fastScout)

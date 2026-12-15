@@ -42,6 +42,7 @@ namespace NewIEMod
             internal int Index, Count, Award;
         }
 
+        internal static MethodInfo VerifiedPartyAward { get { return assignExperience; } }
         public static bool AIActive { get { return ai != null && ai.Active; } }
         public static bool SpiritshiftActive { get { return spiritshift != null && spiritshift.Active; } }
         public static bool ExperienceActive { get { return experience != null && experience.Active; } }
