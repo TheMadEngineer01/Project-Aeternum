@@ -10,7 +10,7 @@ namespace NewIEMod
     [BepInProcess("PillarsOfEternity.exe")]
     public sealed class BepInExHost : BaseUnityPlugin
     {
-        internal const string PluginVersion = "2.0.0";
+        internal const string PluginVersion = "2.0.1";
 
         private readonly BepInExOptions options = new BepInExOptions();
         private bool initialized;
@@ -75,6 +75,7 @@ namespace NewIEMod
         private void DrawHost()
         {
             if (ModMain.Active) ShortcutFeatures.DrawFeedback();
+            if (ModMain.Active) CheatFeatures.DrawFeedback();
             if (BepInExOptions.CanShow) options.Draw(DrawOptions);
         }
 

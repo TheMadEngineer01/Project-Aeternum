@@ -83,9 +83,24 @@ namespace NewIEMod
             var tracker = AchievementTracker.Instance;
             if (!tracker) { global::Console.AddMessage(Loc.Format("ui.0-no-achievement-tracker", (object)(command)), Color.yellow); return; }
             if (!tracker.DisableAchievements) { global::Console.AddMessage(Loc.Format("ui.0-achievement-eligibility-is-already-enabled", (object)(command))); return; }
+            if (!ConsoleReview.Confirm(command, Loc.Text("IRoll20s achievement eligibility") + " #" + tracker.GetInstanceID(),
+                StatusMessage(), Loc.Get("ui.achievement-eligibility-enabled-for-this-playthrough-platf"),
+                Loc.Get("ui.preserve-eligibility-affects-future-iroll20s-calls-it-neve"),
+                ConsoleReview.Recovery + " " + Loc.Get("ui.achievement-recover"),
+                text => global::Console.AddMessage(text, Color.yellow))) return;
             // The native public setter intentionally latches disabled=true, so explicit reenabling uses the pinned field.
-            disabledField.SetValue(tracker, false);
-            if (tracker.DisableAchievements) throw new InvalidOperationException(command + ": native eligibility flag did not clear.");
+            try
+            {
+                disabledField.SetValue(tracker, false);
+                if (!tracker || tracker != AchievementTracker.Instance || tracker.DisableAchievements)
+                    throw new InvalidOperationException(command + ": native eligibility flag did not clear.");
+            }
+            catch (Exception error)
+            {
+                ModMain.FeatureError("eligibility change", error);
+                global::Console.AddMessage(Loc.Text("Readback failed. Reload your separate save before continuing."), Color.red);
+                return;
+            }
             global::Console.AddMessage(Loc.Format("ui.0-achievement-eligibility-enabled-no-achievements-were-awa", (object)(command)), Color.green);
         }
         public static void WaitHours(string value) { AdvanceTime(value, false); }
@@ -99,13 +114,78 @@ namespace NewIEMod
             if (!ConsolePolicy.TryTimeAdvance(value, days, clock.HoursPerDay, clock.MinutesPerHour, clock.SecondsPerMinute,
                 clock.CurrentTime.TotalSeconds, out hours, out seconds))
             { LastTimeResult = Loc.Format("ui.0-rejected-require-a-positive-whole-number-within-the-worl", (object)(command)); global::Console.AddMessage(Loc.Text(LastTimeResult), Color.yellow); return false; }
-            if (current.AdvanceStrongholdTimeWithCommands) clock.AdvanceTimeByHours(hours, false);
-            else if (days) clock.CurrentTime.AddDays(hours / clock.HoursPerDay);
-            else clock.CurrentTime.AddHours(hours);
+            if (!ReviewedTime(clock, hours, seconds, days, command, false,
+                text => { LastTimeResult = text; global::Console.AddMessage(text, Color.yellow); }, out var state)) return false;
             TimeCommandsAccepted++;
             LastTimeResult = Loc.Format("ui.0-advanced-1-hours-2-seconds-stronghold-time-jumps-3", command, hours, seconds,
-                Loc.Get(current.AdvanceStrongholdTimeWithCommands ? "ui.enabled-e8c89c33e900" : "ui.disabled-4535006d5d34"));
+                Loc.Get(current.AdvanceStrongholdTimeWithCommands ? "ui.enabled-e8c89c33e900" : "ui.disabled-4535006d5d34")) + " · " + state;
             global::Console.AddMessage(Loc.Text(LastTimeResult)); return true;
+        }
+        // Snapshot both the live seconds and the exact native turn counters. A ticking
+        // clock is a changed request. Pausing the game lets the same proposal be repeated.
+        internal static bool ReviewedTime(WorldTime clock, int hours, int seconds, bool days,
+            string command, bool shortcut, Action<string> show, out string readback)
+        {
+            readback = null;
+            if (GameState.IsLoading || !GameState.Instance || !GameState.IsInGameSession || !GameState.s_playerCharacter)
+            {
+                ConsoleReview.Cancel();
+                show(Loc.Text("This save cannot be edited right now."));
+                return false;
+            }
+            bool notify = shortcut || current.AdvanceStrongholdTimeWithCommands;
+            var hold = GameState.Stronghold;
+            int before = clock.CurrentTime.TotalSeconds;
+            int turn = hold ? hold.CurrentTurn : 0, queued = hold ? hold.AvailableTurns : 0;
+            bool award = shortcut && hold && hold.Activated;
+            bool advance = shortcut && hold && !hold.Disabled && (award || queued > 0);
+            if (before < 0 || seconds <= 0 || hours <= 0 || before > Int32.MaxValue - seconds ||
+                (hold && (turn < 0 || queued < 0 || (award && queued == Int32.MaxValue) || (advance && turn == Int32.MaxValue))))
+            {
+                ConsoleReview.Cancel();
+                show(Loc.Format("ui.0-rejected-require-a-positive-whole-number-within-the-worl", command));
+                return false;
+            }
+            int after = before + seconds, next = turn + (advance ? 1 : 0);
+            int remaining = queued + (award ? 1 : 0) - (advance ? 1 : 0);
+            string Display(int time, int count, int queue)
+            {
+                return Loc.Format("ui.clock-review", time, hold ? count + " (+" + queue + ")" : "—");
+            }
+            string owner = "WorldTime #" + clock.GetInstanceID() + (hold ? " · " + Loc.Text("Caed Nua") + " #" + hold.GetInstanceID() : "");
+            string binding = (shortcut ? "hotkey/3/" : "clock/") + hours + "/" + seconds + "/" + days + "/" + notify
+                + "/" + (hold && hold.Activated) + "/" + (hold && hold.Disabled);
+            if (!ConsoleReview.Confirm(command, owner, Display(before, turn, queued), Display(after, next, remaining),
+                Loc.Format("ui.clock-effect", hours, Loc.Get(notify ? "ui.enabled" : "ui.disabled")) + " " + Loc.Get("ui.hotkey-review"),
+                ConsoleReview.Recovery, show, binding: binding)) return false;
+            try
+            {
+                if (shortcut)
+                {
+                    Scripts.AdvanceTimeByHoursNoRest(hours);
+                    // Preserve the original two native calls. Do not give a replacement
+                    // stronghold or a changed queue an unreviewed extra turn.
+                    if (!clock || clock != WorldTime.Instance || clock.CurrentTime == null || clock.CurrentTime.TotalSeconds != after ||
+                        hold != GameState.Stronghold || (hold && (hold.CurrentTurn != turn || hold.AvailableTurns != queued ||
+                        hold.Activated != award || (!hold.Disabled && (award || queued > 0)) != advance)))
+                        throw new InvalidOperationException("The stronghold changed during the time jump.");
+                    if (hold) { hold.AddTurns(1); hold.AdvanceOneTurn(); }
+                }
+                else if (notify) clock.AdvanceTimeByHours(hours, false);
+                else if (days) clock.CurrentTime.AddDays(hours / clock.HoursPerDay);
+                else clock.CurrentTime.AddHours(hours);
+                if (!clock || clock != WorldTime.Instance || clock.CurrentTime == null || clock.CurrentTime.TotalSeconds != after ||
+                    hold != GameState.Stronghold || (hold && (hold.CurrentTurn != next || hold.AvailableTurns != remaining)))
+                    throw new InvalidOperationException("Native clock or turn readback differed from review.");
+                readback = Display(clock.CurrentTime.TotalSeconds, hold ? hold.CurrentTurn : 0, hold ? hold.AvailableTurns : 0);
+                return true;
+            }
+            catch (Exception error)
+            {
+                ModMain.FeatureError("time change", error);
+                show(Loc.Text("Readback failed. Reload your separate save before continuing."));
+                return false;
+            }
         }
         internal static MethodInfo Contract(Type type, string name, int token, string hash, Type[] arguments)
         {

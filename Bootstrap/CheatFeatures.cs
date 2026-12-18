@@ -56,7 +56,7 @@ namespace NewIEMod
             try { if (active) patches.Enable(); else patches.Disable(); current = selected; enabled = active; Reset(); }
             catch { current = previous; enabled = wasEnabled; if (wasEnabled) patches.Enable(); else patches.Disable(); Reset(); throw; }
         }
-        public static void Reset() { latch.Reset(); signature = null; LastResult = null; }
+        public static void Reset() { if (ConsoleReview.HotkeyPending) ConsoleReview.Cancel(); latch.Reset(); signature = null; LastResult = null; reviewing = false; }
         private static bool BeforeAvailability(MethodInfo method, ref bool __result)
         {
             if (!AvailabilityActive || method == null) return true;
@@ -113,11 +113,17 @@ namespace NewIEMod
                 if (conflict != null) { Result(Loc.Format("ui.cheat-key-blocked-conflicts-with-0", (object)(conflict)), false); return; }
                 Execute(action);
             }
-            catch (Exception error) { latch.Reset(); ModMain.FeatureError("cheat keys", error); }
+            catch (Exception error)
+            {
+                Reset();
+                ModMain.FeatureError("cheat keys", error);
+                Result(Loc.Text("The action could not be verified. Check the current state before continuing or reload your earlier save."), false);
+            }
         }
         public static bool Execute(int action)
         {
             if (!ContextAllows(true)) return false;
+            LastResult = null;
             bool changed;
             switch (action)
             {
@@ -130,61 +136,201 @@ namespace NewIEMod
                 default: return false;
             }
             if (changed) AcceptedActions++;
-            return Result((changed ? Loc.Format("ui.0-completed", (object)(Names[action])) : Loc.Format("ui.0-no-eligible-target-or-action-unavailable", (object)(Names[action]))), changed);
+            if (LastResult != null) return changed;
+            if (ConsoleReview.HotkeyPending) ConsoleReview.Cancel();
+            return Result(Loc.Format("ui.0-no-eligible-target-or-action-unavailable", Loc.Text(Names[action])), false);
         }
+        // Keep reviews visible when the normal game log is collapsed. No input
+        // handlers or focus changes: cursor and selected actors must stay in place.
+        private static bool reviewing;
+        private static float feedbackUntil;
+        internal static void DrawFeedback()
+        {
+            if (!Active || String.IsNullOrEmpty(LastResult) || Event.current.type != EventType.Repaint || !InGameHUD.Instance ||
+                (reviewing ? !ConsoleReview.HotkeyPending : Time.realtimeSinceStartup > feedbackUntil)) return;
+#if BEPINEX
+            if (BepInExOptions.Open) return;
+#endif
+            float width = Mathf.Min(800f, Mathf.Max(100f, Screen.width - 48f));
+            var style = new GUIStyle(GUI.skin.box) { wordWrap = true, richText = false, alignment = TextAnchor.MiddleLeft };
+            var text = new GUIContent(LastResult);
+            float height = style.CalcHeight(text, width) + 12f;
+            GUI.Box(new Rect((Screen.width - width) * 0.5f, 56f, width, height), text, style);
+        }
+
+        private static string Plain(string name)
+        {
+            return new string((name ?? "").Select(c => Char.IsControl(c) ? ' ' : c == '<' ? '‹' : c == '>' ? '›' : c).ToArray());
+        }
+
+        private static string Label(GameObject target) { return Plain(target.name) + " #" + target.GetInstanceID(); }
+
+        private static bool Review(int action, string target, string before, string after, string identity)
+        {
+            bool confirmed = ConsoleReview.Confirm(Loc.Text(Names[action]), target, before, after,
+                ConsoleReview.Effect + " " + Loc.Get("ui.hotkey-review"), ConsoleReview.Recovery,
+                text => Result(text, false), allowCombat: true, binding: "hotkey/" + action + "/" + identity);
+            reviewing = ConsoleReview.HotkeyPending;
+            return confirmed;
+        }
+
+        private static bool Verify(bool success, string details)
+        {
+            return Result((success ? Loc.Text("Verified") : Loc.Text("Readback failed. Reload your separate save before continuing."))
+                + " · " + details, success);
+        }
+
+        private static string Number(float number) { return number.ToString("R", System.Globalization.CultureInfo.InvariantCulture); }
+        private static string Coordinates(Vector3 point) { return "(" + Number(point.x) + ", " + Number(point.y) + ", " + Number(point.z) + ")"; }
+        private static string Flag(bool value) { return Loc.Get(value ? "ui.enabled" : "ui.disabled"); }
         private static bool Live(GameObject value) { return value && value.scene.IsValid(); }
         public static bool TeleportSelectedTo(Vector3 position, bool cursorOnWalkMesh)
         {
             if (!Active || !cursorOnWalkMesh || !Finite(position.x) || !Finite(position.y) || !Finite(position.z)) return false;
             var selected = PartyMemberAI.GetSelectedPartyMembers().Where(Live).ToArray();
+            if (selected.Length == 0) return false;
+            string actors = String.Join(", ", selected.Select(Label));
+            string origin = String.Join(" · ", selected.Select(actor => Coordinates(actor.transform.position)));
+            if (!Review(0, actors, origin, Coordinates(position), String.Join("/", selected.Select(actor => actor.GetInstanceID())))) return false;
             foreach (var member in selected) member.transform.position = position;
-            return selected.Length != 0;
+            return Verify(selected.All(actor => Live(actor) && actor.transform.position == position), actors + " → " + Coordinates(position));
         }
         private static bool Finite(float value) { return !Single.IsNaN(value) && !Single.IsInfinity(value); }
+
+        private static string Vitals(Health health, CharacterStats stats, bool restored)
+        {
+            string afflictions = "—";
+            if (stats)
+            {
+                var names = restored ? new string[0] : stats.ActiveStatusEffects.Where(effect => effect.AfflictionOrigin != null)
+                    .Select(effect => Plain(effect.AfflictionOrigin.name)).Distinct().ToArray();
+                afflictions = names.Length == 0 ? "0" : String.Join(", ", names);
+            }
+            return Loc.Format("ui.restore-review",
+                health ? Number(restored ? health.MaxHealth : health.CurrentHealth) : "—",
+                health ? Number(restored ? health.MaxStamina : health.CurrentStamina) : "—",
+                afflictions);
+        }
+
         public static bool DamageTarget(GameObject target)
         {
-            if (!Active || !Live(target)) return false; var health = target.GetComponent<Health>(); if (!health) return false;
+            if (!Active || !Live(target)) return false;
+            var health = target.GetComponent<Health>();
+            if (!health || health.IsDeadOrUnconscious) return false;
             bool previous = health.CanBeTargeted;
-            try { health.CanBeTargeted = true; health.ApplyDamageDirectly(50000f, false); return true; }
+            float hp = health.CurrentHealth, stamina = health.CurrentStamina;
+            string actor = Label(target);
+            if (!Review(1, actor, Vitals(health, null, false), Loc.Get("ui.damage-review"), health.GetInstanceID() + "/" + previous)) return false;
+            try { health.CanBeTargeted = true; health.ApplyDamageDirectly(50000f, false); }
             finally { if (health) health.CanBeTargeted = previous; }
+            return Verify(health && (health.CurrentHealth < hp || health.CurrentStamina < stamina || health.IsDeadOrUnconscious),
+                actor + " · " + Vitals(health, null, false));
         }
+
         public static bool RestoreTarget(GameObject target)
         {
-            if (!Active || !Live(target)) return false; bool changed = false;
-            var health = target.GetComponent<Health>(); var stats = target.GetComponent<CharacterStats>();
+            if (!Active || !Live(target)) return false;
+            var health = target.GetComponent<Health>();
+            var stats = target.GetComponent<CharacterStats>();
+            if ((!health && !stats) || (health && health.Dead)) return false;
+            string identity = health ? health.GetInstanceID() + "/" + health.Unconscious : "—";
+            if (stats) identity += "/" + stats.GetInstanceID() + "/" + String.Join("/", stats.ActiveStatusEffects
+                .Where(effect => effect.AfflictionOrigin != null).Select(effect => effect.AfflictionOrigin.GetInstanceID()
+                    + ":" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(effect)));
+            string actor = Label(target), proposed = Vitals(health, stats, true);
+            if (!Review(2, actor, Vitals(health, stats, false), proposed, identity)) return false;
             if (health)
             {
                 if (health.Unconscious) health.OnRevive();
                 health.AddHealth(health.MaxHealth - health.CurrentHealth);
-                health.AddStamina(health.MaxStamina - health.CurrentStamina, true); changed = true;
+                health.AddStamina(health.MaxStamina - health.CurrentStamina, true);
             }
-            if (stats) { stats.ClearEffectsFromAfflictions(); changed = true; }
-            return changed;
+            if (stats) stats.ClearEffectsFromAfflictions();
+            string actual = Vitals(health, stats, false);
+            return Verify(Live(target) && actual == proposed && (!health || !health.Unconscious), actor + " · " + actual);
         }
         public static bool AdvanceCheatTime()
         {
             var clock = WorldTime.Instance; int hours, seconds;
             if (!Active || !clock || clock.CurrentTime == null || !ConsolePolicy.TryTimeAdvance("8", false,
                 clock.HoursPerDay, clock.MinutesPerHour, clock.SecondsPerMinute, clock.CurrentTime.TotalSeconds, out hours, out seconds)) return false;
-            var stronghold = GameState.Stronghold;
-            Scripts.AdvanceTimeByHoursNoRest(hours);
-            if (stronghold != null) { stronghold.AddTurns(1); stronghold.AdvanceOneTurn(); }
-            return true;
+            bool verified = AchievementFeatures.ReviewedTime(clock, hours, seconds, false,
+                Loc.Text(Names[3]), true, text => Result(text, false), out var state);
+            reviewing = ConsoleReview.HotkeyPending;
+            return verified && Verify(true, state);
         }
+
         public static bool UnlockTarget(GameObject target, GameObject actor)
         {
-            if (!Active || !Live(target) || !Live(actor)) return false; var container = target.GetComponent<OCL>();
-            return container && container.Unlock(actor);
+            if (!Active || !Live(target) || !Live(actor)) return false;
+            var container = target.GetComponent<OCL>();
+            // Native Unlock unconditionally sets Closed and can fire a script.
+            if (!container || container.CurrentState != OCL.State.Locked) return false;
+            string pair = Label(actor) + " → " + Label(target);
+            if (!Review(4, pair, Loc.Format("ui.lock-review", Flag(true)), Loc.Format("ui.lock-review", Flag(false)),
+                actor.GetInstanceID() + "/" + container.GetInstanceID() + "/" + container.LockDifficulty)) return false;
+            bool unlocked = container.Unlock(actor);
+            return Verify(unlocked && container && (container.CurrentState == OCL.State.Closed || container.CurrentState == OCL.State.Open),
+                pair + " · " + Loc.Format("ui.lock-review", container ? Flag(container.CurrentState == OCL.State.Locked) : "—"));
         }
+
+        // UsesLeft() clamps overdrawn counters. Read the exact native count for
+        // stale checks and verify the single decrement performed by RestoreCooldown.
+        private static readonly FieldInfo Spent = typeof(GenericAbility).GetField("m_cooldownCounter",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+        private static readonly FieldInfo AbilityOwner = typeof(GenericAbility).GetField("m_ownerStats",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
         public static bool ReplenishTarget(GameObject target)
         {
-            if (!Active || !Live(target)) return false; var stats = target.GetComponent<CharacterStats>(); if (!stats) return false;
+            if (!Active || !Live(target) || Spent == null || Spent.FieldType != typeof(int)) return false;
+            var stats = target.GetComponent<CharacterStats>(); if (!stats) return false;
             var counts = stats.SpellCastCount;
-            if (counts != null) for (int index = 0; index < counts.Length; index++) counts[index] = 0;
-            foreach (var ability in stats.ActiveAbilities.ToArray()) if (ability) ability.RestoreCooldown();
-            return true;
+            // GenericSpell.RestoreCooldown may also decrement the owner's tier
+            // counter. Check every owner and indexed tier *before* resetting counts.
+            if (!GameState.Instance || AbilityOwner == null || AbilityOwner.FieldType != typeof(CharacterStats)) return false;
+            var abilities = stats.ActiveAbilities.Where(ability => ability).Distinct().ToArray();
+            var owners = new string[abilities.Length];
+            for (int i = 0; i < abilities.Length; i++)
+            {
+                var owner = (CharacterStats)AbilityOwner.GetValue(abilities[i]);
+                if (owner && owner != stats) return false;
+                owners[i] = owner ? owner.GetInstanceID().ToString() : "—";
+                var spell = abilities[i] as GenericSpell;
+                if (!spell) continue;
+                owners[i] += ":" + spell.SpellLevel + ":" + spell.IsFree + ":" + GenericSpell.IgnoreSpellLimits;
+                if (owner && spell.CooldownType != GenericAbility.CooldownMode.PerEncounter && !GenericSpell.IgnoreSpellLimits &&
+                    !spell.IsFree && (counts == null || spell.SpellLevel < 1 || spell.SpellLevel > counts.Length)) return false;
+            }
+            var before = abilities.Select(ability => (int)Spent.GetValue(ability)).ToArray();
+            var proposed = (int[])before.Clone();
+            for (int i = 0; i < abilities.Length; i++)
+                if (abilities[i].Grouping == 0 && abilities[i].CooldownType != 0 && proposed[i] > 0) proposed[i]--;
+            string Describe(int[] spells, int[] counters)
+            {
+                var changed = Enumerable.Range(0, abilities.Length).Where(i => before[i] != proposed[i] || before[i] != counters[i])
+                    .Select(i => Plain(abilities[i].name) + " #" + abilities[i].GetInstanceID() + " " + counters[i]).ToArray();
+                return Loc.Format("ui.restore-uses", spells == null || spells.Length == 0 ? "—" : String.Join(", ", spells),
+                    changed.Length == 0 ? "—" : String.Join(", ", changed));
+            }
+            string actor = Label(target);
+            string identity = stats.GetInstanceID() + "/" + String.Join("/", abilities.Select(a =>
+                a.GetInstanceID() + ":" + (int)a.Grouping + ":" + (int)a.CooldownType)) + "/" + String.Join(",", before) + "/" + String.Join(",", owners);
+            if (!Review(5, actor, Describe(counts, before), Describe(counts == null ? null : new int[counts.Length], proposed), identity)) return false;
+            if (counts != null) Array.Clear(counts, 0, counts.Length);
+            foreach (var ability in abilities) ability.RestoreCooldown();
+            var actual = abilities.Select(ability => (int)Spent.GetValue(ability)).ToArray();
+            return Verify(stats && stats.SpellCastCount == counts && (counts == null || counts.All(count => count == 0))
+                && actual.SequenceEqual(proposed), actor + " · " + Describe(counts, actual));
         }
-        private static bool Result(string message, bool success) { LastResult = message; global::Console.AddMessage(Loc.Text(message), success ? Color.green : Color.yellow); return success; }
+
+        private static bool Result(string message, bool success)
+        {
+            LastResult = message;
+            reviewing = false;
+            feedbackUntil = Time.realtimeSinceStartup + 5f;
+            global::Console.AddMessage(message, success ? Color.green : Color.yellow);
+            return success;
+        }
         private static bool Same(KeyBinding first, KeyBinding second)
         { return first != null && second != null && first.keyCode != KeyCode.None && first.keyCode == second.keyCode && first.modifiers == second.modifiers; }
         public static string Conflict(KeyBinding binding, KeyBinding[] bindings, int ownIndex)
@@ -222,7 +368,7 @@ namespace NewIEMod
                 if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-this-binding-is-blocked", (object)(Names[index]), (object)(conflict)));
             }
             GUILayout.Label(Loc.Get("ui.cheat-actions-change-the-current-game-health-afflictions-l"));
-            if (!String.IsNullOrEmpty(LastResult)) GUILayout.Label(Loc.Text(LastResult));
+            if (!String.IsNullOrEmpty(LastResult) && (!reviewing || ConsoleReview.HotkeyPending)) GUILayout.Label(Loc.Text(LastResult));
             if (!String.IsNullOrEmpty(AchievementFeatures.LastTimeResult)) GUILayout.Label(Loc.Text(AchievementFeatures.LastTimeResult));
         }
         private static string StatusMessageForUI() { return AchievementFeatures.StatusMessage(); }

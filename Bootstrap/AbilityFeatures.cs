@@ -350,8 +350,8 @@ namespace NewIEMod
                 SyncStrongholdSubscriptions();
                 if (attackData != null) AttackPrefabFeatures.Configure(attackData);
                 foreach (var value in plan.Created) privateTalents.Add(value);
-                notice = attackData != null ? attackData.Changes.Count + " validated attack entries. Exports appear in the mod log."
-                    : selected.EnableAbilityMods ? loaded.Length + " validated entries; " + owned.Count + " owned runtime fields. Reload and apply after learning a new ability."
+                notice = attackData != null ? Loc.Format("ui.attack-file-ready-0", (object)attackData.Changes.Count)
+                    : selected.EnableAbilityMods ? Loc.Format("ui.ability-file-ready-0-1", (object)loaded.Length, (object)owned.Count)
                     : "Ability files are disabled; owned runtime fields have been restored where still owned.";
             }
             catch (Exception failure)

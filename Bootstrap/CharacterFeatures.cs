@@ -86,7 +86,8 @@ namespace NewIEMod
             entries = new CharacterStatEntry[0]; current = new CharacterSettings(); initialized = true;
         }
 
-        public static void Apply(CharacterSettings settings, bool active)
+        public static void Apply(CharacterSettings settings, bool active) { ApplyChecked(settings, active, null); }
+        internal static void ApplyChecked(CharacterSettings settings, bool active, CharacterStatEntry[] expected)
         {
             if (!initialized) throw new InvalidOperationException("Character features have not been initialized.");
             if (settings == null) throw new ArgumentNullException("settings");
@@ -94,13 +95,15 @@ namespace NewIEMod
             var selected = active ? settings.Clone() : new CharacterSettings();
             // Missing/malformed files refuse enabling and keep the previous configuration intact.
             var loaded = selected.EnableCustomStats ? CharacterStatFile.Load(modRoot, selected.StatFilePath, selected.Format) : new CharacterStatEntry[0];
+            if (expected != null && (loaded.Length != expected.Length || !loaded.Zip(expected, SameSelection).All(match => match)))
+                throw new InvalidOperationException(Loc.Text("The target changed. Review it again."));
             var previous = current; var previousEntries = entries;
             current = selected; entries = loaded;
             try
             {
                 if (current.EnableCustomStats) patches.Enable(); else patches.Disable();
                 reported.Clear();
-                notice = current.EnableCustomStats ? loaded.Length + " validated character entries loaded. Apply now to import base attributes."
+                notice = current.EnableCustomStats ? Loc.Format("ui.character-file-ready-0", (object)loaded.Length)
                     : "Custom character stats are disabled. Disabling does not undo imports; later restoration follows native character rules.";
             }
             catch (Exception transition)
@@ -134,6 +137,24 @@ namespace NewIEMod
             if (!Active) throw new InvalidOperationException("Enable custom character stats before importing.");
             if (GameState.IsLoading || GameState.InCombat) throw new InvalidOperationException("Import base attributes after loading and outside combat.");
             var loaded = CharacterStatFile.Load(modRoot, current.StatFilePath, current.Format);
+            var changes = ResolveImports(loaded);
+            var before = changes.Select(pair => new KeyValuePair<CharacterStats, int[]>(pair.Key, ReadAttributes(pair.Key))).ToArray();
+            try
+            {
+                foreach (var pair in changes) SetAttributes(pair.Key, pair.Value);
+                entries = loaded;
+                notice = Loc.Format("ui.imported-0-loaded-character-s-1-validated-entries-base-att", (object)(changes.Count), (object)(loaded.Length));
+                return changes.Count;
+            }
+            catch
+            {
+                foreach (var pair in before) if (pair.Key) WriteAttributes(pair.Key, pair.Value);
+                throw;
+            }
+        }
+
+        private static List<KeyValuePair<CharacterStats, CharacterStatEntry>> ResolveImports(CharacterStatEntry[] loaded)
+        {
             var actors = UnityEngine.Object.FindObjectsOfType<CharacterStats>().Where(Eligible).ToArray();
             var changes = new List<KeyValuePair<CharacterStats, CharacterStatEntry>>();
             if (current.Format == CharacterStatFileFormat.OriginalXml)
@@ -150,20 +171,175 @@ namespace NewIEMod
                 var entry = Match(actor, loaded);
                 if (entry != null) changes.Add(new KeyValuePair<CharacterStats, CharacterStatEntry>(actor, entry));
             }
-            var before = changes.Select(pair => new KeyValuePair<CharacterStats, int[]>(pair.Key, ReadAttributes(pair.Key))).ToArray();
+            return changes;
+        }
+
+        private static bool SameSelection(CharacterStatEntry first, CharacterStatEntry second)
+        {
+            return first.Name == second.Name && first.Attributes.SequenceEqual(second.Attributes) &&
+                first.SkillBonuses.SequenceEqual(second.SkillBonuses);
+        }
+#if BEPINEX
+        private static string DisplayValue(string text)
+        {
+            // Keep a file-supplied name on one line and out of rich-text markup.
+            return new string((text ?? "").Select(c => Char.IsControl(c) ? ' ' : c == '<' ? '\u2039' : c == '>' ? '\u203a' : c).ToArray());
+        }
+
+        private static bool SameEntry(CharacterStatEntry first, CharacterStatEntry second)
+        {
+            return SameSelection(first, second);
+        }
+
+        private static string DescribeImport(string[] actors, int[][] scores, CharacterStatEntry[] file)
+        {
+            var labels = new[] { Loc.Text("Might"), Loc.Text("Constitution"), Loc.Text("Dexterity"),
+                Loc.Text("Perception"), Loc.Text("Intellect"), Loc.Text("Resolve") };
+            var rows = new List<string>();
+            for (int i = 0; i < actors.Length; i++)
+                rows.Add(actors[i] + "  \u00B7  " + String.Join(", ", labels.Select((label, index) => label + " " + scores[i][index])));
+            // Preserve the file's field names for unambiguous comparison with the editor.
+            var skills = new[] { "Athletics", "Lore", "Mechanics", "Stealth", "Survival" };
+            foreach (var row in file)
+            {
+                var values = row.Attributes.Concat(row.SkillBonuses).ToArray();
+                var selected = labels.Concat(skills).Select((label, index) => values[index].HasValue
+                    ? label + " " + values[index].Value : null).Where(s => s != null);
+                rows.Add("[" + DisplayValue(row.Name) + "]  " + String.Join(", ", selected));
+            }
+            return rows.Count == 0 ? Loc.Text("Empty") : String.Join("\n", rows);
+        }
+
+        private static bool SamePolicy(CharacterSettings a, CharacterSettings b)
+        {
+            return a != null && b != null && a.EnableCustomStats == b.EnableCustomStats &&
+                a.AutoApplyAfterLoad == b.AutoApplyAfterLoad && a.Scope == b.Scope && a.Format == b.Format &&
+                String.Equals(a.StatFilePath, b.StatFilePath, StringComparison.Ordinal);
+        }
+
+        private static string DescribePolicy(CharacterSettings rule, CharacterStatEntry[] rows)
+        {
+            if (!rule.EnableCustomStats) return Loc.Get("ui.disabled-4535006d5d34");
+            var format = rule.Format == CharacterStatFileFormat.OriginalXml
+                ? "Original XML (six base attributes)" : "Rewrite JSON (optional attributes + skill bonuses)";
+            var scope = rule.Scope == CharacterStatScope.AllLoadedCharacters
+                ? "All loaded characters (Original NPC import reach)" : "Party, hireling roster and their ranger companions";
+            return DisplayValue(rule.StatFilePath) + "\n" + Loc.Text(format) + "\n" + Loc.Text(scope) + "\n" +
+                Loc.Text("Automatically import base attributes after completed area/save loads") + " " +
+                Loc.Get(rule.AutoApplyAfterLoad ? "ui.enabled-e8c89c33e900" : "ui.disabled-4535006d5d34") + "\n" +
+                DescribeImport(new string[0], new int[0][], rows);
+        }
+
+        private static void ReviewPolicy(CharacterSettings draft)
+        {
+            if (Toolkit.Reviewing) return;
             try
             {
-                foreach (var pair in changes) SetAttributes(pair.Key, pair.Value);
-                entries = loaded;
-                notice = Loc.Format("ui.imported-0-loaded-character-s-1-validated-entries-base-att", (object)(changes.Count), (object)(loaded.Length));
-                return changes.Count;
+                var before = ModMain.Preferences.Characters.Clone();
+                var previous = entries;
+                var enabled = ModMain.Active;
+                var priorFile = before.EnableCustomStats && !Active
+                    ? CharacterStatFile.Load(modRoot, before.StatFilePath, before.Format) : previous;
+                var requested = draft.Clone();
+                requested.Validate();
+                var proposed = CharacterStatFile.Load(modRoot, requested.StatFilePath, requested.Format);
+                bool Valid()
+                {
+                    if (!SamePolicy(before, ModMain.Preferences.Characters) || ModMain.Active != enabled ||
+                        previous != entries || GameState.IsLoading) return false;
+                    try
+                    {
+                        var check = CharacterStatFile.Load(modRoot, requested.StatFilePath, requested.Format);
+                        return check.Length == proposed.Length && check.Zip(proposed, SameEntry).All(match => match);
+                    }
+                    catch (Exception error) { ReportFailure("character policy verification", error); return false; }
+                }
+
+                string ApplyPolicy()
+                {
+                    if (!ModMain.ConfigureReviewedCharacters(requested, proposed) ||
+                        !SamePolicy(requested, ModMain.Preferences.Characters) ||
+                        (enabled && (!Active || !SamePolicy(current, requested))))
+                        return Loc.Text("The action could not be verified. Check the current state before continuing or reload your earlier save.");
+                    return Loc.Get("ui.character-policy-ready");
+                }
+
+                Toolkit.Preference(Loc.Get("ui.review-character-policy"), DisplayValue(requested.StatFilePath),
+                    DescribePolicy(before, priorFile), DescribePolicy(requested, proposed),
+                    Loc.Get("ui.character-policy-purpose"), Valid, ApplyPolicy);
             }
-            catch
-            {
-                foreach (var pair in before) if (pair.Key) WriteAttributes(pair.Key, pair.Value);
-                throw;
-            }
+            catch (Exception error) { ReportFailure("character policy review", error); }
         }
+
+        private static void ReviewImport()
+        {
+            if (Toolkit.Reviewing) return;
+            if (!Active || !ModMain.Active || GameState.IsLoading || GameState.InCombat || !GameState.IsInGameSession ||
+                !GameState.Instance || GameState.Instance.TrialOfIron || GameState.IsCutsceneOrConversationRunning())
+            {
+                Toolkit.Status(Loc.Text("This save cannot be edited right now."));
+                return;
+            }
+            var settings = current;
+            var previous = entries;
+            var loaded = CharacterStatFile.Load(modRoot, settings.StatFilePath, settings.Format);
+            var matches = ResolveImports(loaded);
+            var targets = matches.Select(pair => pair.Key).Distinct().ToArray();
+            var names = targets.Select(SafeName).ToArray();
+            var labels = targets.Select((actor, i) => DisplayValue(names[i]) + " #" + actor.GetInstanceID()).ToArray();
+            var before = targets.Select(ReadAttributes).ToArray();
+            var proposed = before.Select(values => (int[])values.Clone()).ToArray();
+            // Original XML may match the same actor more than once. Preserve the
+            // original file order and show the final effective score for each actor.
+            foreach (var pair in matches)
+            {
+                var values = proposed[Array.IndexOf(targets, pair.Key)];
+                var fields = pair.Value.Attributes;
+                for (int i = 0; i < values.Length; i++)
+                    if (fields[i].HasValue) values[i] = fields[i].Value;
+            }
+
+            bool StillValid()
+            {
+                if (!Active || current != settings || entries != previous) return false;
+                var fresh = CharacterStatFile.Load(modRoot, settings.StatFilePath, settings.Format);
+                if (fresh.Length != loaded.Length || !loaded.Zip(fresh, SameEntry).All(equal => equal)) return false;
+                var resolved = ResolveImports(fresh);
+                if (resolved.Count != matches.Count) return false;
+                for (int i = 0; i < resolved.Count; i++)
+                    if (matches[i].Key != resolved[i].Key || !SameEntry(matches[i].Value, resolved[i].Value)) return false;
+                for (int i = 0; i < targets.Length; i++)
+                    if (!targets[i] || SafeName(targets[i]) != names[i] || !ReadAttributes(targets[i]).SequenceEqual(before[i])) return false;
+                return true;
+            }
+
+            string CommitImport()
+            {
+                try
+                {
+                    foreach (var pair in matches) SetAttributes(pair.Key, pair.Value);
+                    for (int i = 0; i < targets.Length; i++)
+                        if (!ReadAttributes(targets[i]).SequenceEqual(proposed[i]))
+                            throw new InvalidOperationException("Imported attributes did not match the reviewed values.");
+                    entries = loaded;
+                    notice = Loc.Format("ui.imported-0-loaded-character-s-1-validated-entries-base-att", matches.Count, loaded.Length);
+                    return Loc.Text("Verified") + "  \u00B7  " + notice;
+                }
+                catch
+                {
+                    entries = previous;
+                    for (int i = 0; i < targets.Length; i++)
+                        if (targets[i]) WriteAttributes(targets[i], before[i]);
+                    throw;
+                }
+            }
+
+            Toolkit.Review(Loc.Get("ui.review-file-and-attribute-changes"), DisplayValue(settings.StatFilePath),
+                DescribeImport(labels, before, previous), DescribeImport(labels, proposed, loaded),
+                Loc.Get("ui.base-attributes-exclude-native-race-and-culture-bonuses-im") + "\n" +
+                Loc.Get("ui.review-stat-import-effects"), StillValid, CommitImport);
+        }
+#endif
 
         private static string SafeName(CharacterStats stats)
         {
@@ -252,6 +428,13 @@ namespace NewIEMod
         public static void DrawUI(Action<CharacterSettings> configure)
         {
             if (configure == null) throw new ArgumentNullException("configure");
+#if BEPINEX
+            var commitSetting = configure;
+            configure = draft => {
+                if (draft.EnableCustomStats) ReviewPolicy(draft);
+                else commitSetting(draft);
+            };
+#endif
             var selected = ModMain.Preferences.Characters;
             bool enabled = OptionsGui.Toggle(selected.EnableCustomStats, "Enable custom character attributes and skill bonuses");
             if (enabled != selected.EnableCustomStats) { var draft = selected.Clone(); draft.EnableCustomStats = enabled; configure(draft); }
@@ -289,11 +472,19 @@ namespace NewIEMod
                 ? "Automatically import base attributes after completed area/save loads"
                 : "Automatically import base attributes after restores, recruitment and completed area loads");
             if (automatic != selected.AutoApplyAfterLoad) { var draft = selected.Clone(); draft.AutoApplyAfterLoad = automatic; configure(draft); }
+#if BEPINEX
+            if (OptionsGui.Button("Review file and attribute changes", GUILayout.Width(300f)))
+            {
+                try { ReviewImport(); }
+                catch (Exception error) { ReportFailure("manual character stat import", error); }
+            }
+#else
             if (OptionsGui.Button("Reload file and apply attributes now", GUILayout.Width(300f)))
             {
                 try { ApplyNow(); }
                 catch (Exception error) { ReportFailure("manual character stat import", error); }
             }
+#endif
             GUILayout.Label(Loc.Text(notice));
             GUILayout.Label(Loc.Get("ui.base-attributes-exclude-native-race-and-culture-bonuses-im"));
             GUILayout.Label(Loc.Get("ui.native-companion-restoration-can-reset-base-attributes-to"));

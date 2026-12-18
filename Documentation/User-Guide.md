@@ -1,0 +1,130 @@
+# Playing with IE Mod 2.0.1
+
+[Overview](../README.md) · [Installation](../INSTALL.md) · [Feature reference](../FEATURES.md) · [Save recovery](Save-Recovery.md) · [FAQ](FAQ.md)
+
+**Keep a separate manual save before your first edit.** Try the item search below and cancel at the review screen to see how it works without changing your inventory.
+
+| I want to… | Where to start |
+| --- | --- |
+| Open IE Mod during play | [First session](#first-session) |
+| Make the panel easier to read | [Profiles and text size](#profiles-and-text-size) |
+| Look up an item, check a variant or change a quantity | [Items](#find-and-add-an-item) |
+| Leave gear on the ground | [Inventory](#drop-items) |
+| Travel with all eleven companions or give banter time to play | [Party editor](#party-size-and-banter) |
+| Change one score or review a file of new scores | [Party editor and Characters](#character-attributes) |
+| Request a destination or check factions | [World](#world-and-travel) |
+| Inspect a stalled quest | [Journal](#journal-and-quests) |
+| Complete an upgrade or request an adventure | [Caed Nua](#caed-nua) |
+| Bind a key or cancel a pending command | [Shortcuts and Console](#commands-and-shortcuts) |
+
+## First session
+
+1. At the title screen, click **IE Mod options** in the top right, press **Ctrl+F10** with BepInEx alone or click the controller’s **right stick**. In the [two-loader setup](UMM-COEXISTENCE.md), use **Ctrl+F11** for IE Mod.
+2. Select **Enable IE Mod** each time you launch the game. Select **Controls → IE Mod language** if you want a different menu language. **Save preferences** keeps your choices for future sessions.
+3. Load a save. During exploration, open the game’s **Options** screen first, then open **IE Mod options** the same way you did at the title screen. Close both windows to resume play.
+
+Hover over a control or move focus to it for help. With a controller, use the shoulder buttons to switch categories and the D-pad to navigate. Press Right from a category to enter its settings. [All keyboard and controller inputs](../INSTALL.md#open-and-navigate-the-options)
+
+For **Items** and **Party editor**, finish dragging any item and close the inventory, stash, loot, crafting, store and character creation windows first. Leave combat, conversations and cutscenes before using the editors. Trial of Iron blocks edits that require a separate recovery save.
+
+When **Review changes** appears, read the target, current value, new value and consequences. Choose **Cancel** to leave the proposed change unapplied or **Confirm change** to proceed. If the target changes, inspect it again. Some settings take effect immediately, including the exploration toggles under **World**.
+
+## Profiles and text size
+
+Open **Profiles** and note the summary under **Active settings**. To start from your current choices, select **Reset draft to active settings**, then adjust **Text scale** and **Interface scale**. To try a preset, choose **Reading**. It sets text to 120%, interface to 110% and camera shake suppression on.
+
+**Check the entire draft.** A preset also supplies values for healing, XP, speed, walking and scouting. Choose **Review profile**, compare the two summaries, then confirm. To change the window’s position, size or opacity separately, use the [window controls](../FEATURES.md#configuration-window).
+
+| Goal | Action |
+| --- | --- |
+| Keep a reusable preset | Enter a **Profile name**, choose **Store named profile** and confirm. Save preferences to keep the list. You can store up to 16 profiles. |
+| Apply a saved choice | Select the saved profile to load its draft, then **Review profile** and confirm. Save preferences for the next launch. |
+| Transfer one draft between installations | Back up any existing `GameplayProfile.xml` beside the mod DLLs. Choose **Export draft to GameplayProfile.xml** and confirm. With the game closed, copy that file to the other plugin folder. There, use **Import GameplayProfile.xml into draft** and review it before applying. |
+
+Set **Auto-heal below** to 0% to stop automatic healing and **Party XP awards** to 100% for the usual awards. Changing these settings leaves earlier gains in your playthrough.
+
+## Find and add an item
+
+1. Open **Items**. Search by name, game ID or category. For example, try `ingredients` with **Equipment only** cleared. Leave **Index display names while this panel is open** enabled while the list fills in. If you know the ID, enter it and select **Open exact item ID**.
+2. Select a result and check its description and ID. For equipment, **Switch variant** selects a related version the game provides. Check the ID again before continuing.
+3. For an ordinary editable item, enter how many to add or remove, from 1 to 99. For example, if you have three and want five, enter **2** and choose **Review addition**.
+4. Check that the review shows three becoming five. For a practice run, choose **Cancel**. To keep the change, confirm once and read the resulting count. Check party bags, crafting inventory and the stash for the new items. Adding an item can trigger pickup events.
+
+**Review removal** destroys matching accessible items. The panel excludes worn gear, quick slots and inactive companions from the count. Some records allow inspection only. See [item restrictions](FAQ.md#why-can-i-see-an-item-but-not-change-it).
+
+To look for an item in the world, select **Reveal acquisition sources and story spoilers**, then **Check merchant stock and containers in this area**. The results cover active shops and containers here, plus a few known story rewards. An empty search leaves other areas and future random loot unexplored.
+
+## Drop Items
+
+To leave an item on the ground, use the game’s inventory. Confirming removal on the **Items** page destroys the selected quantity.
+
+1. In IE Mod, open **Inventory** and enable **Show Drop Items button (opens an empty ground container)**. Select **Save preferences** if you want to keep the setting.
+2. Return to exploration outside combat. Use keyboard and mouse, select a character and open the game’s inventory.
+3. Click **Drop Items** below **Craft**. The empty container opens at the selected character’s feet. Move only the items you want to leave.
+
+The setting makes the button available. The click opens the container. If you switched from a controller, reopen inventory with the mouse. [Troubleshooting](Troubleshooting.md)
+
+## Party size and banter
+
+**Choose one party-size mod.** If Gather Your Party is loaded, it controls the roster. For IE Mod’s own expansion, start without Gather Your Party and keep a separate save with six or fewer active characters.
+
+1. At the title screen, enable IE Mod. Under **Party editor**, turn on **Allow up to 12 active party members**, review it and select **Confirm change**.
+2. Look for the confirmation **Active party limit set to 12.** Select **Save preferences**. On later launches, enable IE Mod at the title screen and check that expansion is selected. If a warning says expansion is unavailable, leave the expanded save unloaded.
+3. Load your game and use **Party Management** to move recruited companions into the active party. The twelve slots include the Watcher. Check both rows and save in a new slot.
+
+Before turning expansion off, move the extra members to reserve while expansion is active, save the reduced party in a new slot and follow the [removal steps](../INSTALL.md#before-disabling-or-removing-the-mod).
+
+For banter, select **Wait for a quiet moment for native banter** in **Party editor**. Close the menus and unpause. Eligible exchanges can wait through interruptions. The game chooses when a conversation can start and who speaks. This setting also works with six or fewer members.
+
+## Character attributes
+
+**For one character**, open **Party editor** in a loaded game. Select a conscious member of the active party and choose an attribute. The first number is the base score. The second includes modifiers. Enter a different whole number for the base, then select **Review attribute change**. Check the name and value before confirming. **Reset draft to current score** discards unconfirmed input.
+
+Use **Browse class abilities** or **Browse talents** to inspect the selected character’s options. Learn eligible abilities on the game’s level-up screen.
+
+**For a file of changes**, use **Characters**. A later import can overwrite a score you changed by hand.
+
+1. For a manual trial, clear **Automatically import base attributes** before enabling custom stats. Choose **Stat file format**, **Character scope** and the file path. Use **Select file** after editing the path. [File formats and templates](../FEATURES.md#using-custom-data)
+2. Turn on **Enable custom character attributes and skill bonuses** and check the file, scope and automatic import settings in the review. Confirm only if those rules are right for this playthrough.
+3. In a loaded game, choose **Review file and attribute changes**. Compare every matching character’s scores before confirming. If the file or party changes, start the review again.
+
+Importing base scores can affect future saves. Rewrite JSON skill bonuses apply while the feature is active. With automatic import enabled, later loads or restores can apply base scores without another manual review.
+
+## World and travel
+
+Open **World → Destinations**. Find an unlocked location reachable from your current area. Select **Review destination**, check the route and confirm. **Next exit** shows the pending destination.
+
+Use a normal area exit that opens the travel map within five minutes. Check the game’s travel prompt before accepting. Travel can advance time, trigger events and create autosaves. To withdraw the request before leaving, return to **Destinations → Cancel travel request**. If the request expires or the route is unavailable, use the game’s map.
+
+- **Reputation** records positive and negative points separately. Selecting **Negative** and **+1** adds a negative point. It leaves positive points intact.
+- **Team relationships** changes how the party and another loaded team treat each other. Check both directions in the review. Hostility can start combat or block a quest.
+- For trap detection and loot reach, see [exploration settings](../FEATURES.md#party-and-exploration-options).
+
+## Journal and quests
+
+Open **Journal → Quests** and search by name or ID. Check the current objective. **Include completed quests** broadens the list. **Show authored conditions and journal notes (spoilers)** reveals details that may give away story events.
+
+For an active quest, **Review normal quest advancement** asks the game to check its usual requirements after you confirm. An unmet objective can remain unchanged. A valid transition can grant a reward, fail a quest or trigger other story changes. **Show note** and **Hide note** change journal state and can persist in saves.
+
+**Global variables** exposes existing story values. A change can affect later encounters. If you only want to understand an objective, stay on the quest page. [Journal limits](../FEATURES.md#work-safely-with-the-new-pages)
+
+## Caed Nua
+
+Unlock the stronghold through the story, then open **Caed Nua** during exploration. Check the current turn and available funds before making a change.
+
+| Task | Steps |
+| --- | --- |
+| Build an upgrade | In **Construction**, pick an available **Build upgrade**. Check the cost and confirm. The game charges the full price. For work already underway, review **Halve remaining build time** or **Complete construction now**. Check that the upgrade is complete before starting another. |
+| Request an adventure | After restoring the main keep, open **Adventures**, choose a tier and select **Review adventure tier**. Leave **Repeat this tier until disabled** clear for a single offer. Confirm and wait for the game’s next eligible offer. |
+| Prioritize a visitor | Open **Visitors** after restoring the main keep. Select each visitor in order and confirm each choice. Check the numbered queue. [Visitor eligibility and Azzuro](../FEATURES.md#visitor-priority) |
+| Check the schedule | Open **Pending events**. Turn numbers show when events are due. Timers show remaining game seconds. The game can process earned stronghold turns even while paused. |
+
+Stronghold preferences carry across saves. Review visitor order and adventure tier before switching campaigns. Keep your pre-change save to recover spent funds or reverse saved outcomes.
+
+## Commands and shortcuts
+
+In **Shortcuts**, assign an unused keyboard key to a movement action such as **Toggle walking**. Resolve any displayed conflicts and select **Save preferences**. Close the menus and try the key during exploration.
+
+When a console command or shortcut displays **Review changes**, read the target, effect and recovery advice. To proceed, repeat the identical command or release and press the same key again within **30 seconds** in the same context. Use `IECancelReview` or let the request expire to cancel. A changed target or request can produce a new review. On-screen edits have their own **Cancel** and **Confirm change** buttons.
+
+[Feature reference](../FEATURES.md) · [Compatibility and test coverage](COMPATIBILITY.md) · [Recovering a save](Save-Recovery.md)

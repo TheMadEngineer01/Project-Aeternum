@@ -1,12 +1,16 @@
-# Install IE Mod: Definitive Edition 2.0.0
+# Install IE Mod: Definitive Edition 2.0.1
+
+[First install](#install) · [Upgrade](#update-or-reinstall) · [Keyboard and controller](#open-and-navigate-the-options) · [Remove safely](#before-disabling-or-removing-the-mod) · [Troubleshooting](Documentation/Troubleshooting.md)
 
 ## Before you start
 
-Use a separate manual save and retain it outside the normal autosave rotation. Stronghold hires, spending, XP, discoveries, quest edits, lost items and script consequences can survive removal of the plugin. For a rollback, restore the earlier mod folder with its own preferences and reload the earlier save. Keep that checkpoint separate from saves you make after editing.
+Keep a manual save outside the autosave rotation. Back up your plugin folder, XML files and custom data with the game closed. Back up native game preferences separately. A saved game cannot restore deleted preferences. [Upgrading an existing installation](#update-or-reinstall)
+
+Stronghold hires, spending, XP, discoveries, quest edits, lost items and script consequences can survive removal of the plugin. For rollback, close the game and move the new plugin folder outside the loader. Restore the previous plugin, its settings and any changed external files, then load your pre-edit save. Never open an expanded save with an incompatible party limit.
 
 ## Download the Windows installation ZIP
 
-Open the [Nexus Mods Files tab](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) and select the **2.0.0** Main file, `IE-Mod-Definitive-Edition-2.0.0-PoE-3.10.zip`. Check the listed version before downloading.
+Open the [Nexus Mods Files tab](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) and select the **2.0.1** Main file, `IE-Mod-Definitive-Edition-2.0.1-PoE-3.10.zip`. [Check the filename and checksum](Documentation/Release-Version.md) before installing.
 
 The standard installation requires no scripts. The optional coexistence tool is supplied separately in the developer source package.
 
@@ -38,7 +42,7 @@ The [GitHub source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/rel
            Localization/
    ```
 
-5. Start the game the same way. At the title screen, open **IE Mod options**, select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
+5. Start the game the same way. At the title screen, open **IE Mod options** and check that the footer shows **IE Mod 2.0.1**. Select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
 
 The official BepInEx Windows x64 ZIP has SHA-256 `6C57A714A892EFB4E9E1FEF63D608A3391F30EC984031C465404E4EE381A0755`. Compare the checksum with the official release record if needed. [Official asset checksums](https://github.com/BepInEx/BepInEx/releases/expanded_assets/v5.4.23.6)
 
@@ -69,7 +73,7 @@ File path fields can open the game's on-screen keyboard where available, with ke
 
 These settings start off. After enabling IE Mod at the title screen, choose the settings you want and select **Save preferences**. For a first trial, keep an earlier manual save and use another slot.
 
-1. **Up to 12 active members.** Use one party-size mod. If Gather Your Party is loaded, leave IE Mod’s party expansion off. To use IE Mod’s expansion on its own, open **Party editor → Allow up to 12 active party members** at the title screen, review the change and select **Confirm change**. Before loading an expanded party, check that the panel says **Active party limit set to 12.** If the option is unavailable, stop and check for another party-size mod. Start with a six-member save and add companions through the game’s party management screen. On every later launch, enable IE Mod and check the setting before loading that party.
+1. **Up to 12 active members.** Use one party-size mod. If Gather Your Party is loaded, leave IE Mod’s party expansion off. To use IE Mod’s expansion on its own, open **Party editor → Allow up to 12 active party members** at the title screen, review the change and select **Confirm change**. After you confirm the change, look for **Active party limit set to 12.** If the option is unavailable, stop and check for another party-size mod. Start with a six-member save and add companions through the game’s party management screen. On later launches, enable IE Mod, check that the expansion setting is on and check for conflict warnings before loading that party. The confirmation message appears when you change the limit.
 2. **Companion conversations.** Under **Party editor**, select **Wait for a quiet moment for native banter** to defer eligible conversations during interruptions. This works with the standard party limit.
 3. **Trap detection.** Under **World**, select **Use scouting detection for traps**. Ordinary skill and visibility checks still apply.
 4. **Loot distances.** Under **World**, choose **Extend nearby area loot by 2 m** for grouping, **Extend loot interaction reach by 1 m** for opening a pile, or both. [Which drops qualify](FEATURES.md#party-and-exploration-options)
@@ -85,7 +89,7 @@ The mod uses artwork from your installed game. To use custom button sheets or po
 ## Update or reinstall
 
 1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, any exported `GameplayProfile.xml`, `WindowLayout.xml`, `Custom`, and any language packs you added or edited. If you use both Steam and GOG, back up and restore each installation's files independently.
-2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the 2.0.0 package in the same game folder using the steps above.
+2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the 2.0.1 package in the same game folder using the steps above.
 3. With the game still closed, restore your backed-up preferences, window layout, and custom files to the new mod folder. Restore added language packs under `Localization`. If you edited a bundled pack, apply your edits to the new copy so it retains the current keys and formatting arguments. Launch the game and check your saved settings and window layout.
 
 Earlier preferences that selected a bundled legacy button sheet or portrait frame will use the game's artwork after migration. Your HUD positions, orientations, and unrelated settings carry over.
@@ -96,7 +100,7 @@ Earlier preferences that selected a bundled legacy button sheet or portrait fram
 
 **Keep your original manual save.** If IE Mod controls your party size, follow the steps below before removing the plugin. If Gather Your Party controls it, follow that mod’s instructions for its roster.
 
-Before disabling other saved options, reduce any raised hireling count with the game’s dismissal interface and restore the native limit. Remove excess wizard preparations before reverting to the four-slot rule. Clearing a visitor queue leaves existing visitors in place. [Settings that affect a save](FEATURES.md#settings-that-affect-a-save)
+Dismiss excess Caed Nua hirelings with the game’s dismissal interface before restoring the native limit of eight. Hired adventurers have a separate limit under **Progression**. Remove excess wizard preparations before reverting to the four-slot rule. Clearing a visitor queue leaves existing visitors in place. [Settings that affect a save](FEATURES.md#settings-that-affect-a-save)
 
 1. Keep IE Mod and party expansion active. Open **Party Management** and move extra members to reserve. Check that six or fewer characters are active.
 2. Save in a **new slot** and return to the title screen. Keep your earlier checkpoint.
@@ -104,7 +108,7 @@ Before disabling other saved options, reduce any raised hireling count with the 
 4. To remove the plugin, disable IE Mod and close the game. Move `NewIEMod.Diagnostics` outside `BepInEx/plugins`.
 5. Restart and load the **reduced save**. Check the active party, reserves and any animal companion before continuing. Use your pre-edit checkpoint to undo saved changes.
 
-On Steam and standalone GOG, tests reduced a seven-member party to six, loaded the reduced save without IE Mod, exchanged a companion with one in reserve and reloaded that new save. Direct removal above six and a full reduction from twelve to six remain untested. [Verification and remaining issues](Documentation/COMPATIBILITY.md#200-verification-scope)
+In 2.0.0 testing on Steam and standalone GOG, testers reduced a seven-member party to six, loaded the reduced save without IE Mod, exchanged a companion with one in reserve and reloaded that new save. A pre-release check also covered a twelve-to-six reduction. Keep IE Mod active until the roster has been reduced and saved. Direct removal above six remains unqualified. [Verification and remaining issues](Documentation/COMPATIBILITY.md#200-verification-scope)
 
 ## Remove or troubleshoot
 
@@ -114,3 +118,5 @@ On Steam and standalone GOG, tests reduced a seven-member party to six, loaded t
 - If a previously configured UMM profile or overlay fails verification, generate a fresh overlay from a clean copy of your game using the [coexistence guide](Documentation/UMM-COEXISTENCE.md).
 
 For project license information and upstream credits, see [Licensing and attribution](ATTRIBUTION.md).
+
+[Try the player guide](Documentation/User-Guide.md) · [Save recovery](Documentation/Save-Recovery.md) · [FAQ](Documentation/FAQ.md) · [Home](README.md)

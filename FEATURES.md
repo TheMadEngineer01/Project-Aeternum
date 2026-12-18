@@ -1,4 +1,17 @@
-# IE Mod: Definitive Edition 2.0.0 features
+# IE Mod: Definitive Edition 2.0.1 features
+
+[Player walkthroughs](Documentation/User-Guide.md) · [All categories](#options-by-category) · [Party size](#party-and-exploration-options) · [Drop Items](#drop-items) · [Stronghold](#caed-nua) · [Save recovery](Documentation/Save-Recovery.md)
+
+## Reviewing changes in 2.0.1
+
+Make a separate manual save before changing characters, the party, items, quests or time. Keep copies of your settings, data files and native game preferences separately. A save cannot restore deleted preferences or external files.
+
+- In **Characters**, check the scope and file before enabling or changing an import policy. An enabled automatic policy can apply later without asking about each character. Switch automation off before a reload if you want to inspect the original scores first.
+- For a manual import, choose **Review file and attribute changes**. Check the proposed scores against the current party before selecting **Confirm change**. Cancel to leave them alone. Review again if the file or party changes.
+- When a console command or shortcut displays a review, read the target, effect and recovery instructions. To proceed, repeat the identical command or release and press the same shortcut again within 30 seconds in the same context. A different request replaces this pending review. Use `IECancelReview` or let it expire to abandon it. The toolkit's on-screen confirmation is separate.
+- Pause when reviewing time or other changing values. Changed conditions can invalidate a request. If a batch or native operation only partly succeeds, check the result before retrying. Restore the prior save and any changed external files if needed. Avoid deleting preferences without a verified backup. The game does not expose every stored value for review.
+
+## Options by category
 
 The Definitive Edition carries forward features from the original IE Mod, its BluesKutya continuation, and SiliconMage's IE Mod Rewrite. **IE Mod Options** groups the modern controls in nineteen categories. You can open it from the title screen or from the game's **Options** window with a save loaded. Most changes are opt-in, and fresh preferences use the game's defaults. [Installation](INSTALL.md) · [Changelog](CHANGELOG.md)
 
@@ -77,6 +90,10 @@ Enable IE Mod for the current session. Under **Inventory** in IE Mod Options, se
 
 With keyboard and mouse active, leave the options screen, select a party member, and open the game's inventory outside combat. Click **Drop Items** below **Craft** to open an empty container at the character's feet. Move only the items you want to leave. The button is available during exploration with either combat mode selected and is hidden while controller input is active. If you were using a controller, switch back to the mouse and reopen inventory. The setting enables the button. Click the button to open the window.
 
+![Drop Items window with an empty ground container above the selected character’s inventory](Documentation/Images/05-Drop-Items.png)
+
+*IE Mod 2.0.0, mouse inventory. The upper grid is the ground container. The lower grid shows what the selected character carries.*
+
 ## Settings that affect a save
 
 - **Wizard preparations.** Remove excess grimoire preparations in the editor before returning to **Game default**. Loading a save with the option or mod disabled follows the game's four-slot rule and can discard extra preparations.
@@ -89,7 +106,7 @@ With keyboard and mouse active, leave the options screen, select a party member,
 
 1. In **Characters** or **Abilities**, select the format and use a path relative to `BepInEx/plugins/NewIEMod.Diagnostics`. Keep file customization disabled while setting up a new ability file.
 2. Use a file under the mod's `Custom` folder. Use the template button to create an empty file at a new path. Character defaults use `Custom/companionStats.json`. The two ability formats default to `Custom/abilityMods.json` and `Custom/abilitydata.xml`.
-3. Edit the file, enable the relevant option, and use **Reload file and apply attributes now** in Characters or **Reload file and apply** in Abilities to validate and apply changes. Invalid ability input leaves the previous valid configuration active.
+3. Edit the file, enable the relevant option, and use **Review file and attribute changes** followed by **Confirm change** in Characters or **Reload file and apply** in Abilities to validate and apply changes. Invalid ability input leaves the previous valid configuration active.
 
 The original attack XML matches exact prefab names. Runtime edits reach owned scene instances, including secondary areas created during impact. The game previews the shared prefab's original values before that area is spawned. Named and all-attack exports go to the BepInEx log. Rewrite JSON applies to the ability and talent definitions handled by its runtime path.
 
@@ -103,6 +120,8 @@ Use your own compatible button sheet or portrait frame to change the artwork. Pl
 
 Windows x64 Pillars of Eternity **3.10.0.90434** supports the same IE Mod plugin on standalone GOG and Steam app `291650`, build `26435298`. **BepInEx 5.4.23.6** runs IE Mod in both the standard and optional UMM setups. [Supported profiles and tested behavior](Documentation/COMPATIBILITY.md)
 
-Live testing on both storefronts included a twelve-member party in part of a turn-based encounter with **Turn-Based Mode Overhaul 1.2.2**. In separate exploration sessions with **Gather Your Party 2.0.3** also loaded, Gather Your Party retained roster control. See the [test matrix and remaining issues](Documentation/COMPATIBILITY.md#200-verification-scope).
+During **2.0.0 testing** on Steam and standalone GOG, testers played through part of a turn-based encounter with a twelve-member party and **Turn-Based Mode Overhaul 1.2.2**. In separate exploration sessions with **Gather Your Party 2.0.3** also loaded, Gather Your Party retained roster control. See the [test matrix and remaining issues](Documentation/COMPATIBILITY.md#200-verification-scope).
 
 When Turn-Based Mode Overhaul owns elapsed initiative in turn-based combat, IE Mod defers its timer-free Spiritshift and manual return behavior to the native or Overhaul implementation. Your IE Mod preference is retained for when those conditions clear. [Optional coexistence setup](Documentation/UMM-COEXISTENCE.md)
+
+[Verification by version](Documentation/Verification.md) · [Frequently asked questions](Documentation/FAQ.md) · [Home](README.md)

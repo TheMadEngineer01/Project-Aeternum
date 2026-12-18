@@ -103,7 +103,7 @@ namespace NewIEMod
             { "Create empty template if file is absent", "Create a starter character stat file in the selected format if the path does not already contain one." },
             { "Automatically import base attributes after completed area/save loads", "Reapply base attributes from Original XML when a supported area or save load finishes." },
             { "Automatically import base attributes after restores, recruitment and completed area loads", "Reapply Rewrite JSON base attributes after native restoration, recruitment or a completed area load." },
-            { "Reload file and apply attributes now", "Read the configured file and apply it to matching characters now. Imported base values can persist in saves." },
+            { "Review file and attribute changes", "Review matching characters before applying the file. Imported base values can persist in saves." },
 
             // Disposition
             { "NPC priest / paladin bonuses", "Choose who gets disposition-based Holy Radiance and Faith and Conviction bonuses. Historical scope includes non-party priests and paladins." },

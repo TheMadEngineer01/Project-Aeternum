@@ -1,5 +1,13 @@
 # IE Mod: Definitive Edition changelog
 
+## 2.0.1 for Pillars of Eternity 3.10.0.90434
+
+- Preview and cancel manual character imports. A changed file or party can invalidate a pending review. Check automatic import rules before enabling them.
+- Confirm selected commands and shortcuts by repeating the same request within 30 seconds. Use `IECancelReview` to cancel a pending request. [Review and recovery](FEATURES.md#reviewing-changes-in-201)
+- Recheck spell tiers and ownership before replenishment. Recheck soulbound item targets between increments and require the game clock to advance before awarding a dependent stronghold turn.
+- Update all eight bundled language packs from 1,018 to 1,062 entries each. [Merge custom translations by key](Documentation/Localization.md).
+- Added [player walkthroughs](Documentation/User-Guide.md), a [FAQ](Documentation/FAQ.md), [troubleshooting](Documentation/Troubleshooting.md) and a [recovery checklist](Documentation/Save-Recovery.md) for saves and external preferences.
+
 ## 2.0.0 for Pillars of Eternity 3.10.0.90434
 
 - Added Profiles, Items, Party editor, World, Journal and Caed Nua to the existing options window. See [how to use them](FEATURES.md#work-safely-with-the-new-pages).

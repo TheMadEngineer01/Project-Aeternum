@@ -1,6 +1,22 @@
 # Compatibility and verification
 
-IE Mod: Definitive Edition 2.0.0 supports **Pillars of Eternity 3.10.0.90434 on Windows x64 with Unity Mono**. The same IE Mod files serve the two verified storefront profiles. [Standard installation](../INSTALL.md)
+IE Mod: Definitive Edition 2.0.1 supports **Pillars of Eternity 3.10.0.90434 on Windows x64 with Unity Mono**. The same files serve the two storefront profiles. [Standard installation](../INSTALL.md)
+
+[Supported builds](#supported-profiles) · [Party size](#choosing-a-party-size-mod) · [What was tested](Verification.md) · [If startup fails](Troubleshooting.md)
+
+## 2.0.1 verification scope
+
+On Steam and standalone GOG, the 2.0.1 release checks covered BepInEx registration, the options window, loading a copied real-time save and changing the mod language. Both games exited normally. The final documentation update retained all 23 installed files byte for byte. The earlier combat and controller checks have their own scope below.
+
+During development, real-time tests on both storefronts covered character import and recovery, clock changes and language switching. In a separate setup with both loaders, Gather Your Party 2.0.3 controlled the roster alongside Turn-Based Mode Overhaul 1.2.2. Both mod interfaces and the empty Drop Items window opened. The earlier turn-based combat sample below belongs to 2.0.0.
+
+With IE Mod controlling the party, pre-release tests reduced twelve members to six on both storefronts. New sessions without IE Mod reopened the reduced saves and recalled all six reserves in groups. Reduce the party before removal. Loading more than six active members without a compatible party-size mod remains unverified.
+
+### Known game diagnostics
+
+On both storefronts, the game logged character cleanup exceptions and stored companion asset warnings even without BepInEx or IE Mod. The comparison used a late-game save with prior mod history and an earlier save. It did not establish the exact cause, rule out a change in frequency or establish that every symptom is harmless. If a companion disappears or you see a failure during play, keep your earlier save and report the area, party size and steps to reproduce.
+
+## Supported profiles
 
 | Game installation | Standard loader | Optional coexistence |
 | --- | --- | --- |
@@ -70,3 +86,5 @@ The final 1.2.0 smoke tests covered the standard BepInEx setup, title and menu b
 ## If a profile check fails
 
 The game version shown at the title screen is one check. IE Mod also verifies the game and loader files, the selected storefront profile, and the loaded HarmonyX assembly. If the log reports a mismatch, restart after restoring the specified game and loader files. For coexistence, generate a fresh overlay from a clean game copy.
+
+[Save and recovery guide](Save-Recovery.md) · [Home](../README.md)

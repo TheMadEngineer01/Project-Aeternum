@@ -134,8 +134,20 @@ namespace NewIEMod
         {
             GUILayout.Label(Loc.Text("Review changes"), GUI.skin.box);
             GUILayout.Label(Loc.Text(change.Action) + "  ·  " + Loc.Text(change.Target));
-            GUILayout.Label(Loc.Text("Current value") + "  " + Loc.Text(change.Before));
-            GUILayout.Label(Loc.Text("New value") + "  " + Loc.Text(change.After));
+            // A character import can contain hundreds of records. Keep each row
+            // within its own Unity text mesh, inside the existing scroll view.
+            if (change.Tab == 4)
+            {
+                GUILayout.Label(Loc.Text("Current value"));
+                foreach (var line in change.Before.Split('\n')) GUILayout.Label(line);
+                GUILayout.Label(Loc.Text("New value"));
+                foreach (var line in change.After.Split('\n')) GUILayout.Label(line);
+            }
+            else
+            {
+                GUILayout.Label(Loc.Text("Current value") + "  " + Loc.Text(change.Before));
+                GUILayout.Label(Loc.Text("New value") + "  " + Loc.Text(change.After));
+            }
             GUILayout.Label(Loc.Text(change.Consequences));
             if (!change.Preference)
                 GUILayout.Label(Loc.Text("Make a separate manual save first. To recover, reload that save. Removing IE Mod cannot undo changes stored in a save."));
@@ -167,7 +179,7 @@ namespace NewIEMod
             }
         }
 
-        internal static void Draw(int tab)
+        internal static bool DrawPending(int tab)
         {
             if (Event.current.type == EventType.Layout)
             {
@@ -176,7 +188,14 @@ namespace NewIEMod
                 layoutMessage = message;
             }
             if (!String.IsNullOrEmpty(layoutMessage)) GUILayout.Label(layoutMessage, GUI.skin.box);
-            if (layoutReview != null) { DrawReview(layoutReview); return; }
+            if (layoutReview == null) return false;
+            DrawReview(layoutReview);
+            return true;
+        }
+
+        internal static void Draw(int tab)
+        {
+            if (DrawPending(tab)) return;
             if (tab == 13) { ToolkitProfiles.Draw(); return; }
             if (!ModMain.Active) { GUILayout.Label(Loc.Text("Enable IE Mod to use these tools.")); return; }
             if (tab == 15 && !GameState.IsInGameSession) PartyFeatures.Draw();

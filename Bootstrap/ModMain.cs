@@ -341,6 +341,7 @@ namespace NewIEMod
                 ConsoleRegistration.Disable,
                 () => DebugTools.Apply(false),
 #if BEPINEX
+                () => ConsoleReview.Cancel(),
                 Toolkit.Disable,
                 PartyFeatures.Disable,
                 DetectionFeatures.Disable,
@@ -372,6 +373,7 @@ namespace NewIEMod
             // Observer exceptions must never escape into the game or its save/level logic.
             foreach (var refresh in new KeyValuePair<string, Action>[] {
 #if BEPINEX
+                new KeyValuePair<string, Action>("command review", () => ConsoleReview.Cancel()),
                 new KeyValuePair<string, Action>("toolkit", Toolkit.Reset),
 #endif
                 new KeyValuePair<string, Action>("appearance", AppearanceFeatures.RefreshLoadedWorld),
@@ -401,6 +403,7 @@ namespace NewIEMod
             GUILayout.Label(Loc.Text(status));
 #if BEPINEX
             if (settingsTab >= 13) { Toolkit.Draw(settingsTab); return; }
+            if (settingsTab == 4 && Toolkit.DrawPending(settingsTab)) return;
             if (settingsTab == 0) DrawLanguage();
 #endif
             if (settingsTab != 0)
@@ -566,13 +569,14 @@ namespace NewIEMod
         {
             return settings != null && ConfigureAdvanced(settings.UI, value);
         }
-        public static bool ConfigureCharacters(CharacterSettings value)
+        public static bool ConfigureCharacters(CharacterSettings value) { return ConfigureReviewedCharacters(value, null); }
+        internal static bool ConfigureReviewedCharacters(CharacterSettings value, CharacterStatEntry[] expected)
         {
             if (settings == null || session == null || value == null) return false;
             try
             {
                 var requested = value.Clone(); requested.Validate();
-                if (session.Active) { VerifyRuntime(); CharacterFeatures.Apply(requested, true); }
+                if (session.Active) { VerifyRuntime(); CharacterFeatures.ApplyChecked(requested, true, expected); }
                 settings.Characters = requested;
                 return true;
             }

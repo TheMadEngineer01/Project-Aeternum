@@ -2,11 +2,18 @@
 
 IE Mod runs under BepInEx. This optional setup lets the verified Windows x64 GOG and Steam installations of Pillars of Eternity **3.10.0.90434** use **BepInEx 5.4.23.6** and **Unity Mod Manager 0.33.4** in Assembly mode together. The verified Steam build is **26435298**. Both storefronts use the same IE Mod files, including the XML language packs. [Supported profiles and verification](COMPATIBILITY.md)
 
-**Only using BepInEx?** Skip this guide. The standard player ZIP requires no scripts. For coexistence, use `Tools/New-VerifiedUmmOverlay.ps1` from the [2.0.0 source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/releases).
+**Only using BepInEx?** Skip this guide. The standard player ZIP requires no scripts. For coexistence, use `Tools/New-VerifiedUmmOverlay.ps1` from the [2.0.1 source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/releases).
+
+## Check the shortcuts
+
+| Where you are | IE Mod | Unity Mod Manager |
+| --- | --- | --- |
+| Title screen or the game’s Options screen with both loaders | **Ctrl+F11** | **Ctrl+F10** by default |
+| Same screens with BepInEx alone | **Ctrl+F10** | Unavailable |
 
 ## Choosing a party-size mod
 
-Both configurations below ran in the game on Steam and standalone GOG with BepInEx and UMM. Obtain any additional mods separately.
+During 2.0.0 testing, both configurations below ran in the game on Steam and standalone GOG with BepInEx and UMM. Obtain any additional mods separately.
 
 | If you want to use | Setup and tested scope |
 |---|---|
@@ -37,3 +44,5 @@ Keep a separate six-member save. The twelve-member tests sampled part of an enco
 Let the title menu finish loading and focus the game window before using either shortcut. With a game in progress, open the game’s **Options** screen first. If another binding conflicts, use the **IE Mod options** button.
 
 A profile or checksum refusal means at least one selected input differs from the verified setup. Retry with the specified archive and a clean copy of the supported game. To return to standard BepInEx, launch the clean installation you kept for rollback.
+
+[Check a download](Release-Version.md) · [Troubleshooting](Troubleshooting.md) · [Home](../README.md)
