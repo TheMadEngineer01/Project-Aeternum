@@ -16,6 +16,12 @@ namespace NewIEMod
             internal string Scene;
             internal float Expiry;
             internal int FirstMapFrame = -1;
+#if BEPINEX
+            internal WatcherTravelBudget Budget;
+            internal UIWorldMapIcon Icon;
+            internal Guid Session;
+            internal int Loads;
+#endif
         }
 
         private static Route route;
@@ -47,7 +53,7 @@ namespace NewIEMod
             if (route != null)
             {
                 GUILayout.Label(Loc.Text("Next exit") + "  ·  " + route.Scene);
-                if (OptionsGui.Button("Cancel travel request")) route = null;
+                if (OptionsGui.Button("Cancel travel request")) ResetTravel();
                 return;
             }
             if (!world || !manager || world.LoadedMaps == null || GameState.Instance.CurrentMap == null)
@@ -63,15 +69,26 @@ namespace NewIEMod
             if (origin.SceneName == destination.SceneName) { GUILayout.Label(Loc.Text("Current area")); return; }
             if (destination.Visibility != MapData.VisibilityType.Unlocked)
             { GUILayout.Label(Loc.Text("Locked destination")); return; }
+#if BEPINEX
+            DrawTravelRate(destination);
+#endif
             if (!OptionsGui.Button("Review destination")) return;
             var trip = new Route { World = world, Origin = origin, Destination = destination,
                 Scene = destination.SceneName, Player = GameState.s_playerCharacter };
             if (!Eligible(trip) || !Connected(manager, trip))
             { Toolkit.Status(Loc.Text("No native route from this area.")); return; }
+            string duration = String.Empty;
+#if BEPINEX
+            duration = WatcherGameplay.TravelWarning(manager, origin, destination);
+            if (!PrepareTravelBudget(trip, manager, ref duration))
+            { Toolkit.Status(Loc.Text("This travel time cannot be adjusted. Choose 100% to use the normal duration.")); return; }
+            // The review owns the rate now. Even a cancelled review cannot carry it forward.
+            travelPercent = 100;
+#endif
             Toolkit.Review(Loc.Text("Next exit"), trip.Scene, MapLabel(origin), MapLabel(destination),
-                Loc.Text("This requests the normal travel prompt once. Travel advances time and can trigger events and autosaves."),
+                duration + Loc.Text("This requests the normal travel prompt once. Travel advances time and can trigger events and autosaves."),
                 () => route == null && Eligible(trip) && ReferenceEquals(Maps.Selected, destination) &&
-                    UIWorldMapManager.Instance == manager && Connected(manager, trip),
+                    UIWorldMapManager.Instance == manager && Connected(manager, trip) && TimeUnchanged(manager, trip),
                 () => {
                     trip.Expiry = Time.realtimeSinceStartup + 300f;
                     route = trip;
@@ -87,12 +104,34 @@ namespace NewIEMod
 
         private static void RejectRoute()
         {
-            route = null;
+            ResetTravel();
             Toolkit.Status(Loc.Text("Travel request expired or route unavailable. Use the normal travel map."));
+        }
+
+        private static void ResetTravel()
+        {
+            route = null;
+#if BEPINEX
+            travelPercent = 100;
+            travelSelection = null;
+            ClearTravelBudget();
+#endif
+        }
+
+        private static bool TimeUnchanged(UIWorldMapManager manager, Route trip)
+        {
+#if BEPINEX
+            if (trip.Budget != null) return CurrentTrip(trip) &&
+                manager.MasterLinks.TravelTimeBetween(trip.Origin, trip.Destination)?.TotalSeconds() == trip.Budget.Seconds;
+#endif
+            return true;
         }
 
         internal static void Update()
         {
+#if BEPINEX
+            UpdateTravelBudget();
+#endif
             var trip = route;
             if (trip == null) return;
             try
@@ -119,8 +158,19 @@ namespace NewIEMod
                     String.Equals(item.GetName(), trip.Scene, StringComparison.OrdinalIgnoreCase));
                 if (!icon || !icon.CanTravel || icon.GetComponentInParent<UIWorldMapIcons>() != manager.CurrentIconManager)
                 { RejectRoute(); return; }
+#if BEPINEX
+                if (trip.Budget != null)
+                {
+                    if (!TimeUnchanged(manager, trip) || !ArmTravelBudget(trip, icon))
+                    { RejectRoute(); return; }
+                }
+#endif
                 route = null;
                 icon.OnClick(icon.gameObject);
+#if BEPINEX
+                if (trip.Budget != null && !trip.Budget.Quoted)
+                { RejectRoute(); return; }
+#endif
                 Toolkit.Status(Loc.Text("Travel confirmation requested.") + "  ·  " + trip.Scene);
             }
             catch (Exception error)

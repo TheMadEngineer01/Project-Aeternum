@@ -1,9 +1,41 @@
 # IE Mod: Definitive Edition changelog
 
+## 5.0.0 · The Watcher's Toolkit
+
+This version brings the combat, inventory, equipment and interface changes from the 3.x and 4.x development checkpoints together in one release.
+
+- Added **Always reveal enemy defenses** under **Interface**. The optional display setting applies across encounters and uses current enemy values.
+- Fixed a local map timing issue that could discard a walking order just as the map closed. Input and route checks still apply.
+- Added fourteen session-only custom difficulty sliders. The game’s difficulty remains the baseline. Enemies and party members have separate controls, with individual and combined resets.
+- Added a check for overlapping damage and recovery settings and for other mods controlling the same difficulty methods.
+- Preserved eligible combatants’ wounded Health and Endurance percentages when their maximums change. Combat level changes affect combat calculations only.
+- Fixed paid retraining on supported class-converted companions and allowed a matching empty talent selection for eligible hired adventurers. Existing signature, identity and payment checks remain in place.
+- Updated difficulty labels and help in all eight languages. English fallback ships in the core assembly.
+
+- Added removable [local companion records](Documentation/Save-Recovery.md#companion-edits) for confirmed base scores. Matching checks use the exact save and companion. Existing name-based imports remain available.
+- Gave known requirements priority when the eight-line dialogue preview fills up. Optional consequence hints use the remaining space.
+- Preserved both startup and cleanup diagnostics if both operations fail.
+
+- Added optional [encounter loot recovery](Documentation/User-Guide.md#loot-recovery), including source review, filters and direct stash delivery. Automatic transfers start off.
+- Added a separate list of eligible keys and quest items with a manual backup acknowledgement and review.
+- Added recipient and capacity reviews, optional stash overflow, item provenance checks and more precise removal rules.
+- Added optional cleanup of eligible newly sold equipment. Keep Uniques starts enabled. Removing a sale ends buyback for that item.
+- Added a review for advancing an equipped, eligible soulbound item by one stage. Keep a checkpoint and close item inspection before reloading.
+- Added menu shortcut recovery, category search and pinning, compact presentation and reversible display controls.
+- Repositioned the action panel when enlarged game panels leave too little room for the native portrait row.
+- Fixed unified search selection when the previous category showed only equipment. Results now recheck their target before navigation.
+- Added filters and safeguards for exploratory movement, dialogue checks and party tools. Unsupported conditions stay with the game.
+- Excluded marked developer items and unreliable equipment copies from inventory orders. They remain available for inspection.
+- Added single Watcher deity and order checks under the optional identity setting. Movement bindings also reserve their keys against new shortcuts and cheat presets.
+- Expanded the eight language catalogs with the corresponding English fallback.
+- Strengthened roster checks and loader verification. Keep your save from before expansion and reduce to six with the mod enabled before removal.
+
+Keep a separate save before changing equipment, quest items or party membership. Check [verification limits](Documentation/Verification.md) before relying on automatic recovery during travel.
+
 ## 2.0.1 for Pillars of Eternity 3.10.0.90434
 
 - Preview and cancel manual character imports. A changed file or party can invalidate a pending review. Check automatic import rules before enabling them.
-- Confirm selected commands and shortcuts by repeating the same request within 30 seconds. Use `IECancelReview` to cancel a pending request. [Review and recovery](FEATURES.md#reviewing-changes-in-201)
+- Confirm selected commands and shortcuts by repeating the same request within 30 seconds. Use `IECancelReview` to cancel a pending request. [Review and recovery](FEATURES.md#reviewing-changes)
 - Recheck spell tiers and ownership before replenishment. Recheck soulbound item targets between increments and require the game clock to advance before awarding a dependent stronghold turn.
 - Update all eight bundled language packs from 1,018 to 1,062 entries each. [Merge custom translations by key](Documentation/Localization.md).
 - Added [player walkthroughs](Documentation/User-Guide.md), a [FAQ](Documentation/FAQ.md), [troubleshooting](Documentation/Troubleshooting.md) and a [recovery checklist](Documentation/Save-Recovery.md) for saves and external preferences.

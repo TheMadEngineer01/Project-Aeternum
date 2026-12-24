@@ -13,6 +13,7 @@ namespace NewIEMod
         public bool OneTooltip;
         public bool InstantHighlightTooltips;
         public bool WorldPartyTooltips;
+        public bool AlwaysRevealEnemyDefenses;
         public bool EnableCustomUI;
         public bool VerticalPartyBar;
         public bool HorizontalHud;

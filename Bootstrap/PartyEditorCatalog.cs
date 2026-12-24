@@ -13,13 +13,13 @@ namespace NewIEMod
     {
         private sealed class CatalogEntry
         {
-            internal string Id, Words, Category, MainAsset, Display;
-            internal bool Equipment;
+            internal string Id, Words, Category, MainAsset, Display, Description;
+            internal bool Equipment, Soulbound, KeyEligible;
 
             internal bool Matches(string query, bool equipmentOnly)
             {
                 return (!equipmentOnly || Equipment) && (Contains(Id, query) || Contains(Category, query) ||
-                    Contains(Display, query) || Contains(Words, query));
+                    Contains(Display, query) || Contains(Words, query) || (describeItems && Contains(Description, query)));
             }
         }
 
@@ -30,6 +30,9 @@ namespace NewIEMod
         private static readonly List<CatalogEntry> Results = new List<CatalogEntry>();
         private static MetadataScan scan;
         private static int names, missingNames, lastFrame = -1;
+        private static int detailed, missingDetails, nameFailures, duplicateKeys, inactiveContent;
+        private static bool describeItems, showCounters;
+        private static double peakLookupMs, latestLookupMs;
         private static string locale, itemSearch = "", quantity = "1";
         private static int itemPage;
         private static bool indexNames = true, equipmentOnly, showSources, refresh;
@@ -39,6 +42,11 @@ namespace NewIEMod
 
         private static void ResetItems()
         {
+            ResetOrders();
+            ResetSpecial();
+            ResetLookup();
+            unified = false;
+            findAll = "";
             selected = null;
             selectedPrefab = null;
             sceneSources = null;
@@ -130,7 +138,7 @@ namespace NewIEMod
 
         // Resolve one display name from a read-only prefab. Never instantiate the item or
         // unload a resource owned by the game. The index retains no asset references.
-        private static string ReadName(CatalogEntry entry)
+        private static string ReadName(CatalogEntry entry, bool details)
         {
             if (!ContentAvailable(entry) || !BundleReadable(entry)) return null;
             AssetBundle owned = null;
@@ -145,6 +153,11 @@ namespace NewIEMod
                     var prefab = owned.LoadAsset<GameObject>(entry.MainAsset.ToLowerInvariant());
                     item = prefab ? prefab.GetComponent<Item>() : null;
                 }
+                // Read the flag on the same native item before its temporary bundle is released.
+                if (item) entry.Soulbound = item.GetComponent<EquipmentSoulbind>() != null;
+                if (InventoryV3Plan.KeyCandidate(entry.Category))
+                    entry.KeyEligible = KeyDefinition(entry, item);
+                if (details && item) entry.Description = NativeLabel(item.DescriptionText);
                 return ItemTitle(item);
             }
             finally { if (owned) owned.Unload(true); }
@@ -169,7 +182,7 @@ namespace NewIEMod
         private sealed class MetadataScan
         {
             internal readonly ConcurrentQueue<CatalogEntry> Rows = new ConcurrentQueue<CatalogEntry>();
-            internal volatile int Total, Done, Skipped;
+            internal volatile int Total, Done, Skipped, OutsideScope;
             internal volatile bool Complete, Cancelled;
 
             // A worker owns only this scan's bounded, read-only directory walk. The main
@@ -191,7 +204,8 @@ namespace NewIEMod
                         try
                         {
                             var row = ReadEntry(directory, file);
-                            if (row != null && !Cancelled) Rows.Enqueue(row);
+                            if (row == null) ++OutsideScope;
+                            else if (!Cancelled) Rows.Enqueue(row);
                         }
                         catch (Exception error) when (error is IOException || error is InvalidDataException ||
                             error is UnauthorizedAccessException || error is ArgumentException) { ++Skipped; }
@@ -209,7 +223,8 @@ namespace NewIEMod
             Catalog.Clear();
             ById.Clear();
             Results.Clear();
-            missingNames = names = 0;
+            missingNames = names = detailed = missingDetails = nameFailures = duplicateKeys = inactiveContent = 0;
+            latestLookupMs = peakLookupMs = 0;
             locale = ModLanguagePresentation.NativeLocale;
             scan = new MetadataScan();
             if (!ThreadPool.QueueUserWorkItem(scan.Read, BundleDirectory))
@@ -229,25 +244,43 @@ namespace NewIEMod
             CatalogEntry row;
             for (int n = 0; n < 96 && scan.Rows.TryDequeue(out row); ++n)
             {
-                if (!ContentAvailable(row) || ById.ContainsKey(row.Id)) continue;
+                if (!ContentAvailable(row)) { ++inactiveContent; continue; }
+                if (ById.ContainsKey(row.Id)) { ++duplicateKeys; continue; }
                 ById.Add(row.Id, row);
                 Catalog.Add(row);
                 refresh = true;
             }
-            if (!indexNames || names >= Catalog.Count) return;
-            var entry = Catalog[names++];
-            try { entry.Display = ReadName(entry); }
+            if (!indexNames || editOrders || specialPanel || keyPanel ||
+                (names >= Catalog.Count && (!describeItems || detailed >= Catalog.Count))) return;
+            bool needDetails = describeItems && detailed < Catalog.Count;
+            int position = needDetails ? detailed++ : names;
+            bool needName = position >= names;
+            if (needName) ++names;
+            var entry = Catalog[position];
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                string label = ReadName(entry, needDetails);
+                if (needName) entry.Display = label;
+            }
             catch (Exception error) when (error is IOException || error is InvalidDataException || error is UnauthorizedAccessException ||
-                error is ArgumentException || error is UnityException) { entry.Display = null; }
-            if (string.IsNullOrEmpty(entry.Display)) ++missingNames;
-            else if (itemSearch.Length != 0 && Contains(entry.Display, itemSearch.Trim())) refresh = true;
+                error is ArgumentException || error is UnityException) { ++nameFailures; }
+            finally
+            {
+                latestLookupMs = 1000.0 * (System.Diagnostics.Stopwatch.GetTimestamp() - start) / System.Diagnostics.Stopwatch.Frequency;
+                peakLookupMs = Math.Max(peakLookupMs, latestLookupMs);
+            }
+            if (needName && string.IsNullOrEmpty(entry.Display)) ++missingNames;
+            if (needDetails && string.IsNullOrEmpty(entry.Description)) ++missingDetails;
+            if (itemSearch.Length != 0 && (Contains(entry.Display, itemSearch.Trim()) ||
+                (needDetails && Contains(entry.Description, itemSearch.Trim())))) refresh = true;
         }
 
         internal static void DrawItems()
         {
             if (!ReadyToDraw()) return;
             AdvanceCatalog();
-            if (scan == null) return;
+            if (scan == null || DrawInventoryOrders() || DrawSpecialAccess() || DrawLookup()) return;
             GUILayout.Label(Loc.Text("Search by item name, native ID or category"));
             string next = LimitedField("items.search", itemSearch, 100);
             bool only = OptionsGui.Toggle(equipmentOnly, "Equipment only");
@@ -267,10 +300,24 @@ namespace NewIEMod
             }
             if (!scan.Complete || !scan.Rows.IsEmpty)
                 GUILayout.Label(string.Format(Loc.Text("Reading installed item IDs · {0} / {1}"), scan.Done, scan.Total));
-            if (names < Catalog.Count)
-            {
+            bool detailsSearch = OptionsGui.Toggle(describeItems, "Also search installed descriptions");
+            if (detailsSearch != describeItems) { describeItems = detailsSearch; refresh = true; itemPage = 0; }
+            if (names < Catalog.Count || (describeItems && detailed < Catalog.Count))
                 indexNames = OptionsGui.Toggle(indexNames, "Index display names while this panel is open");
+            if (names < Catalog.Count)
                 GUILayout.Label(string.Format(Loc.Text("Display name search is partial · {0} / {1} checked"), names, Catalog.Count));
+            if (describeItems && detailed < Catalog.Count)
+                GUILayout.Label(string.Format(Loc.Text("Description search is partial · {0} / {1} checked"), detailed, Catalog.Count));
+            showCounters = OptionsGui.Toggle(showCounters, "Show catalogue diagnostics");
+            if (showCounters)
+            {
+                GUILayout.Label(string.Format(Loc.Text("Read {0} · outside scope or invalid {1} · read errors {2} · inactive content {3} · duplicate IDs {4} · indexed IDs {5}"),
+                    scan.Done, scan.OutsideScope, scan.Skipped, inactiveContent, duplicateKeys, Catalog.Count));
+                GUILayout.Label(string.Format(Loc.Text("Names resolved {0} · unavailable {1} · descriptions resolved {2} · unavailable {3} · lookup exceptions {4}"),
+                    names - missingNames, missingNames, detailed - missingDetails, missingDetails, nameFailures));
+                GUILayout.Label(string.Format(Loc.Text("Text lookup cost · last {0:0.00} ms · peak {1:0.00} ms"),
+                    latestLookupMs, peakLookupMs));
+                if (OptionsGui.Button("Refresh installed catalogue")) { StartCatalog(); return; }
             }
             int gaps = scan.Skipped + missingNames;
             if (gaps != 0) GUILayout.Label(string.Format(Loc.Text("Skipped or unnamed records · {0}"), gaps));
@@ -308,6 +355,11 @@ namespace NewIEMod
 
         internal static bool SelectById(string id)
         {
+            return SelectCatalogItem(id, equipmentOnly);
+        }
+
+        private static bool SelectCatalogItem(string id, bool onlyEquipment)
+        {
             quantity = "1";
             sceneSources = null;
             selected = null;
@@ -315,7 +367,7 @@ namespace NewIEMod
             if (!Ready() || Toolkit.Reviewing || !ValidId(id)) return false;
             CatalogEntry row;
             var prefab = FindPrefab(id, out row);
-            if (!prefab || (equipmentOnly && !row.Equipment)) return false;
+            if (!prefab || (onlyEquipment && !row.Equipment)) return false;
             selected = row;
             selectedPrefab = prefab;
             CatalogEntry indexed;

@@ -1,8 +1,18 @@
 # Compatibility and verification
 
-IE Mod: Definitive Edition 2.0.1 supports **Pillars of Eternity 3.10.0.90434 on Windows x64 with Unity Mono**. The same files serve the two storefront profiles. [Standard installation](../INSTALL.md)
+## IE Mod 5.0.0
+
+The current target remains Windows x64 on the two 3.10 profiles below. [Current verification](Verification.md) distinguishes native testing from file and loader checks. Results under prior versions describe those versions only.
+
+IE Mod: Definitive Edition 5.0.0 supports **Pillars of Eternity 3.10.0.90434 on Windows x64 with Unity Mono**. The same files serve the two storefront profiles. [Standard installation](../INSTALL.md)
 
 [Supported builds](#supported-profiles) · [Party size](#choosing-a-party-size-mod) · [What was tested](Verification.md) · [If startup fails](Troubleshooting.md)
+
+## Custom difficulty
+
+The standard Windows build runs these controls through BepInEx. A separate difficulty mod is unnecessary. If another plugin already controls any required difficulty method, the toolkit can refuse the change. Keep just one difficulty implementation active. No coexistence claim covers Catward’s Custom Difficulty. An optional Unity Mod Manager setup for a different mod does not remove this restriction.
+
+Native difficulty, including Story Time and Path of the Damned, remains the baseline. Real-time recovery timing does not change turn costs. Special scripted effects may bypass normal attack damage. Leave [comparable combat factors](User-Guide.md#custom-difficulty) at their defaults. Read the [test scope](Verification.md) before applying a setting to a campaign.
 
 ## 2.0.1 verification scope
 

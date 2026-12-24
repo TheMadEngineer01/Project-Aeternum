@@ -290,7 +290,13 @@ namespace NewIEMod
                 || (sagani && name.IndexOf("SummonCompanionArcticFox", StringComparison.OrdinalIgnoreCase) >= 0)));
         }
         private static bool KeepAbility(GenericAbility value, bool sagani)
-        { return value && IsPreservedClassFeature(value.name, value.EffectType == GenericAbility.AbilityType.Racial, value.IsWatcherAbility, sagani); }
+        {
+            if (!value) return false;
+            // Second Wind is a native party grant independent of the chosen class.
+            return String.Equals(value.name, "Second_Wind", StringComparison.Ordinal)
+                || String.Equals(value.name, "Second_Wind(Clone)", StringComparison.Ordinal)
+                || IsPreservedClassFeature(value.name, value.EffectType == GenericAbility.AbilityType.Racial, value.IsWatcherAbility, sagani);
+        }
         private static bool KeepTalent(GenericTalent value, bool sagani)
         {
             return value && (IsPreservedClassFeature(value.name, false, false, sagani)
@@ -665,6 +671,9 @@ namespace NewIEMod
                     stats.BasePerception = entry.Perception.Value; stats.BaseIntellect = entry.Intellect.Value; stats.BaseResolve = entry.Resolve.Value;
                 }
                 if (!Verified(effective.Select((row,i) => row.Key && BaseScores(row.Key).SequenceEqual(proposed[i])).All(valid => valid))) return;
+#if BEPINEX
+                foreach (var row in effective) WatcherCompanionEdits.Superseded(row.Key);
+#endif
                 Success(Loc.Format("ui.imported-0-character-base-attribute-row-s-from-1-changes-e", (object)(changes.Count), (object)(path)));
             });
         }

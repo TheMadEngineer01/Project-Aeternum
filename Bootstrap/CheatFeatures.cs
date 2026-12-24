@@ -110,7 +110,7 @@ namespace NewIEMod
                 int action = latch.Poll(ContextAllows(active), pressed);
                 if (action < 0) return;
                 string conflict = Conflict(bindings[action], bindings, action);
-                if (conflict != null) { Result(Loc.Format("ui.cheat-key-blocked-conflicts-with-0", (object)(conflict)), false); return; }
+                if (conflict != null) { Result(Loc.Format("ui.cheat-key-blocked-conflicts-with-0", (object)ShortcutFeatures.DisplayConflict(conflict)), false); return; }
                 Execute(action);
             }
             catch (Exception error)
@@ -333,6 +333,20 @@ namespace NewIEMod
         }
         private static bool Same(KeyBinding first, KeyBinding second)
         { return first != null && second != null && first.keyCode != KeyCode.None && first.keyCode == second.keyCode && first.modifiers == second.modifiers; }
+#if BEPINEX
+        internal static bool AddsMovementConflict(CheatKeySettings currentKeys, CheatKeySettings proposedKeys)
+        {
+            var prior = currentKeys?.Bindings();
+            var next = proposedKeys?.Bindings();
+            if (next == null) return false;
+            for (int i = 0; i < next.Length; i++)
+            {
+                if (prior != null && i < prior.Length && Same(prior[i], next[i])) continue;
+                if (WatcherExploration.Reserved(next[i])) return true;
+            }
+            return false;
+        }
+#endif
         public static string Conflict(KeyBinding binding, KeyBinding[] bindings, int ownIndex)
         {
             if (binding == null || binding.keyCode == KeyCode.None) return null;
@@ -354,6 +368,9 @@ namespace NewIEMod
             if (advance != draft.AdvanceStrongholdTimeWithCommands) { draft.AdvanceStrongholdTimeWithCommands = advance; configure(draft); }
             GUILayout.Label(Loc.Text(StatusMessageForUI()));
             GUILayout.Label(Loc.Get("ui.preserve-eligibility-affects-future-iroll20s-calls-it-neve"));
+#if BEPINEX
+            AchievementSession.Draw();
+#endif
             bool keys = OptionsGui.Toggle(draft.CheatKeysEnabled, "Enable cheat keys (Blues)");
             if (keys != draft.CheatKeysEnabled) { draft.CheatKeysEnabled = keys; configure(draft); }
             if (OptionsGui.Button("Assign historical Ctrl+J / Y / R / T / L / S bindings")) { draft.CheatKeys = CheatKeySettings.Historical(); configure(draft); }
@@ -365,7 +382,7 @@ namespace NewIEMod
                 ShortcutFeatures.DrawBinding(bindings[index], Names[index], value =>
                 { var next = ModMain.Preferences.Console.Clone(); next.CheatKeys.Bindings()[captured].Change(value.keyCode, value.modifiers); configure(next); });
                 GUILayout.EndHorizontal(); string conflict = Conflict(bindings[index], bindings, index);
-                if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-this-binding-is-blocked", (object)(Names[index]), (object)(conflict)));
+                if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-this-binding-is-blocked", (object)Loc.Text(Names[index]), (object)ShortcutFeatures.DisplayConflict(conflict)));
             }
             GUILayout.Label(Loc.Get("ui.cheat-actions-change-the-current-game-health-afflictions-l"));
             if (!String.IsNullOrEmpty(LastResult) && (!reviewing || ConsoleReview.HotkeyPending)) GUILayout.Label(Loc.Text(LastResult));

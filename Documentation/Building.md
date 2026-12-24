@@ -1,10 +1,10 @@
-# Build IE Mod: Definitive Edition 2.0.1 on Windows
+# Build IE Mod: Definitive Edition 5.0.0 on Windows
 
 To play, [install the prebuilt mod](../INSTALL.md). These instructions build both managed libraries from source. One BepInEx build serves the [supported GOG and Steam profiles](COMPATIBILITY.md#supported-profiles).
 
 ## Gather the inputs
 
-Download `IE-Mod-Definitive-Edition-2.0.1-Source.zip` from [GitHub Releases](https://github.com/TheMadEngineer01/Project-Aeternum/releases). [Check the download](Release-Version.md) and extract it to a fresh directory. Use the named release attachment to compare builds. The default branch can change after a release.
+Extract `IE-Mod-Definitive-Edition-5.0.0-Source.zip` to an empty folder. Use the supplied source manifest. The GitHub default branch may describe a different version.
 
 | Input | What to use |
 | --- | --- |
@@ -28,20 +28,13 @@ The bootstrap project also builds `Core/NewIEMod.Core.csproj`. Keep `/p:NewIEMod
 
 If MSBuild reports a missing framework, check the targeting pack. For missing Unity or game references, check that you supplied the game root one level above `PillarsOfEternity_Data`. For missing Harmony or BepInEx references, check the two files in `$loaderCore`.
 
+## Build the standard configuration
+
+Keep the standard project defaults for a player build. Encounter recovery starts off. Players can [configure it in Items](User-Guide.md#loot-recovery). Build against the original, supported game assemblies. Leave local game files, test logs, saves and build intermediates out of any distribution. The game libraries and loaders are prerequisites supplied separately.
+
 ## Check the result
 
-After a successful build, compare each output with the corresponding DLL inside the 2.0.1 player ZIP. These are **DLL hashes**. Repacking documentation can change a ZIP checksum while leaving both libraries identical.
-
-```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\artifacts\BepInEx\Release\NewIEMod.dll, .\artifacts\BepInEx\Release\NewIEMod.Core.dll
-```
-
-| Library | Expected SHA-256 |
-| --- | --- |
-| `NewIEMod.dll` | `bd0d15d08be0b694d5894897645fb3ef6ad78d6067520d07d287b7e34487cd1b` |
-| `NewIEMod.Core.dll` | `fef80b353f743b2a0ff13ee717d34493456a0b3e3a77afc30dc206fd8dec9527` |
-
-Both libraries use file and assembly version `2.0.1.0`. If a hash differs, check the source attachment, compiler version and local references before treating that output as equivalent to the release.
+Compare both DLLs with the matching player archive using the supplied SHA-256 manifest. Check assembly version `5.0.0.0` and informational version `5.0.0`. A build using different compiler inputs or switches may differ.
 
 ## Assemble a local plugin folder
 

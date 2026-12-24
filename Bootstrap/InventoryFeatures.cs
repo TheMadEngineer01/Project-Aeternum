@@ -324,6 +324,10 @@ namespace NewIEMod
             GUILayout.Label(Loc.Get("ui.inventory-and-equipment"));
             draft.AllInventorySlots = OptionsGui.Toggle(draft.AllInventorySlots, "Expand quick slots to at least 6, weapon sets to at least 4, and expose every equipment slot");
             draft.UnlockEquipmentSlots = OptionsGui.Toggle(draft.UnlockEquipmentSlots, "Unlock Godlike head and companion pet slots");
+#if BEPINEX
+            if (draft.UnlockEquipmentSlots || draft.AllInventorySlots)
+                GUILayout.Label(Loc.Text("Godlike helmets may clip. Remove restricted headgear and pet items before restoring normal slots."));
+#endif
             draft.CombatInventory = OptionsGui.Toggle(draft.CombatInventory, "Allow combat inventory and normal containers");
             if (draft.CombatInventory)
             {

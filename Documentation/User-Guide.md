@@ -1,4 +1,8 @@
-# Playing with IE Mod 2.0.1
+# Playing with IE Mod 5.0.0
+
+[New tools, shortcut reset and merchant safeguards](../FEATURES.md#the-watchers-toolkit) · [Known limits](Verification.md)
+
+The key combinations below are defaults. A valid custom menu binding takes precedence.
 
 [Overview](../README.md) · [Installation](../INSTALL.md) · [Feature reference](../FEATURES.md) · [Save recovery](Save-Recovery.md) · [FAQ](FAQ.md)
 
@@ -9,6 +13,10 @@
 | Open IE Mod during play | [First session](#first-session) |
 | Make the panel easier to read | [Profiles and text size](#profiles-and-text-size) |
 | Look up an item, check a variant or change a quantity | [Items](#find-and-add-an-item) |
+| Review loot or recover it before leaving | [Loot recovery](#loot-recovery) |
+| Change a story item | [Keys and quest items](#keys-and-quest-items) |
+| See defenses on first contact | [Enemy defenses](#enemy-defenses) |
+| Adjust prices or remove sold gear | [Shops and crafting](#shops-and-crafting) |
 | Leave gear on the ground | [Inventory](#drop-items) |
 | Travel with all eleven companions or give banter time to play | [Party editor](#party-size-and-banter) |
 | Change one score or review a file of new scores | [Party editor and Characters](#character-attributes) |
@@ -54,6 +62,34 @@ Set **Auto-heal below** to 0% to stop automatic healing and **Party XP awards** 
 
 To look for an item in the world, select **Reveal acquisition sources and story spoilers**, then **Check merchant stock and containers in this area**. The results cover active shops and containers here, plus a few known story rewards. An empty search leaves other areas and future random loot unexplored.
 
+## Loot recovery
+
+**Set it up before combat.** This tool tracks eligible drops while the toolkit is active. It starts off. It cannot bring back an item from a map that has already unloaded.
+
+1. In **Items → Loot recovery**, turn on **Track and recover encounter drops**. To include eligible bodies, enable **Include confirmed enemy corpses without theft flags**. Choose the item type, minimum value and whether to skip unique items.
+2. Pick when to check for drops. The defaults cover combat end, cutscenes and leaving an area. Collection waits until combat is over and needs an eligible trigger before the area unloads.
+3. Choose where gear goes. **Send eligible loot directly to stash** bypasses party packs and leaves gear behind if the stash is unavailable. Otherwise the toolkit checks party space first. **Allow overflow into the available stash** is a separate choice. Money and ingredients follow game rules.
+4. For a first try, leave **Preview items by source** and **Confirm before collection** on. After the fight, return to **Items → Loot recovery**. Choose **Collect eligible items** and confirm, or choose **Leave at source**. **Review nearby area loot** is always manual. Previously opened nearby containers require an additional opt-in.
+5. To collect automatically, clear **both** preview and confirmation before the encounter. Either one requires input. Changing the settings cannot approve an earlier pending review. Use **Save preferences** to keep the configuration, then enable IE Mod each session.
+
+**A forced departure can cost you loot.** Travel proceeds even if you have a pending review. Locked, trapped, scripted or otherwise ineligible sources stay behind. Uncertain inventory slots can also prevent a pack transfer. Direct stash delivery recovered gear during [one forced departure](Verification.md#encounter-loot) where pack delivery failed. Keep a separate save and check the ground before leaving whenever possible.
+
+## Keys and quest items
+
+**Make a separate manual save.** Giving yourself an item can skip the conversation or event that normally goes with it. Removing one can leave a quest impossible to finish.
+
+In **Items**, enable **Inspect keys and quest items**. Wait for the list to fill, search by name or ID and choose a verified entry from **Keys and quest items**. Check the item and acknowledge the backup. Choose **Review addition** or **Review removal** and check the destination before confirming. This affects one copy. It cannot reconstruct quest history. To undo a bad change, load the earlier save.
+
+## Enemy defenses
+
+Enable **Interface → Always reveal enemy defenses** and select **Save preferences**. When the game displays a hostile target’s defense panel, it shows current Deflection, Fortitude, Reflex, Will and Damage Reduction, including differing damage types. The game controls visibility and rounding. No per-fight action is needed. The option starts off and leaves combat values and bestiary progress alone. Uncheck and save to restore the usual knowledge rules.
+
+## Shops and crafting
+
+In **Items**, choose **Shop and inn prices** before opening a store. Set **Price you pay**, **Price you receive** and **Lodging price** independently. **Crafting and enchanting prices** adjusts copper costs per recipe. Paid recipes cost at least one copper. Ingredients and other requirements stay the same. Restoring normal prices or loading a save resets the rates. Completed transactions remain in the campaign.
+
+**Remove eligible gear after selling** is off by default. If you turn it on, the merchant pays you and eligible newly sold gear disappears permanently. Keep **Keep Uniques** checked to protect unique equipment. Mixed purchases and sales, uncertain transactions and pre-existing stock stay with the merchant. To preserve buyback, leave cleanup disabled. Restoring a pre-sale save can undo an unintended sale.
+
 ## Drop Items
 
 To leave an item on the ground, use the game’s inventory. Confirming removal on the **Items** page destroys the selected quantity.
@@ -78,6 +114,10 @@ For banter, select **Wait for a quiet moment for native banter** in **Party edit
 
 ## Character attributes
 
+**Keeping a story companion’s score.** With automatic stat imports off, confirm a base score in **Party editor** and save in a new slot. Enable the toolkit before loading that save. A [local record](Save-Recovery.md#companion-edits) can restore the confirmed score if the game resets it on load or when that companion rejoins. The second number on the character sheet still depends on equipment, rest and other effects.
+
+**Using a shared template.** For a rule that follows a name across playthroughs, use **Characters** and `Custom/companionStats.json`. For example, a file containing `{"companionStats":[{"Name":"Aloth","Might":13}]}` sets base Might for a matching Aloth. Review the recipient and scope before confirming. Automatic imports take priority over local records. Choose one workflow for the playthrough and keep a separate manual save.
+
 **For one character**, open **Party editor** in a loaded game. Select a conscious member of the active party and choose an attribute. The first number is the base score. The second includes modifiers. Enter a different whole number for the base, then select **Review attribute change**. Check the name and value before confirming. **Reset draft to current score** discards unconfirmed input.
 
 Use **Browse class abilities** or **Browse talents** to inspect the selected character’s options. Learn eligible abilities on the game’s level-up screen.
@@ -90,7 +130,46 @@ Use **Browse class abilities** or **Browse talents** to inspect the selected cha
 
 Importing base scores can affect future saves. Rewrite JSON skill bonuses apply while the feature is active. With automatic import enabled, later loads or restores can apply base scores without another manual review.
 
+## Custom difficulty
+
+Set the game difficulty you want first. The sliders adjust its combat rules for the loaded session. They start at the game defaults.
+
+1. Enable IE Mod, load your test save and open **Party editor → Session tools and party resources → Custom difficulty**.
+2. Set the enemy values. Select **Edit party instead of enemies** to work on the other seven sliders. Switching sides keeps your draft. Use **Reset value** to put one slider back at its default.
+3. Choose **Apply custom difficulty** to apply both sides. Apply before leaving the panel or changing other session rules. An unapplied draft can be discarded.
+4. Choose **Reset both sides** to restore game difficulty factors immediately. Other session settings remain in place. Loading a save or disabling IE Mod also clears the changes.
+
+| Control per side | Range | Effect |
+| --- | --- | --- |
+| Accuracy and defenses | −50 to +50 | Adds points to the game's difficulty bonus. |
+| Health and Endurance | 25% to 500% | Scales both base pools in combat. The toolkit preserves the wounded fraction when applying or removing the change. Flat bonuses can affect the final ratio. |
+| Combat level | 50% to 200% | Scales level inputs in selected accuracy, defense and damage formulas. Earned levels, hiring, XP and learned abilities stay unchanged. Small adjustments can round to the same level. |
+| Recovery | 25% to 500% | A shorter duration means faster recovery. This setting applies to real-time combat. Turn costs stay unchanged. |
+| Attack damage | 25% to 500% | Scales eligible attacks against the opposing side after armor. Healing and direct scripted damage keep their game rules. |
+| Disengagement accuracy | −50 to +50 | Adds accuracy points to disengagement attacks. |
+| Hit to crit | −100 to +100 | Adds percentage points to the difficulty contribution when a hit can become a critical hit. The result stays within 0–100%. A negative value cannot reduce a bonus that was already zero. |
+
+**Example.** With Path of the Damned, 150% enemy Health and Endurance multiplies the game's 1.25 factor by 1.5, giving 1.875. An eligible enemy with 270 Health and 45 Endurance can reach 405 and 67.5. Applying 150% again uses the same baseline.
+
+At 100% for factors or zero for bonuses the game retains its own rules. The settings apply to eligible active combatants. Neutral NPCs, summons, protected actors and faction swaps are excluded. Leave other difficulty mods off while testing. The [troubleshooting guide](Troubleshooting.md#custom-difficulty) explains conflicts.
+
+## Paid retraining
+
+Keep an earlier save before converting a class. At a supported retraining vendor, check the selected actor and price, then use the native confirmation once. The game can still charge copper. Review first-level abilities, skills, talents, equipment and experience after spending the points and after reload.
+
+The toolkit checks the converted companion against eligible grants they already own. It rejects an unresolved template before taking payment. A successful conversion of one companion or hire does not establish every build. If a review fails, keep the original checkpoint and avoid repeating the transaction blindly.
+
 ## World and travel
+
+### Walk from the local map
+
+1. In **World → Exploration controls**, give **Walk from local map** an unused key. Turn on **Follow selected walkers** if you want the camera to move with the group.
+2. Select the party members who should move. While exploring out of combat, open the local area map, hold the assigned key and click a point on the same floor.
+3. Release the key and close the map within 15 seconds. Keep the same characters selected. The party needs a complete, safe walking route. A plain map click cancels an earlier destination.
+
+If nobody moves, check that the game is unpaused and no other window has focus. Try a nearer spot on the same floor. The game handles walking and pathfinding. You cannot use this command to travel between areas.
+
+### Travel to another area
 
 Open **World → Destinations**. Find an unlocked location reachable from your current area. Select **Review destination**, check the route and confirm. **Next exit** shows the pending destination.
 
@@ -122,6 +201,22 @@ Unlock the stronghold through the story, then open **Caed Nua** during explorati
 Stronghold preferences carry across saves. Review visitor order and adventure tier before switching campaigns. Keep your pre-change save to recover spent funds or reverse saved outcomes.
 
 ## Commands and shortcuts
+
+### Recover or change the menu key
+
+In **Shortcuts**, choose **Open toolkit menu** or **Reset menu shortcut**. The menu button in the title screen and the game’s Options screen remains available independently of this key.
+
+With the game closed, back up `BepInEx/plugins/NewIEMod.Diagnostics/MenuKey.xml` if it exists. To use **Ctrl+Shift+F9** when that combination is free, save this single line as UTF-8 in that file.
+
+```xml
+<MenuKey key="F9" modifiers="3" />
+```
+
+Add the modifier values for Ctrl (1), Shift (2) and Alt (4). Use 0 for no modifiers. Use the exact combination. For example, Ctrl+Shift uses 3. Avoid keys already used by the game, your mods or the operating system. Ctrl+F10 belongs to Unity Mod Manager in the two-loader setup.
+
+Restart the game and check the title menu. If the combination fails, close the game and move only `MenuKey.xml` outside the plugin directory. Reopen with the default shortcut, Ctrl+F10 for BepInEx alone or Ctrl+F11 with the verified overlay. This does not require resetting your other preferences.
+
+### Gameplay keys
 
 In **Shortcuts**, assign an unused keyboard key to a movement action such as **Toggle walking**. Resolve any displayed conflicts and select **Save preferences**. Close the menus and try the key during exploration.
 

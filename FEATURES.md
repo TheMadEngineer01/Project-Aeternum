@@ -1,8 +1,32 @@
-# IE Mod: Definitive Edition 2.0.1 features
+# IE Mod: Definitive Edition features
+
+## The Watcher's Toolkit
+
+| Where | How to use it safely |
+| --- | --- |
+| **Interface → Always reveal enemy defenses** | Show current Deflection, Fortitude, Reflex, Will and Damage Reduction in the normal enemy tooltip, even on first contact. Choose **Save preferences** to keep the setting across sessions. Off by default. Turning it off restores the game’s normal knowledge rules. The panel still follows the game’s visibility settings. Combat values and bestiary progress stay unchanged. |
+| **Shortcuts** | Use **Open toolkit menu** to assign a shortcut. Press the exact modifiers. Restore the default with **Reset menu shortcut**. If locked out, close the game and move `MenuKey.xml` out of the plugin folder. The title button remains available. |
+| **Items** | Search by name or ID. A unified item result clears the equipment filter so you can inspect the selected item. Names and optional descriptions fill in while indexing runs. Some entries have no description. Review the target, quantity, quality, destination and preview before applying. Make space first when the stash is unavailable. Use a fresh review after changing party members. Bulk operations exclude protected items. |
+| **Items → Loot recovery** | Track eligible encounter drops. Choose review or automatic collection, and decide where eligible gear goes. [Set it up before combat](Documentation/User-Guide.md#loot-recovery). |
+| **Items → Inspect keys and quest items** | Search the separate list and review a single change. [Make a separate save first](Documentation/User-Guide.md#keys-and-quest-items). Quest states can break. |
+| **Items → Remove eligible gear after selling** | Off by default. A normal sale retains buyback. When enabled, eligible new sales disappear after payment. Keep Uniques defaults to on. Disabling it can permanently lose a unique weapon or armour. Unclassified rows, pre-existing stock and ambiguous transactions stay with the merchant. A purchase and sale in the same transaction is left alone. |
+| **Items → Soulbound equipment** | Inspect the equipped copy and its owner. Only advance when both match the review. One use advances one eligible level. To start over on another character, sever the bond in the game and bind the item to that character. The toolkit offers no independent reset. Close inspection before a load. |
+| **Party editor** | Confirm the selected companion and base score. Keep a separate save and back up [companion edit records](Documentation/Save-Recovery.md#companion-edits) with it. Turn on the toolkit before loading. Compare equipment and rest bonuses separately. |
+| **Party editor → Session tools and party resources → Custom difficulty** | Set seven values for enemies and seven for the party. Adjust accuracy and defenses, Health and Endurance, combat level, recovery, attack damage, disengagement accuracy and hit conversion. [Examples and ranges](Documentation/User-Guide.md#custom-difficulty). |
+| **Party editor → Combat factors and after-combat recovery** | Adjust attack rolls, damage and action timing. Set the matching factor to 100% before using a custom damage or recovery slider. Combat-end recovery has separate eligibility checks. |
+| **World** | Bind a key to [walk from the local map](Documentation/User-Guide.md#walk-from-the-local-map). Choose a reachable point on the same floor and close the map. Optional camera follow stops at arrival. |
+| **Journal** | Start with **Game rules**. Relaxing a supported response check can change later choices. Compound and ambiguous checks remain under game control. |
+| **Caed Nua** | Check active tasks and available staff before changing timers. Advancing time can also trigger unrelated events. |
+
+**Before a forced trip.** Check bodies and containers manually whenever possible. Preview and confirmation require time for input. A cinematic may take you away before you can respond. Pending items stay behind when the map unloads.
+
+**Equipment loadouts.** Start with a manual save. A missing or incompatible item can mean that the game cannot identify a unique inventory slot. If restoration fails, stop and load your earlier save without saving over it.
+
+**After a mistake.** Restore the save from before the transaction. Disabling a setting cannot restore a deleted item, spent copper, a companion decision or a quest outcome.
 
 [Player walkthroughs](Documentation/User-Guide.md) · [All categories](#options-by-category) · [Party size](#party-and-exploration-options) · [Drop Items](#drop-items) · [Stronghold](#caed-nua) · [Save recovery](Documentation/Save-Recovery.md)
 
-## Reviewing changes in 2.0.1
+## Reviewing changes
 
 Make a separate manual save before changing characters, the party, items, quests or time. Keep copies of your settings, data files and native game preferences separately. A save cannot restore deleted preferences or external files.
 
@@ -31,8 +55,8 @@ The Definitive Edition carries forward features from the original IE Mod, its Bl
 | **Console** | Retained commands and aliases, optional cheat shortcuts, cheat availability and achievement-eligibility policy, and time advancement with optional stronghold progression. |
 | **Tools** | Scene browser, player appearance editor, HUD layout tools, independent party and enemy AI options, timer-free Spiritshift with manual return, and optional repeated bestiary XP after research completes. |
 | **Profiles** | Use a preset, store up to 16 named profiles, or exchange one draft using XML. Set health recovery, party XP, exploration, scouting, camera shake and independent interface and text scales. |
-| **Items** | Search by name, native ID or category. Check the selected version, carried quantity and available provenance. Add or remove supported ordinary items. |
-| **Party editor** | Set the active party limit at the title screen and choose when eligible banter can play. Review base attributes for active party members and preview equipment, abilities and talents. |
+| **Items** | Search by name, native ID or category. Check the selected version, carried quantity and available provenance. Add or remove supported ordinary items. Configure encounter loot, prices, sale cleanup and special item reviews. |
+| **Party editor** | Set the active party limit at the title screen and choose when eligible banter can play. Set custom difficulty and review base attributes for active party members and preview equipment, abilities and talents. |
 | **World** | Adjust trap detection and loot distances. Inspect positive and negative faction reputation, adjust mutual team relationships and request travel to an eligible world destination. |
 | **Journal** | Inspect quests, objectives, conditions and integer globals. Review a note change or ask the game to check progress. |
 | **Caed Nua** | Manage construction, visitors, adventures, personnel, defense, scores, finances, prisoners and pending events once the stronghold is active. |
@@ -59,7 +83,7 @@ Each option is independent and starts off. Select **Save preferences** to rememb
 
 ## Caed Nua
 
-Unlock the stronghold through normal play. Construction uses native prerequisites and costs. You may halve the remaining time or finish existing work. Adjusting base Prestige or Security can change later outcomes. Use available party funds to pay debt. The Treasury shows the bonus actually paid per turn. A zero or negative bonus pays nothing.
+Unlock the stronghold through normal play. The toolkit does not demolish buildings. Construction uses native prerequisites and costs. You may halve the remaining time or finish existing work. Adjusting base Prestige or Security can change later outcomes. Use available party funds to pay debt. The Treasury shows the bonus actually paid per turn. A zero or negative bonus pays nothing.
 
 **Pending events** shows the schedule and the number of queued turns. The game spends earned stronghold turns automatically, even while paused. Turn numbers mark when taxes, adventure offers and other turn events are due. Timers show remaining game seconds. Use **Defense** to resolve an eligible attack while away from Caed Nua or **Construction** to speed up a paid project. Review each change before confirming it.
 

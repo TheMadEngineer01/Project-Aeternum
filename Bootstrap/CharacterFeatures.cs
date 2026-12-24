@@ -39,6 +39,9 @@ namespace NewIEMod
             {100672225, new NativeContract("GameUtilities", "FindMaster", "D6C28641D45CA87146A530F530F95666AC0E6435B13E3845DDAD6C3DB5D65C41")}
         };
 
+        internal static MethodInfo JoinedTarget { get { return Native(100663661); } }
+        internal static bool AutoImporting { get { return Active && current.AutoApplyAfterLoad; } }
+
         private static MethodInfo Native(int token)
         {
             NativeContract expected;
@@ -144,6 +147,9 @@ namespace NewIEMod
                 foreach (var pair in changes) SetAttributes(pair.Key, pair.Value);
                 entries = loaded;
                 notice = Loc.Format("ui.imported-0-loaded-character-s-1-validated-entries-base-att", (object)(changes.Count), (object)(loaded.Length));
+#if BEPINEX
+                foreach (var pair in changes) WatcherCompanionEdits.Superseded(pair.Key);
+#endif
                 return changes.Count;
             }
             catch
@@ -323,6 +329,9 @@ namespace NewIEMod
                             throw new InvalidOperationException("Imported attributes did not match the reviewed values.");
                     entries = loaded;
                     notice = Loc.Format("ui.imported-0-loaded-character-s-1-validated-entries-base-att", matches.Count, loaded.Length);
+#if BEPINEX
+                    foreach (var target in targets) WatcherCompanionEdits.Superseded(target);
+#endif
                     return Loc.Text("Verified") + "  \u00B7  " + notice;
                 }
                 catch

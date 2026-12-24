@@ -38,6 +38,10 @@ The applicable Rewrite permissions govern the inherited portions below. The 4.0 
 
 The empty character-stat samples in `Data/Examples` illustrate the original IE Mod and Rewrite input formats. Credit for those formats follows their source projects.
 
+## Custom difficulty references
+
+[Catward’s Custom Difficulty 1.1.0 for Pillars of Eternity](https://www.nexusmods.com/pillarsofeternity/mods/368) informed the comparison of difficulty parameters. Project Imperium’s Fatebinder’s Toolkit informed the separate party and enemy controls and reset tests. The Watcher’s Toolkit implements its own Pillars-specific controls. No third-party difficulty DLL is bundled. Reference credit implies no endorsement.
+
 ## Runtime dependencies and game credits
 
 The 3.10 Windows build uses **BepInEx 5.4.23.6** and its **HarmonyX** runtime, installed separately. The game supplies its own assemblies, HUD sprites, textures, fonts, and other assets at runtime. [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) · [HarmonyX](https://github.com/BepInEx/HarmonyX)

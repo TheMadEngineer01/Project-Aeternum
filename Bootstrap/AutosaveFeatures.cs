@@ -31,6 +31,12 @@ namespace NewIEMod
         public static int CooldownSuppressedTransitions { get; private set; }
         public static int SuppressedAutosaveCalls { get; private set; }
 
+        internal static MethodInfo SaveTarget
+        {
+            get { return Target(typeof(GameResources), "SaveGame", 100679112, true, typeof(bool),
+                "5DA41AF31D53D7D4E030C87519F6F3DCCC7C6BA43E3A0AD140B9C61D267DD0EF", typeof(string), typeof(string)); }
+        }
+
         public static void Initialize()
         {
             session = new OwnedPatchSet(Owner,
@@ -39,8 +45,7 @@ namespace NewIEMod
                     prefix: Patch("ResetRestoredSession"), transpiler: Patch("TransitionSaveCall")),
                 new PatchBinding(Target(typeof(GameState), "ChangeLevel", 100672164, true, typeof(void),
                     "14F019B51FA1781CC45451B1CAAF4E6F34DBE9BC140EA832BF721C13C7726895", typeof(MapData)), prefix: Patch("BeforeTransition")),
-                new PatchBinding(Target(typeof(GameResources), "SaveGame", 100679112, true, typeof(bool),
-                    "5DA41AF31D53D7D4E030C87519F6F3DCCC7C6BA43E3A0AD140B9C61D267DD0EF", typeof(string), typeof(string)), postfix: Patch("SaveCompleted")),
+                new PatchBinding(SaveTarget, postfix: Patch("SaveCompleted")),
                 new PatchBinding(Target(typeof(GameState), "Autosave", 100672124, true, typeof(void),
                     "28BB5894AFA7635539BC9DE7A266B2AB247901F1DF9BB4AFC12432A2DE49D123"), prefix: Patch("AutosaveAllowed")));
             Target(typeof(SaveGameInfo), "WaitUntilSafeToSaveLoad", 100677153, true, typeof(void),

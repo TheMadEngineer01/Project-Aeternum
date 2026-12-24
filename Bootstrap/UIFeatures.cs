@@ -140,11 +140,90 @@ namespace NewIEMod
             host.hideFlags = HideFlags.HideAndDontSave;
             host.AddComponent<NewIEModUIHost>();
         }
+        // Keep the game's target visibility, formatting, redirection and immunity rules.
+        // Only replace lookup calls made by the two UI readers. Combat, hit chances and
+        // the bestiary continue to use the game's own knowledge and calculations.
+        private static OwnedPatchSet defensePatches;
+        private static void SetEnemyDefenses(bool active)
+        {
+            if (defensePatches == null)
+            {
+                if (!active) return;
+                var draw = Target(typeof(UIPartyMemberStatGetter), "UpdateText", 100668499, typeof(void));
+                var rows = Target(typeof(UIPartyMemberDTGetter), "ReloadCharacter", 100668480, typeof(void), typeof(CharacterStats));
+                var replace = Patch(nameof(DefenseDisplayCalls));
+                defensePatches = new OwnedPatchSet("NewIEMod.UI.EnemyDefenses",
+                    new PatchBinding(draw, transpiler: replace), new PatchBinding(rows, transpiler: replace));
+            }
+
+            bool changed = defensePatches.Active != active;
+            Set(defensePatches, active);
+            if (!changed || !GameState.IsInGameSession || GameState.IsLoading) return;
+
+            // Values refresh every frame. The list of type-specific reductions normally
+            // refreshes on selection only, so refresh an already visible tooltip once.
+            var reload = Target(typeof(UIPartyMemberDTGetter), "MarkReload", 100668479, typeof(void), typeof(CharacterStats));
+            foreach (var rows in UnityEngine.Object.FindObjectsOfType<UIPartyMemberDTGetter>())
+            {
+                if (!rows || !rows.isActiveAndEnabled) continue;
+                var owner = UIWindowManager.FindParentISelectACharacter(rows.transform) as UIMapTooltip;
+                if (owner && owner.SelectedCharacter) reload.Invoke(rows, new object[] { owner.SelectedCharacter });
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> DefenseDisplayCalls(IEnumerable<CodeInstruction> instructions, MethodBase original)
+        {
+            var certainty = typeof(BestiaryCertainty).MakeByRefType();
+            var defense = Target(typeof(CharacterStats), "GetPerceivedDefense", 100664568, typeof(int),
+                typeof(CharacterStats.DefenseType), certainty);
+            var reduction = Target(typeof(CharacterStats), "GetPerceivedDamThresh", 100664569, typeof(float),
+                typeof(DamagePacket.DamageType), typeof(bool), certainty);
+            var code = new List<CodeInstruction>(instructions);
+            bool label = original.DeclaringType == typeof(UIPartyMemberStatGetter);
+            if (code.Count(x => x.Calls(defense)) != (label ? 1 : 0) ||
+                code.Count(x => x.Calls(reduction)) != (label ? 1 : 2))
+                throw new InvalidOperationException("Unexpected enemy defense display calls.");
+            foreach (var line in code)
+            {
+                bool stat = line.Calls(defense);
+                if (!stat && !line.Calls(reduction)) continue;
+                line.opcode = OpCodes.Call;
+                line.operand = Patch(stat ? nameof(DisplayedDefense) : nameof(DisplayedReduction));
+            }
+            return code;
+        }
+
+        private static bool RevealDefensesFor(CharacterStats target)
+        {
+            if (!enabled || !current.AlwaysRevealEnemyDefenses || !target || !GameState.s_playerCharacter ||
+                target.IsPartyMember || !target.gameObject.activeInHierarchy) return false;
+            var faction = target.GetComponent<Faction>();
+            return faction && !faction.isPartyMember && !faction.IsInPlayerFaction &&
+                faction.IsHostile(GameState.s_playerCharacter.gameObject);
+        }
+
+        private static int DisplayedDefense(CharacterStats target, CharacterStats.DefenseType type, out BestiaryCertainty known)
+        {
+            if ((uint)type >= (uint)CharacterStats.DefenseType.Count || !RevealDefensesFor(target))
+                return target.GetPerceivedDefense(type, out known);
+            known = BestiaryCertainty.Exact;
+            return target.CalculateDefense(type, null, null, false, false);
+        }
+
+        private static float DisplayedReduction(CharacterStats target, DamagePacket.DamageType type, bool veilPiercing, out BestiaryCertainty known)
+        {
+            if (((uint)type >= (uint)DamagePacket.DamageType.Count && type != DamagePacket.DamageType.All) || !RevealDefensesFor(target))
+                return target.GetPerceivedDamThresh(type, veilPiercing, out known);
+            known = BestiaryCertainty.Exact;
+            return target.CalcDT(type, veilPiercing);
+        }
+
         public static void Shutdown()
         {
             enabled = false; editorOpen = false; dragging = false;
             var errors = new List<Exception>();
             foreach (var action in new Action[] { RestoreTips, RestoreLayout, PresentationFeatures.Shutdown,
+                () => SetEnemyDefenses(false),
                 () => { if (tooltipPatches != null) tooltipPatches.Disable(); }, () => { if (layoutPatches != null) layoutPatches.Disable(); } })
                 try { action(); } catch (Exception error) { errors.Add(error); }
             if (host) UnityEngine.Object.Destroy(host);
@@ -152,7 +231,7 @@ namespace NewIEMod
             var emptyAssets = new HudAssets();
             hudAssets.ReleaseExcept(emptyAssets); hudAssets = emptyAssets;
             pendingPaths.Clear(); committedPaths.Clear(); persistLayout = null; editorOriginal = null;
-            tooltipPatches = null; layoutPatches = null; current = new UISettings();
+            defensePatches = null; tooltipPatches = null; layoutPatches = null; current = new UISettings();
             if (errors.Count != 0) throw new AggregateException("UI shutdown failed.", errors);
         }
         public static void SetLayoutSaveHandler(Action<UISettings> handler) { persistLayout = handler; }
@@ -189,6 +268,7 @@ namespace NewIEMod
             hudAssets = assets;
             if (!active || !options.EnableCustomUI) { editorOpen = false; dragging = false; }
             var tooltips = active && (options.OneTooltip || options.InstantHighlightTooltips || options.WorldPartyTooltips || options.EnableCustomUI);
+            SetEnemyDefenses(active && options.AlwaysRevealEnemyDefenses);
             Set(tooltipPatches, tooltips);
             Set(layoutPatches, active && options.EnableCustomUI);
             PresentationFeatures.Apply(options, active);
@@ -919,6 +999,7 @@ namespace NewIEMod
             settings.OneTooltip = OptionsGui.Toggle(settings.OneTooltip, "One hovered character tooltip when highlighting");
             settings.InstantHighlightTooltips = OptionsGui.Toggle(settings.InstantHighlightTooltips, "Show hovered interface tooltips immediately while highlighting");
             settings.WorldPartyTooltips = OptionsGui.Toggle(settings.WorldPartyTooltips, "Place party tooltips over world models when hovering their models");
+            settings.AlwaysRevealEnemyDefenses = OptionsGui.Toggle(settings.AlwaysRevealEnemyDefenses, "Always reveal enemy defenses");
             settings.EnableCustomUI = OptionsGui.Toggle(settings.EnableCustomUI, "Enable HUD customization");
             if (settings.EnableCustomUI)
             {

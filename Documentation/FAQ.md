@@ -1,4 +1,8 @@
-# IE Mod 2.0.1 frequently asked questions
+# IE Mod 5.0.0 frequently asked questions
+
+[New tools, shortcut reset and merchant safeguards](../FEATURES.md#the-watchers-toolkit) · [Known limits](Verification.md)
+
+The key combinations below are defaults. A valid custom menu binding takes precedence.
 
 [Overview](../README.md) · [Player guide](User-Guide.md) · [Troubleshooting](Troubleshooting.md) · [Save recovery](Save-Recovery.md)
 
@@ -36,7 +40,7 @@ Yes, for eligible gear. Open **Items**, search by name, ID or category, select t
 
 ### Why can I see an item but not change it?
 
-The catalogue includes preview-only records such as unique items, quest objects, grimoires and soulbound equipment. The editor also blocks changes if it cannot reliably distinguish two items or verify your inventory. Removal has extra safeguards for modified or protected copies.
+The ordinary catalogue limits some items to inspection. Use the [separate keys and quest items list](User-Guide.md#keys-and-quest-items) for supported story items. Some equipment, grimoires and soulbound records have additional restrictions. The editor also blocks changes if it cannot reliably distinguish two items or verify your inventory. Removal has extra safeguards for modified or protected copies.
 
 The **total** includes the stash. The **accessible** count respects stash restrictions. Both exclude equipped items, quick slots and inactive companions. To leave an item on the ground, use **Drop Items**. **Review removal** leads to destruction if you confirm.
 
@@ -50,7 +54,15 @@ No. Story conditions, location and the game’s own choices still govern convers
 
 ### Does the expanded party work with Turn-Based Mode Overhaul?
 
-During 2.0.0 testing on Steam and standalone GOG, a character beyond the sixth slot took a turn in a twelve-member party with Turn-Based Mode Overhaul 1.2.2. The tests covered part of an encounter. Separate exploration checks used Gather Your Party as the roster manager. The 2.0.1 release checks used real-time saves. [Test coverage and known limits](COMPATIBILITY.md)
+During 2.0.0 testing on Steam and standalone GOG, a character beyond the sixth slot took a turn in a twelve-member party with Turn-Based Mode Overhaul 1.2.2. The tests covered part of an encounter. Separate exploration checks used Gather Your Party as the roster manager. The 5.0.0 tests included a separate [native turn-based combat check](Verification.md#custom-difficulty) on standalone GOG. That check ran without Turn-Based Mode Overhaul. [Test coverage and known limits](COMPATIBILITY.md)
+
+## Custom difficulty
+
+**Does 100% turn off Path of the Damned?** No. It leaves the game's difficulty multiplier intact. 150% applies one additional factor of 1.5. See the [worked example](User-Guide.md#custom-difficulty).
+
+**Do I need another mod or a different save?** The controls are built into IE Mod. They start at the game defaults on a loaded save. Test on a separate manual save first.
+
+**Can I keep the party unchanged?** Yes. Adjust enemies only, leave party sliders at their defaults and choose **Apply custom difficulty**. A change to the combat level slider does not award levels or change earned XP.
 
 ## Preferences and saved changes
 

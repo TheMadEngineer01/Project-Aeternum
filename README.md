@@ -1,23 +1,31 @@
-# IE Mod: Definitive Edition
+# IE Mod: Definitive Edition — The Watcher's Toolkit
 
-**Pillars of Eternity** · Windows x64 · **2.0.1** · Maintained by **The Mad Engineer**
+**IE Mod 5.0.0** · **Pillars of Eternity 3.10.0.90434** · Windows x64 · Steam and standalone GOG · **The Mad Engineer**
 
-Bring the Watcher and all eleven companions along, find a weapon by name, or check who might visit Caed Nua next. IE Mod puts nineteen pages of optional tools inside the first Pillars of Eternity. Start with the game's rules and turn on only the features you want.
+Find a weapon by name, send spare equipment to your stash, or take all eleven companions along. Choose individual tools and keep the game's rules for everything else.
 
-**[Download the player ZIP on Nexus Mods](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files)** · [Install or upgrade](INSTALL.md) · [Player guide](Documentation/User-Guide.md) · [Troubleshooting](Documentation/Troubleshooting.md)
-
-## Choose your download
-
-One player ZIP works with **Pillars of Eternity 3.10.0.90434** on standalone GOG and Steam (build `26435298`). Install [BepInEx 5.4.23.6 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) separately.
-
-| What you want to do | What to get |
+| Goal | Start here |
 | --- | --- |
-| Play on Steam or GOG | Select the **2.0.1 Main file** on [Nexus Mods](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). Copy its `BepInEx` folder into the game folder. No script is required. |
-| Update an existing installation | [Back up your settings and saves](INSTALL.md#update-or-reinstall), then install the same Main file. |
-| Run other mods that need Unity Mod Manager | IE Mod still uses BepInEx. Follow the [optional two-loader guide](Documentation/UMM-COEXISTENCE.md) for UMM 0.33.4 and the additional tool in the source ZIP. |
-| Build or inspect the code | Choose the **2.0.1 Source ZIP** under [GitHub Releases](https://github.com/TheMadEngineer01/Project-Aeternum/releases). It requires a build. [Build instructions](Documentation/Building.md) |
+| Download for players | [Nexus Mods · Main files](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) and [BepInEx 5.4.23.6 x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) |
+| Install or upgrade | Choose the **5.0.0 PoE-3.10** ZIP. [Check the package](Documentation/Release-Version.md) and follow the [installation and backup instructions](INSTALL.md). |
+| Inspect or build the code | [Source instructions](Documentation/Building.md) · [Published source](https://github.com/TheMadEngineer01/Project-Aeternum/releases) |
+| Run a mod that requires Unity Mod Manager | IE Mod runs under BepInEx. Read the [optional coexistence guide](Documentation/UMM-COEXISTENCE.md) first. |
 
-**New in 2.0.1** · Preview manual character imports and confirm selected commands or shortcuts before they take effect. [Review or cancel a change](FEATURES.md#reviewing-changes-in-201) · [Full changelog](CHANGELOG.md) · [Check a download](Documentation/Release-Version.md)
+## Set your own difficulty
+
+In a loaded game, open **Party editor → Session tools and party resources → Custom difficulty**. For a tougher fight, try 150% enemy Health and Endurance while keeping enemy damage at 100%. The game keeps your chosen difficulty. Restore both sides without resetting movement or inventory settings.
+
+[How the fourteen sliders work](Documentation/User-Guide.md#custom-difficulty) · [What happens on reload](Documentation/Save-Recovery.md#combat-settings) · [Other difficulty mods](Documentation/COMPATIBILITY.md#custom-difficulty)
+
+## What's new in 5.0.0
+
+- Change a companion’s class and use the game’s paid retraining on supported builds. Save first. See the [retraining limits](Documentation/User-Guide.md#paid-retraining).
+- Search the item catalogue, review recipients and quantities, and inspect special equipment before making changes.
+- Keep sold equipment in the shop by default. Optional cleanup removes eligible sales permanently. Leave **Keep Uniques** enabled to protect unique gear.
+- Search and pin pages, recover a menu shortcut separately from gameplay preferences, and adjust presentation.
+- See current Deflection, Fortitude, Reflex, Will and Damage Reduction in the enemy tooltip with **Interface → Always reveal enemy defenses**.
+- [Review encounter drops or send eligible loot to the stash](Documentation/User-Guide.md#loot-recovery). Automatic transfers start off. Set up recovery before combat if a cutscene may take you away.
+- Review the [new tools and safeguards](FEATURES.md#the-watchers-toolkit) and [current verification limits](Documentation/Verification.md).
 
 ## First session
 

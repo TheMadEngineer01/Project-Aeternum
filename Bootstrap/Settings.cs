@@ -52,6 +52,15 @@ namespace NewIEMod
         public StrongholdSettings Stronghold = new StrongholdSettings();
         public PartyFeatureSettings PartyFeatures = new PartyFeatureSettings();
         public bool AutoDetectTraps, ExtendAreaLoot, ExtendLootReach;
+        public bool CleanSales;
+        public bool KeepUniques = true;
+        public bool CompactMenu;
+        public int HudSizing, TalkSizing, BagIconSizing;
+        public int PinnedPages;
+        public string[] FavoriteEffects = Array.Empty<string>();
+        public bool ShowRequirements, ShowConsequences;
+        public LootRecoverySettings Recovery = new LootRecoverySettings();
+        public ExplorationKeys WalkKeys = new ExplorationKeys();
 #endif
 
         // An absent group identifies a pre-0.9 file. A saved Native selection remains Native.

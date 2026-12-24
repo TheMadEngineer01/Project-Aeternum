@@ -1,12 +1,14 @@
 # IE Mod language packs
 
-> **Version 2.0.1** includes revised review, cancellation and recovery prompts. UI fallback uses the embedded English catalog. The game controls its own menus and content.
+Keep each translation in UTF-8 and preserve its keys and numbered arguments. Text review by native speakers and visual inspection at every scale remain pending.
+
+> **Version 5.0.0** includes revised review, cancellation and recovery prompts. UI fallback uses the embedded English catalog. The game controls its own menus and content.
 
 IE Mod follows the game’s text language by default. In **IE Mod options → Controls → IE Mod language**, select a language to override the game for IE Mod’s menus, help, and feedback. Use **Save preferences** to keep that choice. **Use game language** restores automatic selection.
 
 The included languages are English (`en`), French (`fr`), Italian (`it`), German (`de`), Spanish for Spain (`es-ES`), Polish (`pl`), Russian (`ru`), and Korean (`ko`). Korean menus use an available Windows font with Hangul glyphs. English is the fallback when the required glyphs are unavailable.
 
-Version 2.0.1 contains 1,062 entries per bundled language, 44 more than published 2.0.0. Merge earlier edits by key. Keep numbered formatting arguments intact. The game supplies native item names, quest content and some descriptions. An internal identifier can appear when display text is unavailable. Automated key and formatting checks do not establish translation quality.
+Version 5.0.0 contains 1,555 entries per bundled language, 493 more than 2.0.1. Merge earlier edits by key. Keep numbered formatting arguments intact. The game supplies native item names, quest content and some descriptions. An internal identifier can appear when display text is unavailable. Automated key and formatting checks do not establish translation quality.
 
 ## Keep a translation when updating
 

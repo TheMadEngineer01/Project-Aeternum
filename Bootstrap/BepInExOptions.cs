@@ -10,7 +10,9 @@ namespace NewIEMod
     {
         private enum WindowOperation { None, Move, Resize }
 
-        private static string BuildLabel { get { return Loc.Format("ui.ie-mod-0-game-1", BepInExHost.PluginVersion, Compatibility.GameVersion); } }
+        private static readonly string DisplayVersion = (System.Attribute.GetCustomAttribute(typeof(BepInExHost).Assembly,
+            typeof(System.Reflection.AssemblyInformationalVersionAttribute)) as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion ?? BepInExHost.PluginVersion;
+        private static string BuildLabel { get { return Loc.Format("ui.ie-mod-0-game-1", DisplayVersion, Compatibility.GameVersion); } }
         // The widest retained row is the character file editor. A narrow display can
         // force a smaller window, so its settings pane also supports horizontal scrolling.
         private const float MinimumWidth = 816f, MinimumHeight = 460f;
@@ -35,6 +37,86 @@ namespace NewIEMod
         private bool layoutDirty, controllerInstalled, focusWindowRequested;
         private bool previousReview;
         private int nextCategory = -1, pointerControl;
+        private int pinChange = -1, orderMask = -1;
+        private bool compactChange;
+        private string categoryFilter = "", pendingFilter = "", filterLocale;
+        private int[] visiblePages;
+        private int[] pageOrder;
+        private static BepInExOptions drawingMenu;
+        private string lookupPage, selectAfterRepaint;
+        private Func<bool> lookupTarget;
+
+        internal static int CategoryIndex(string key)
+        {
+            if (string.IsNullOrWhiteSpace(key)) return -1;
+            var pages = ModMain.SettingsCategories;
+            int index = Array.IndexOf(pages, key);
+            return index >= 0 && index == Array.LastIndexOf(pages, key) ? index : -1;
+        }
+
+        internal static bool RequestCategory(string key, Func<bool> target = null)
+        {
+            if (!Open || drawingMenu == null || CategoryIndex(key) < 0) return false;
+            drawingMenu.lookupPage = key;
+            drawingMenu.lookupTarget = target;
+            return true;
+        }
+
+        // Resolve the stable key again during Layout. The sidebar may have hidden
+        // the requested page, so restore its focus once the new rows exist.
+        private void ApplyLookupPage()
+        {
+            if (lookupPage == null) return;
+            string key = lookupPage;
+            lookupPage = null;
+            var target = lookupTarget;
+            lookupTarget = null;
+            int index = CategoryIndex(key);
+            if (index < 0 || (target != null && !target()))
+            {
+                Toolkit.Status(Loc.Text("Target unavailable. Refresh the search."));
+                return;
+            }
+            pendingFilter = "";
+            nextCategory = index;
+            selectAfterRepaint = key;
+            if (index == SelectedCategory) focus.ResetScroll();
+        }
+
+        internal static int[] CategoryOrder(int mask, int count)
+        {
+            if (count < 0 || count > 31) throw new ArgumentOutOfRangeException(nameof(count));
+            var order = new int[count];
+            int pos = 0;
+            for (int group = 1; group >= 0; group--)
+                for (int i = 0; i < count; i++)
+                    if (((mask >> i) & 1) == group) order[pos++] = i;
+            return order;
+        }
+
+        private int[] PageOrder()
+        {
+            int count = ModMain.SettingsCategories.Length;
+            int mask = ModMain.Preferences?.PinnedPages ?? 0;
+            if (orderMask != mask || pageOrder == null || pageOrder.Length != count)
+            {
+                pageOrder = CategoryOrder(mask, count);
+                orderMask = mask;
+                visiblePages = null;
+            }
+            if (categoryFilter.Length == 0) return pageOrder;
+            if (visiblePages == null || filterLocale != Loc.Language)
+            {
+                filterLocale = Loc.Language;
+                visiblePages = Array.FindAll(pageOrder, index =>
+                {
+                    var name = ModMain.SettingsCategories[index];
+                    return name.IndexOf(categoryFilter,StringComparison.OrdinalIgnoreCase)>=0 ||
+                        Loc.Text(name).IndexOf(categoryFilter,StringComparison.OrdinalIgnoreCase)>=0;
+                });
+            }
+            return visiblePages;
+        }
         private WindowOperation operation, pointerOperation;
         private Rect pointerStartBounds;
         private Vector2 pointerStart;
@@ -48,7 +130,22 @@ namespace NewIEMod
         internal static float Scale { get { return (ModMain.Preferences?.Toolkit?.Active?.InterfacePercent ?? 100) / 100f; } }
         private static float ViewWidth { get { return Screen.width / Scale; } }
         private static float ViewHeight { get { return Screen.height / Scale; } }
-        internal static Rect LauncherBounds { get { return new Rect(Math.Max(8, Screen.width - 222), 12, 210, 34); } }
+        // The game also queries the clickable rectangle outside OnGUI.
+        private static float launcherWidth = 210f;
+        private GUIStyle launcherLabel;
+        private readonly GUIContent launcherCaption = new GUIContent();
+        private readonly GUIContent launcherBuild = new GUIContent();
+        private readonly GUIContent launcherHint = new GUIContent();
+
+        internal static Rect LauncherBounds
+        {
+            get
+            {
+                float width = Mathf.Min(launcherWidth, Mathf.Max(1f, Screen.width - 24f));
+                return new Rect(Screen.width - width - 12f, 12f, width, 34f);
+            }
+        }
+
         internal string FocusedControlLabel { get { return focus.Label; } }
         internal int FocusIndex { get { return focus.Index; } }
         internal int WindowOpacity { get { return layout.OpacityPercent; } }
@@ -75,6 +172,7 @@ namespace NewIEMod
         internal void InitializeLayout(string root)
         {
             layoutRoot = root;
+            WatcherMenu.Initialize(root);
             try { layout = OptionsWindowLayout.Read(root); }
             catch (Exception error) when (error is IOException || error is InvalidDataException
                 || error is UnauthorizedAccessException || error is InvalidOperationException)
@@ -90,6 +188,7 @@ namespace NewIEMod
         internal void Update()
         {
             if (controllerInstalled) controller.Update();
+            PartyEditor.UpdateNativeRequest(Close);
             if (Open && UIOnScreenKeyboardWindow.IsOpenThisFrame) return;
             if (!CanShow)
             {
@@ -104,9 +203,9 @@ namespace NewIEMod
                 focus.ClearPending();
                 capturingBinding = null;
             }
-            KeyCode optionsKey = Compatibility.UsesUmmCoexistence ? KeyCode.F11 : KeyCode.F10;
-            if (Application.isFocused && capturingBinding == null && Input.GetKeyDown(optionsKey)
-                && KeyBinding.CurrentModifiers() == 1)
+            if (Application.isFocused && capturingBinding == null && !focus.TextFocused &&
+                !UICamera.inputHasFocus && !(UIInput.current && UIInput.current.selected) &&
+                !UIOnScreenKeyboardWindow.IsOpenThisFrame && WatcherMenu.Pressed())
             {
                 if (Open) Close();
                 else OpenMenu();
@@ -124,6 +223,8 @@ namespace NewIEMod
             if (Open || !CanShow || (!TitleScreen && !controller.Available)
                 || (controller.Available && !TitleControllerInput.CanOpen)) return;
             focus.Reset();
+            pendingFilter = categoryFilter = "";
+            visiblePages = null;
             navigationScroll = contentScroll = Vector2.zero;
             focusWindowRequested = true;
             Open = true;
@@ -165,9 +266,13 @@ namespace NewIEMod
             }
             if (command == TitleMenuCommand.PreviousTab || command == TitleMenuCommand.NextTab)
             {
-                int count = ModMain.SettingsCategories.Length;
                 int selected = nextCategory >= 0 ? nextCategory : SelectedCategory;
-                nextCategory = (selected + (command == TitleMenuCommand.NextTab ? 1 : -1) + count) % count;
+                var order = PageOrder();
+                int count = order.Length;
+                if (count==0) return;
+                int pos = Array.IndexOf(order, selected);
+                if (pos<0 && command != TitleMenuCommand.NextTab) pos=0;
+                nextCategory = order[(pos + (command == TitleMenuCommand.NextTab ? 1 : -1) + count) % count];
                 return;
             }
             if (capturingBinding != null) capturingBinding = null;
@@ -218,6 +323,8 @@ namespace NewIEMod
             operation = WindowOperation.None;
             CollapseChoice();
             nextCategory = -1;
+            lookupPage = selectAfterRepaint = null;
+            lookupTarget = null;
             capturingBinding = null;
             focus.Reset();
             SaveLayout();
@@ -312,12 +419,21 @@ namespace NewIEMod
             if (Open && UIOnScreenKeyboardWindow.IsOpen) return;
             if (!Open)
             {
+                EnsureStyles();
+                bool title = TitleScreen;
+                launcherCaption.text = Loc.Get("ui.ie-mod-options");
+                launcherBuild.text = title ? BuildLabel : "";
+                launcherHint.text = Loc.Get("ui.click-right-stick-to-open");
+                // Reserve the hint width even with mouse input so switching devices never moves the target.
+                float widest = Mathf.Max(launcherLabel.CalcSize(launcherBuild).x, launcherLabel.CalcSize(launcherHint).x);
+                launcherWidth = Mathf.Max(210f, Mathf.Ceil(Mathf.Max(widest, styleSkin.button.CalcSize(launcherCaption).x)) + 8f);
                 var launch = LauncherBounds;
-                if (!TitleScreen) InGameHUD.BlockClicksInRect(launch);
-                if (GUI.Button(launch, Loc.Get("ui.ie-mod-options"))) OpenMenu();
-                if (TitleScreen) GUI.Label(new Rect(launch.x, 47, 210, 21), Loc.Text(BuildLabel));
+                if (!title) InGameHUD.BlockClicksInRect(launch);
+                if (GUI.Button(launch, launcherCaption)) OpenMenu();
+                float y = launch.yMax + 1f;
+                if (title) y = DrawLauncherLine(launch, y, launcherBuild, 21f);
                 if (controllerInstalled && ControllerActive && TitleControllerInput.ControllerReady)
-                    GUI.Label(new Rect(launch.x, TitleScreen ? 68 : 47, 210, 24), Loc.Get("ui.click-right-stick-to-open"));
+                    DrawLauncherLine(launch, y, launcherHint, 24f);
                 return;
             }
 
@@ -346,6 +462,24 @@ namespace NewIEMod
                 focus.UsePointer();
             if (type == EventType.Layout)
             {
+                ApplyLookupPage();
+                if (categoryFilter != pendingFilter.Trim())
+                {
+                    categoryFilter=pendingFilter.Trim();
+                    visiblePages=null;
+                    navigationScroll=Vector2.zero;
+                }
+                if (ModMain.Preferences != null && pinChange >= 0)
+                {
+                    ModMain.Preferences.PinnedPages ^= 1 << pinChange;
+                    pinChange = -1;
+                    navigationScroll = Vector2.zero;
+                }
+                if (compactChange && ModMain.Preferences != null)
+                {
+                    ModMain.Preferences.CompactMenu = !ModMain.Preferences.CompactMenu;
+                    compactChange = false;
+                }
                 if (Toolkit.Reviewing && !previousReview) contentScroll = Vector2.zero;
                 previousReview = Toolkit.Reviewing;
                 if (nextCategory >= 0)
@@ -374,9 +508,12 @@ namespace NewIEMod
             EnsureStyles();
             float right = bounds.width - Margin;
             float footerTop = bounds.height - 26f;
-            float helpHeight = Mathf.Clamp(bounds.height * 0.17f, 66f, 102f);
+            bool compact = ModMain.Preferences?.CompactMenu == true || bounds.width < 690f || bounds.height < 525f;
+            float helpHeight = compact ? 66f : Mathf.Clamp(bounds.height * 0.17f, 66f, 102f);
             float helpTop = footerTop - helpHeight - 4f;
-            float categoryWidth = Mathf.Clamp(bounds.width * 0.20f, 112f, 174f);
+            float textFactor = Mathf.Clamp01(((ModMain.Preferences?.Toolkit?.Active?.TextPercent ?? 100) - 100) / 30f);
+            float compactWidth = Mathf.Min(120f + textFactor * 52f, Mathf.Max(120f, bounds.width - ContentMinimumWidth - 54f));
+            float categoryWidth = compact ? compactWidth : Mathf.Clamp(bounds.width * 0.20f, 112f, 174f);
             const float bodyTop = 106f;
             float bodyHeight = Mathf.Max(20f, helpTop - bodyTop - 8f);
             var navigation = new Rect(Margin, bodyTop, categoryWidth, bodyHeight);
@@ -390,7 +527,7 @@ namespace NewIEMod
             HandleKeyboard(input);
             if (!Open) return;
             DrawFrame(bounds, navigation, content, help, handle);
-            GUI.Label(new Rect(Margin, 7f, titleBar.width, 29f), Loc.Get("ui.ie-mod-definitive-edition"), titleStyle);
+            GUI.Label(new Rect(Margin, 7f, titleBar.width, 29f), titleBar.width < 450f ? "The Watcher's Toolkit" : "IE Mod: Definitive Edition — The Watcher's Toolkit", titleStyle);
 
             focus.BeginPass();
             var previous = OptionsGui.Focus;
@@ -409,6 +546,11 @@ namespace NewIEMod
                 DrawCategories(navigation);
                 DrawContent(content, drawSettings);
                 focus.EndPass();
+                if (type == EventType.Repaint && selectAfterRepaint != null)
+                {
+                    if (CategoryIndex(selectAfterRepaint) == SelectedCategory) focus.SelectLabel(selectAfterRepaint);
+                    selectAfterRepaint = null;
+                }
                 DrawHelp(help);
             }
             finally
@@ -440,7 +582,9 @@ namespace NewIEMod
                 GUILayout.BeginHorizontal();
                 try
                 {
-                    GUILayout.Label(Loc.Format("ui.background-opacity-0", (object)(WindowOpacity)), GUILayout.Width(172f));
+                    var opacity = new GUIContent(Loc.Format("ui.background-opacity-0", (object)(WindowOpacity)));
+                    float labelWidth = Mathf.Clamp(Mathf.Ceil(GUI.skin.label.CalcSize(opacity).x) + 8f, 172f, Mathf.Max(172f, rect.width - 100f));
+                    GUILayout.Label(opacity, GUILayout.Width(labelWidth));
                     float value = OptionsGui.SteppedSlider("Window opacity", WindowOpacity, OptionsWindowLayout.MinimumOpacity,
                         OptionsWindowLayout.MaximumOpacity, OptionsWindowLayout.OpacityStep, GUILayout.MaxWidth(185f));
                     if (layout.SetOpacity(value)) MarkLayoutChanged();
@@ -466,7 +610,20 @@ namespace NewIEMod
                     GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Width(rect.width), GUILayout.Height(rect.height));
                 try
                 {
-                    for (int index = 0; index < ModMain.SettingsCategories.Length; ++index)
+                    if (ModMain.Preferences != null)
+                    {
+                        bool pinned = (ModMain.Preferences.PinnedPages & (1 << SelectedCategory)) != 0;
+                        string pin = pinned ? "Unpin this page" : "Pin this page";
+                        if (OptionsGui.StyledButton(pin, "menu.pin", pin, categoryStyle, GUILayout.Width(buttonWidth))) pinChange = SelectedCategory;
+                        string density = ModMain.Preferences.CompactMenu ? "Standard layout" : "Compact layout";
+                        if (OptionsGui.StyledButton(density, "menu.layout", density, categoryStyle, GUILayout.Width(buttonWidth))) compactChange = true;
+                    }
+                    GUILayout.Label(Loc.Text("Find a page"),GUILayout.Width(buttonWidth));
+                    pendingFilter = OptionsGui.PathField("menu.filter",pendingFilter,GUILayout.Width(buttonWidth)) ?? "";
+                    if (pendingFilter.Length>64) pendingFilter=pendingFilter.Substring(0,64);
+                    if (categoryFilter.Length!=0 && OptionsGui.StyledButton("Clear search","menu.filter.clear","Clear search",categoryStyle,GUILayout.Width(buttonWidth)))
+                        pendingFilter="";
+                    foreach (int index in PageOrder())
                     {
                         string category = ModMain.SettingsCategories[index];
                         Color previous = GUI.backgroundColor;
@@ -496,8 +653,9 @@ namespace NewIEMod
                 try
                 {
                     GUILayout.BeginVertical(GUILayout.MinWidth(ContentMinimumWidth));
+                    drawingMenu = this;
                     try { drawSettings(); }
-                    finally { GUILayout.EndVertical(); }
+                    finally { drawingMenu = null; GUILayout.EndVertical(); }
                 }
                 finally { GUILayout.EndScrollView(); }
             }
@@ -540,10 +698,22 @@ namespace NewIEMod
             finally { GUI.color = previous; }
         }
 
+        private float DrawLauncherLine(Rect launch, float y, GUIContent text, float minimum)
+        {
+            float height = Mathf.Max(minimum, Mathf.Ceil(launcherLabel.CalcHeight(text, launch.width)));
+            GUI.Label(new Rect(launch.x, y, launch.width, height), text, launcherLabel);
+            return y + height;
+        }
+
         private void EnsureStyles()
         {
             if (ReferenceEquals(styleSkin, GUI.skin) && titleStyle != null) return;
             styleSkin = GUI.skin;
+            launcherLabel = new GUIStyle(styleSkin.label)
+            {
+                alignment = TextAnchor.MiddleCenter, wordWrap = true, fixedHeight = 0f,
+                fixedWidth = 0f, contentOffset = Vector2.zero
+            };
             titleStyle = new GUIStyle(styleSkin.label) { fontSize = 17, wordWrap = false };
             titleStyle.normal.textColor = WarmText;
             helpStyle = new GUIStyle(styleSkin.label) { wordWrap = true };

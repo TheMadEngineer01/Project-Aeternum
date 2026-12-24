@@ -14,6 +14,9 @@ namespace NewIEMod
             public Func<bool> Valid;
             public Func<string> Apply;
             public Player Player;
+            public Guid Session;
+            public string Save;
+            public int Loads;
             public int Scene, Tab, Frame;
             public bool Preference;
         }
@@ -30,6 +33,7 @@ namespace NewIEMod
         internal static void Initialize(string root)
         {
             ToolkitProfiles.Initialize(root);
+            AchievementDescriptions.Initialize(root);
             awards = new OwnedPatchSet("NewIEMod.PartyRewards",
                 new PatchBinding(GameplayToolsFeatures.VerifiedPartyAward,
                     prefix: typeof(Toolkit).GetMethod("BeforeAward", BindingFlags.NonPublic | BindingFlags.Static)));
@@ -43,12 +47,34 @@ namespace NewIEMod
         internal static void Enable()
         {
             SetAwardPatch(ModMain.Preferences.Toolkit.Active.XpPercent != 100);
+            WatcherTrades.Configure(ModMain.Preferences.CleanSales);
+            WatcherExploration.Enable();
+            WatcherDialogue.Enable();
+            WatcherRecovery.Configure(ModMain.Preferences.Recovery != null && ModMain.Preferences.Recovery.Enabled);
         }
 
         internal static void Disable()
         {
             try { if (awards != null) SetAwardPatch(false); }
-            finally { Reset(); }
+            finally
+            {
+                try { DisableTradingTools(); }
+                finally
+                {
+                    try { WatcherRecovery.Configure(false); }
+                    finally { try { WatcherGameplay.Disable(); } finally { try { WatcherExploration.Disable(); } finally { try { WatcherDialogue.Disable(); } finally { Reset(); } } } }
+                }
+            }
+        }
+
+        private static void DisableTradingTools()
+        {
+            try { WatcherTrades.Configure(false); }
+            finally
+            {
+                try { WatcherPrices.Disable(); }
+                finally { WatcherCrafting.Disable(); }
+            }
         }
 
         internal static void Reset()
@@ -56,6 +82,7 @@ namespace NewIEMod
             Cancel();
             nextCheck = 0;
             PartyEditor.Reset();
+            PartyEditor.ResetSoulbound();
             WorldEditor.Reset();
             StrongholdPanel.Reset();
             ToolkitProfiles.Reset();
@@ -101,6 +128,8 @@ namespace NewIEMod
             pending = new Request {
                 Action = action, Target = target, Before = current, After = proposed, Consequences = effects,
                 Valid = stillValid, Apply = apply, Frame = Time.frameCount, Tab = ModMain.SettingsTab,
+                Session = GameState.s_playerCharacter ? GameState.s_playerCharacter.SessionID : Guid.Empty,
+                Save = GameState.LoadedFileName, Loads = GameState.NumSceneLoads,
                 Scene = SceneManager.GetActiveScene().handle, Player = GameState.s_playerCharacter, Preference = preference
             };
             message = null;
@@ -114,6 +143,8 @@ namespace NewIEMod
             try
             {
                 if (change.Scene != SceneManager.GetActiveScene().handle || change.Tab != ModMain.SettingsTab ||
+                    change.Loads != GameState.NumSceneLoads || change.Save != GameState.LoadedFileName ||
+                    change.Session != (GameState.s_playerCharacter ? GameState.s_playerCharacter.SessionID : Guid.Empty) ||
                     (!change.Preference && (!Editable() || change.Player != GameState.s_playerCharacter)) || !change.Valid())
                 {
                     Status(Loc.Text("The target changed. Review it again."));
@@ -136,12 +167,12 @@ namespace NewIEMod
             GUILayout.Label(Loc.Text(change.Action) + "  ·  " + Loc.Text(change.Target));
             // A character import can contain hundreds of records. Keep each row
             // within its own Unity text mesh, inside the existing scroll view.
-            if (change.Tab == 4)
+            if (change.Tab == 4 || (change.Before ?? "").Contains("\n") || (change.After ?? "").Contains("\n"))
             {
                 GUILayout.Label(Loc.Text("Current value"));
-                foreach (var line in change.Before.Split('\n')) GUILayout.Label(line);
+                foreach (var line in (change.Before ?? "").Split('\n')) GUILayout.Label(line);
                 GUILayout.Label(Loc.Text("New value"));
-                foreach (var line in change.After.Split('\n')) GUILayout.Label(line);
+                foreach (var line in (change.After ?? "").Split('\n')) GUILayout.Label(line);
             }
             else
             {
@@ -199,6 +230,7 @@ namespace NewIEMod
             if (tab == 13) { ToolkitProfiles.Draw(); return; }
             if (!ModMain.Active) { GUILayout.Label(Loc.Text("Enable IE Mod to use these tools.")); return; }
             if (tab == 15 && !GameState.IsInGameSession) PartyFeatures.Draw();
+            if (tab == 15 && InSession()) WatcherGameplay.Draw();
             if (tab == 16 && !GameState.InCombat) DrawExploration();
             if (!InSession() || GameState.InCombat)
             {
@@ -209,12 +241,13 @@ namespace NewIEMod
                 GUILayout.Label(Loc.Text("Trial of Iron has no separate recovery slot. Save edits are disabled."));
             else
                 GUILayout.Label(Loc.Text("Keep a separate manual save before making changes."));
+            PartyEditor.DrawFocusedResult(tab);
             switch (tab)
             {
-                case 14: PartyEditor.DrawItems(); break;
+                case 14: WatcherRecovery.Draw(); WatcherTrades.Draw(); WatcherPrices.Draw(); WatcherCrafting.Draw(); PartyEditor.DrawSoulbound(); PartyEditor.DrawItems(); break;
                 case 15: PartyEditor.DrawParty(); break;
-                case 16: WorldEditor.DrawWorld(); break;
-                case 17: WorldEditor.DrawJournal(); break;
+                case 16: WatcherExploration.Draw(); WorldEditor.DrawWorld(); break;
+                case 17: WatcherDialogue.Draw(); WorldEditor.DrawJournal(); break;
                 case 18: StrongholdPanel.Draw(); break;
             }
         }
@@ -229,6 +262,9 @@ namespace NewIEMod
 
         internal static void Tick()
         {
+            WatcherGameplay.Tick();
+            WatcherExploration.Tick();
+            WatcherRecovery.Tick();
             var policy = ModMain.Preferences.Toolkit.Active;
             if (policy.HealBelow == 0 || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 1f;

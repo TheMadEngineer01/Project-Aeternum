@@ -1,4 +1,8 @@
-# Troubleshooting IE Mod 2.0.1
+# Troubleshooting IE Mod 5.0.0
+
+[New tools, shortcut reset and merchant safeguards](../FEATURES.md#the-watchers-toolkit) · [Known limits](Verification.md)
+
+The key combinations below are defaults. A valid custom menu binding takes precedence.
 
 [Installation](../INSTALL.md) · [Compatible builds](COMPATIBILITY.md) · [Save recovery](Save-Recovery.md) · [Report a problem](#report-a-problem)
 
@@ -11,7 +15,7 @@ Let the title menu finish loading. Look for **IE Mod options** at the top right.
 | What you see | What to check |
 | --- | --- |
 | No recent `BepInEx/LogOutput.log` | Confirm you installed **BepInEx 5.4.23.6 for Windows x64**. Its `winhttp.dll`, `doorstop_config.ini` and `BepInEx` folder belong beside `PillarsOfEternity.exe`. [Check the folder layout](../INSTALL.md#install). |
-| The loader starts but IE Mod is missing or shows an older version | Use the **Main** installation ZIP on [Nexus Mods](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). The GitHub download contains source. Check for a single `BepInEx/plugins/NewIEMod.Diagnostics/` containing both `NewIEMod.dll` and `NewIEMod.Core.dll`, plus `Data` and `Localization`. Look for an extra nested `BepInEx` folder or an older plugin still under `plugins`. |
+| The loader starts but IE Mod is missing or shows an older version | Use the [matching player ZIP](Release-Version.md) under **Main files** on [Nexus Mods](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). The GitHub download contains source. Check for a single `BepInEx/plugins/NewIEMod.Diagnostics/` containing both `NewIEMod.dll` and `NewIEMod.Core.dll`, plus `Data` and `Localization`. Look for an extra nested `BepInEx` folder or an older plugin still under `plugins`. |
 | The log mentions a profile, assembly or checksum refusal | Match your game and loader to the [supported profiles](COMPATIBILITY.md#supported-profiles). A matching title-screen version alone is insufficient. Restore the correct game and loader files before restarting. |
 | The log shows `Verified Steam game profile` or `Verified GOG game profile` but the menu is missing | Look for `IE Mod host ready` further down. If absent, check the first IE Mod error after the profile message. A settings or file error can interrupt startup after the build check. |
 
@@ -26,7 +30,7 @@ In a loaded game, open the game's **Options** screen first. Give the game window
 | Standard BepInEx | **Ctrl+F10** | — |
 | BepInEx with the verified UMM overlay | **Ctrl+F11** | **Ctrl+F10** by default |
 
-Check the footer for **IE Mod 2.0.1**. If you see **Enable IE Mod**, select it. Saved preferences remember individual choices. Gameplay changes start disabled on each launch.
+Check the footer for **IE Mod 5.0.0**. If you see **Enable IE Mod**, select it. Saved preferences remember individual choices. Gameplay changes start disabled on each launch.
 
 ## Drop Items is on but no box appears
 
@@ -48,7 +52,7 @@ If Gather Your Party is loaded, it controls the roster. IE Mod also checks for o
 | --- | --- |
 | An editor says the save cannot be edited | Wait for loading, combat, dialogue and cutscenes to finish. For **Items** and **Party editor**, finish dragging any item and close inventory, stash, loot, crafting, store and character creation windows. Trial of Iron restricts consequential edits. |
 | The target changed during review | Reopen the action and check the current and proposed values again. If the result of an earlier attempt is unclear, inspect the save before retrying. |
-| A command displays a review instead of acting | For a requested confirmation, repeat the identical command within 30 seconds in the same context. For a shortcut, release and press it again. Use `IECancelReview` to abandon the request. [Review controls](../FEATURES.md#reviewing-changes-in-201) |
+| A command displays a review instead of acting | For a requested confirmation, repeat the identical command within 30 seconds in the same context. For a shortcut, release and press it again. Use `IECancelReview` to abandon the request. [Review controls](../FEATURES.md#reviewing-changes) |
 | An item is missing from search or read-only | Give the catalogue time to fill in names. Try the native ID or category and check the variant. The catalogue includes protected items, such as quest and unique items, that you cannot transfer. |
 | Caed Nua controls are unavailable | Unlock the stronghold through the story first. Visitor priority applies only at eligible events. Check the [stronghold requirements](../FEATURES.md#caed-nua) for individual actions. |
 
@@ -57,6 +61,14 @@ If Gather Your Party is loaded, it controls the roster. IE Mod also checks for o
 - Select **Save preferences** in the installation you launched. For a window problem, **Reset Window Layout** restores position, size and opacity. It leaves gameplay settings alone.
 - Close the game before editing `Settings.xml` or `WindowLayout.xml`. If the file changed or was busy, close the editor and wait for any file sync to finish. Restart to load the current version before trying again. [Recover an interrupted write](Save-Recovery.md#recover-settings-after-an-interrupted-write)
 - If a translation falls back to English, check **Controls → IE Mod language**. For an edited pack, verify its filename, language tag, UTF-8 encoding and numbered placeholders. Restart and check the log for rejected entries. [Language packs](Localization.md)
+
+## Custom difficulty
+
+- **No sliders at the title.** Load a session first. Open **Party editor → Session tools and party resources → Custom difficulty**.
+- **The change is pending.** Select **Apply custom difficulty**. The checkbox switches which side you are editing. It does not enable or disable the other side.
+- **The panel asks for 100%.** Set **Party damage dealt** back to 100% before changing party attack damage. Reset **Party damage received** before changing enemy attack damage. Reset **Party recovery time** before changing party recovery duration. To switch back, reset the matching custom slider and apply first.
+- **The toolkit refused the configuration.** Restart with other difficulty modifiers disabled. Retain the game’s normal settings if the conflict persists. Record the game version, loader, combat mode and the setting involved.
+- **Values returned to normal.** The sliders are temporary. Loading a save resets them. Combat-only effects can be invisible during exploration.
 
 ## Report a problem
 

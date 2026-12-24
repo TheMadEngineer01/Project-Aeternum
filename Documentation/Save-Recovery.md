@@ -1,10 +1,35 @@
 # Save recovery and safe removal
 
+If a companion returns with a different score, compare the base value and bonuses separately. An expired rest bonus can change the total even when the base score is correct.
+
+Keep `MenuKey.xml` alongside your other backups if present. With the game closed, move just that file out of the plugin folder to recover the default shortcut. For party expansion, return to six active members, make a new manual save, reload it and verify reserve membership before removal. Use the earlier manual save for recovery if a check fails.
+
 [IE Mod: Definitive Edition](../README.md) · [Installation](../INSTALL.md) · [Troubleshooting](Troubleshooting.md)
 
 **If something just went wrong, keep your earlier save untouched.** Stop before repeating an action or saving over the last good slot. For a party of seven or more, keep its party-size mod active until you have a separate save with six or fewer.
 
 [Undo a change](#undo-a-change) · [Reduce the party](#reduce-the-party) · [Remove the plugin](#remove-the-plugin) · [Recover settings](#recover-settings-after-an-interrupted-write)
+
+## Inventory and travel
+
+Turn off **Track and recover encounter drops** to stop collection. Unclaimed items stay at their source and may become unreachable after travel. For an unexpected transfer, check the stash, party bags and crafting inventory before repeating any action. To recover a lost item or reverse a completed quest-item change, restore the pre-change save. Turning off **Remove eligible gear after selling** cannot recreate a deleted buyback entry.
+
+## Combat settings
+
+**Reset value** changes one draft value. Choose **Apply custom difficulty** to use that draft. **Reset both sides** immediately restores the game factors. Loading a save or disabling the toolkit clears the temporary factors. A separately saved outcome, such as a completed battle, spent resource or paid retraining, stays in the save.
+
+For removal, restore both sides, finish combat, close any open review or item inspection, then make and reload a new manual save with the plugin still enabled. Follow the [party reduction steps](#reduce-the-party) if necessary. Keep your pre-test save.
+
+## Companion edits
+
+The toolkit keeps confirmed base-attribute edits for the eleven permanent story companions in local XML files under `BepInEx/plugins/NewIEMod.Diagnostics/CompanionEdits/`. The game continues to write its own saves. The toolkit never inserts a record into the save archive. Keep the original save separately.
+
+1. Enable the toolkit **before loading**. Leave automatic stat imports off. Make the edit in **Party editor**, confirm it and save to a fresh slot. Wait for the save to finish.
+2. Back up the `CompanionEdits` folder together with your save. Move both when switching installations. A cloud save alone cannot carry that folder. Each record is specific to the exact save filename, file contents and playthrough. A renamed or changed file will not match.
+3. Reload and check the base score. The toolkit restores a tracked value when the game has returned it to its original base. A different new base is left alone. Equipment, rest bonuses, levels and earned XP use their normal rules.
+4. To stop using the records, close the game and move the folder outside the plugin. To remove only one, move the XML for that save. Its filename is a fingerprint. If unsure, move the entire folder and keep a backup. Reopen the game and reload to check. Moving a record cannot undo changes already saved by the game.
+
+Records only cover changes confirmed with this version and a matching successful save. They do not reconstruct earlier intentions. The Watcher, temporary guests, hired adventurers and Trial of Iron are outside this mechanism. Keep custom JSON templates separate. Only use trusted local files.
 
 ## Before making a change
 

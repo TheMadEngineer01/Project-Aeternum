@@ -6,11 +6,11 @@ using UnityEngine;
 
 namespace NewIEMod
 {
-    [BepInPlugin(ModMain.OwnerId, "New IE Mod — Definitive Edition", BepInExHost.PluginVersion)]
+    [BepInPlugin(ModMain.OwnerId, "IE Mod: Definitive Edition — The Watcher's Toolkit", BepInExHost.PluginVersion)]
     [BepInProcess("PillarsOfEternity.exe")]
     public sealed class BepInExHost : BaseUnityPlugin
     {
-        internal const string PluginVersion = "2.0.1";
+        internal const string PluginVersion = "5.0.0";
 
         private readonly BepInExOptions options = new BepInExOptions();
         private bool initialized;
@@ -35,26 +35,37 @@ namespace NewIEMod
             initializationAttempted = true;
             try
             {
-                string expected = Compatibility.ResolveFile(Paths.PluginPath, ModMain.OwnerId);
+                string expected = Path.GetFullPath(Path.Combine(Paths.PluginPath, ModMain.OwnerId));
                 string actual = Path.GetDirectoryName(typeof(BepInExHost).Assembly.Location);
                 if (!String.Equals(Path.GetFullPath(actual ?? ""), expected, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Install NewIEMod.dll in the NewIEMod.Diagnostics folder under BepInEx/plugins.");
                 RejectLinkedDirectory(expected);
                 RejectLinkedDirectory(Paths.PluginPath);
                 RejectLinkedDirectory(Path.GetDirectoryName(Paths.PluginPath));
-                initialized = ModMain.LoadBepInEx(expected, message => Logger.LogInfo(message));
-                if (initialized)
+                if (!ModMain.LoadBepInEx(expected, message => Logger.LogInfo(message))) return;
+                // Commit only when all three presentation components are ready.
+                // Only the host that acquired this session may roll it back.
+                try
                 {
                     Loc.Initialize(expected, message => Logger.LogInfo(message));
                     options.InitializeLayout(expected);
-                    try { options.InstallController(); }
-                    catch (Exception error) { Logger.LogError("IE Mod title controller support unavailable: " + error); }
+                    options.InstallController();
+                    HostSafetyLoad.Install(message => Logger.LogWarning(message));
                     Logger.LogInfo("IE Mod host ready. Gameplay patches are disabled until explicitly enabled.");
+                    initialized = true;
+                }
+                finally
+                {
+                    if (!initialized)
+                    {
+                        try { ReleaseHost(false); }
+                        catch (Exception cleanup) { Logger.LogError("IE Mod startup cleanup failed: " + ModMain.RefusalDiagnostic(cleanup)); }
+                    }
                 }
             }
             catch (Exception error)
             {
-                Logger.LogError("IE Mod host initialization refused: " + error);
+                Logger.LogError("IE Mod host initialization refused: " + ModMain.RefusalDiagnostic(error));
             }
         }
 
@@ -74,7 +85,9 @@ namespace NewIEMod
 
         private void DrawHost()
         {
+            HostSafetyLoad.DrawFeedback();
             if (ModMain.Active) ShortcutFeatures.DrawFeedback();
+            if (ModMain.Active) WatcherDialogue.Overlay();
             if (ModMain.Active) CheatFeatures.DrawFeedback();
             if (BepInExOptions.CanShow) options.Draw(DrawOptions);
         }
@@ -111,10 +124,19 @@ namespace NewIEMod
         private void OnApplicationQuit()
         {
             if (!initialized) return;
+            // The native HUD can outlive the global input object during a direct in-world quit.
+            ReleaseHost(HotkeyShutdownFeatures.Active && (!BepInExOptions.TitleScreen || InGameHUD.Instance));
+        }
+
+        private void ReleaseHost(bool keepHotkeyGuard)
+        {
+            initialized = false;
+            try { HostSafetyLoad.Shutdown(); }
+            catch (Exception error) { Logger.LogError("IE Mod save safety shutdown failed: " + ModMain.RefusalDiagnostic(error)); }
+            try { options.Shutdown(); }
+            catch (Exception error) { Logger.LogError("IE Mod input shutdown failed: " + ModMain.RefusalDiagnostic(error)); }
             try
             {
-                // The native HUD can outlive the global input object during a direct in-world quit.
-                bool keepHotkeyGuard = HotkeyShutdownFeatures.Active && (!BepInExOptions.TitleScreen || InGameHUD.Instance);
                 if (!ModMain.Unload(keepHotkeyGuard))
                     Logger.LogError("IE Mod refused complete shutdown.");
                 else if (keepHotkeyGuard)
@@ -124,15 +146,14 @@ namespace NewIEMod
             }
             catch (Exception error)
             {
-                Logger.LogError("IE Mod host shutdown failed: " + error);
+                Logger.LogError("IE Mod host shutdown failed: " + ModMain.RefusalDiagnostic(error));
             }
             finally
             {
-                initialized = false;
-                options.Shutdown();
+                Loc.ReleasePresentation();
             }
         }
 
-        private void OnDestroy() { options.Shutdown(); Loc.ReleasePresentation(); }
+        private void OnDestroy() { if (initialized) ReleaseHost(false); }
     }
 }

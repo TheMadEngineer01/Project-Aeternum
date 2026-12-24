@@ -1,4 +1,8 @@
-# Install IE Mod: Definitive Edition 2.0.1
+# Install IE Mod: Definitive Edition 5.0.0
+
+Keep only one copy of the plugin active. Keep your existing manual saves and restore settings individually. Never substitute a language file, source distribution or optional loader overlay for the player ZIP.
+
+If you edit story companions, back up [CompanionEdits](Documentation/Save-Recovery.md#companion-edits) before replacing the plugin folder. Keep each save under its original filename. Enable IE Mod before loading.
 
 [First install](#install) · [Upgrade](#update-or-reinstall) · [Keyboard and controller](#open-and-navigate-the-options) · [Remove safely](#before-disabling-or-removing-the-mod) · [Troubleshooting](Documentation/Troubleshooting.md)
 
@@ -10,9 +14,9 @@ Stronghold hires, spending, XP, discoveries, quest edits, lost items and script 
 
 ## Download the Windows installation ZIP
 
-Open the [Nexus Mods Files tab](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) and select the **2.0.1** Main file, `IE-Mod-Definitive-Edition-2.0.1-PoE-3.10.zip`. [Check the filename and checksum](Documentation/Release-Version.md) before installing.
+Look under [Nexus Mods → Main files](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) for `IE-Mod-Definitive-Edition-5.0.0-PoE-3.10.zip`. [Check the version and checksum](Documentation/Release-Version.md) before installation.
 
-The standard installation requires no scripts. The optional coexistence tool is supplied separately in the developer source package.
+The standard installation requires no scripts. The optional coexistence tool is supplied in the GitHub developer source package only.
 
 The [GitHub source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/releases) and GitHub's automatically generated **Source code** archives are for developers and require a build. Use the Nexus installation ZIP for the steps below.
 
@@ -27,7 +31,7 @@ The [GitHub source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/rel
 1. Close the game and open the folder containing `PillarsOfEternity.exe`. On Steam, right-click **Pillars of Eternity** in your library and choose **Manage** → **Browse local files**. For standalone GOG, open the folder where you installed the game or use **Open file location** on the game's shortcut. If upgrading from an earlier IE Mod installation, set aside its preferences and custom files first. [Update or reinstall](#update-or-reinstall)
 2. If BepInEx 5.4.23.6 for Windows x64 is already installed and working in this game folder, skip to step 4. Otherwise, extract the contents of the official BepInEx ZIP directly into the game folder. `winhttp.dll`, `doorstop_config.ini`, and the `BepInEx` folder should sit beside `PillarsOfEternity.exe`. [Official BepInEx installation guide](https://docs.bepinex.dev/articles/user_guide/installation/index.html)
 3. Launch the game once and exit at the title screen. Use **Play** in Steam or launch `PillarsOfEternity.exe` from the standalone GOG installation. Check for `BepInEx/LogOutput.log` in the game folder to confirm the loader started.
-4. Open the installation ZIP from Nexus Mods and copy its `BepInEx` folder into the same game folder. Merge the folders when prompted. Check that the mod files are installed at the paths below. The Markdown guides are in the ZIP for reference.
+4. Open the PoE-3.10 installation ZIP and copy its `BepInEx` folder into the same game folder. Merge the folders when prompted. Check that the mod files are installed at the paths below. The Markdown guides are in the ZIP for reference.
 
    ```text
    Pillars of Eternity/
@@ -42,7 +46,7 @@ The [GitHub source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/rel
            Localization/
    ```
 
-5. Start the game the same way. At the title screen, open **IE Mod options** and check that the footer shows **IE Mod 2.0.1**. Select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
+5. Start the game the same way. At the title screen, open **IE Mod options** and check that the footer shows **IE Mod 5.0.0**. Select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
 
 The official BepInEx Windows x64 ZIP has SHA-256 `6C57A714A892EFB4E9E1FEF63D608A3391F30EC984031C465404E4EE381A0755`. Compare the checksum with the official release record if needed. [Official asset checksums](https://github.com/BepInEx/BepInEx/releases/expanded_assets/v5.4.23.6)
 
@@ -78,6 +82,10 @@ These settings start off. After enabling IE Mod at the title screen, choose the 
 3. **Trap detection.** Under **World**, select **Use scouting detection for traps**. Ordinary skill and visibility checks still apply.
 4. **Loot distances.** Under **World**, choose **Extend nearby area loot by 2 m** for grouping, **Extend loot interaction reach by 1 m** for opening a pile, or both. [Which drops qualify](FEATURES.md#party-and-exploration-options)
 
+## Try custom difficulty
+
+The fourteen [difficulty controls](Documentation/User-Guide.md#custom-difficulty) are part of IE Mod. They need no separate difficulty DLL or Unity Mod Manager. Leave independent difficulty modifiers disabled when trying them. Load a manual save, enable IE Mod and open **Party editor → Session tools and party resources → Custom difficulty**. No adjustment is active by default.
+
 ## Choose a language
 
 Under **Controls → IE Mod language**, choose a language or keep **Use game language**. Then use **Save preferences** to retain the choice. Players can add UTF-8 XML catalogs to the mod's `Localization` folder. [Languages, editing, and fallback](Documentation/Localization.md)
@@ -88,9 +96,9 @@ The mod uses artwork from your installed game. To use custom button sheets or po
 
 ## Update or reinstall
 
-1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, any exported `GameplayProfile.xml`, `WindowLayout.xml`, `Custom`, and any language packs you added or edited. If you use both Steam and GOG, back up and restore each installation's files independently.
-2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the 2.0.1 package in the same game folder using the steps above.
-3. With the game still closed, restore your backed-up preferences, window layout, and custom files to the new mod folder. Restore added language packs under `Localization`. If you edited a bundled pack, apply your edits to the new copy so it retains the current keys and formatting arguments. Launch the game and check your saved settings and window layout.
+1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, any exported `GameplayProfile.xml`, `WindowLayout.xml`, `MenuKey.xml` if present, `Custom`, any [CompanionEdits](Documentation/Save-Recovery.md#companion-edits) records, and any language packs you added or edited. If you use both Steam and GOG, back up and restore each installation's files independently.
+2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the 5.0.0 package in the same game folder using the steps above.
+3. With the game still closed, restore your backed-up preferences, window layout, companion records, shortcut file and custom files to the new mod folder. Restore added language packs under `Localization`. If you edited a bundled pack, apply your edits to the new copy so it retains the current keys and formatting arguments. Launch the game and check your saved settings and window layout.
 
 Earlier preferences that selected a bundled legacy button sheet or portrait frame will use the game's artwork after migration. Your HUD positions, orientations, and unrelated settings carry over.
 
@@ -102,11 +110,14 @@ Earlier preferences that selected a bundled legacy button sheet or portrait fram
 
 Dismiss excess Caed Nua hirelings with the game’s dismissal interface before restoring the native limit of eight. Hired adventurers have a separate limit under **Progression**. Remove excess wizard preparations before reverting to the four-slot rule. Clearing a visitor queue leaves existing visitors in place. [Settings that affect a save](FEATURES.md#settings-that-affect-a-save)
 
-1. Keep IE Mod and party expansion active. Open **Party Management** and move extra members to reserve. Check that six or fewer characters are active.
-2. Save in a **new slot** and return to the title screen. Keep your earlier checkpoint.
+1. Keep IE Mod and party expansion active. Open **Party Management** and move extra members to reserve. Check that every active character occupies one of the **first six** slots. A party of six can still have a character in a higher slot.
+2. Save in a **new slot** and return to the title screen. Keep your earlier checkpoint. If Trial of Iron or another restriction prevents a separate recovery save, keep the mod installed and the expansion enabled.
 3. Open **IE Mod options → Party editor**. Turn off **Allow up to 12 active party members**, confirm and select **Save preferences**. If the limit cannot return to six, stop. Keep expansion enabled for the expanded save or use your earlier six-member checkpoint.
-4. To remove the plugin, disable IE Mod and close the game. Move `NewIEMod.Diagnostics` outside `BepInEx/plugins`.
-5. Restart and load the **reduced save**. Check the active party, reserves and any animal companion before continuing. Use your pre-edit checkpoint to undo saved changes.
+4. **Leave the plugin installed.** Close and restart the game. Enable IE Mod with expansion off. Load the new reduced save, verify the active party and any animal companion and check that you can recall a companion from reserve. If that fails, stop and return to the earlier save with expansion enabled.
+5. Only after this check succeeds, return to the title, disable IE Mod and close the game. Move `NewIEMod.Diagnostics` outside `BepInEx/plugins`.
+6. Restart without the plugin and load the **reduced save** again. Check the active party, reserves and any animal companion. If anything is missing, close the game, restore the plugin and your settings, and use your earlier checkpoint.
+
+After the IE Mod host starts, it checks party slots when you load a save, even while gameplay features are off. If the load is refused, keep the original save. For a party above six, turn on IE Mod and expansion from the title, then select that save again. An unreadable or unfamiliar roster also stops the load. This check cannot protect a save after removal or while another mod controls the roster.
 
 In 2.0.0 testing on Steam and standalone GOG, testers reduced a seven-member party to six, loaded the reduced save without IE Mod, exchanged a companion with one in reserve and reloaded that new save. A pre-release check also covered a twelve-to-six reduction. Keep IE Mod active until the roster has been reduced and saved. Direct removal above six remains unqualified. [Verification and remaining issues](Documentation/COMPATIBILITY.md#200-verification-scope)
 

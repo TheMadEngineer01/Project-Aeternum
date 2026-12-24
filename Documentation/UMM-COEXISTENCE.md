@@ -1,10 +1,18 @@
 # Optional Unity Mod Manager coexistence
 
+This is optional developer guidance. Only the full source package includes the overlay generator. Keep it out of the game folder. Package verification of loader profiles is distinct from a live coexistence test.
+
 IE Mod runs under BepInEx. This optional setup lets the verified Windows x64 GOG and Steam installations of Pillars of Eternity **3.10.0.90434** use **BepInEx 5.4.23.6** and **Unity Mod Manager 0.33.4** in Assembly mode together. The verified Steam build is **26435298**. Both storefronts use the same IE Mod files, including the XML language packs. [Supported profiles and verification](COMPATIBILITY.md)
 
-**Only using BepInEx?** Skip this guide. The standard player ZIP requires no scripts. For coexistence, use `Tools/New-VerifiedUmmOverlay.ps1` from the [2.0.1 source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/releases).
+**Only using BepInEx?** Skip this guide. The standard player ZIP requires no scripts. For coexistence, use `Tools/New-VerifiedUmmOverlay.ps1` from the matching [full developer source ZIP](Release-Version.md).
+
+## Difficulty controls
+
+Custom difficulty runs inside the IE Mod BepInEx plugin. Neither the optional overlay nor a second difficulty plugin is required. If you also run other UMM mods, keep overlapping difficulty patches off. See [compatibility](COMPATIBILITY.md#custom-difficulty).
 
 ## Check the shortcuts
+
+These defaults apply when you have no custom menu shortcut. Keep the manager key free. To restore the default, close the game and move only `MenuKey.xml` out of the plugin directory.
 
 | Where you are | IE Mod | Unity Mod Manager |
 | --- | --- | --- |

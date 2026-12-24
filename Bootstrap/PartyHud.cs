@@ -153,10 +153,12 @@ namespace NewIEMod
 
         internal static void Update()
         {
-            if (!PartyFeatures.Expanded || !GameState.IsInGameSession || GameState.IsLoading || UIFeatures.LayoutEditorOpen)
+            bool nativeDock = WatcherViewport.DockNative;
+            if ((!PartyFeatures.Expanded && !nativeDock) || !GameState.IsInGameSession || GameState.IsLoading || UIFeatures.LayoutEditorOpen)
             { Restore(); return; }
             var bar = UIPartyPortraitBar.Instance;
-            if (!bar || bar.ActivePortraitCount <= PartyRosterHooks.NativeSlots || !bar.isActiveAndEnabled)
+            if (!bar || !bar.isActiveAndEnabled || bar.ActivePortraitCount < 1 ||
+                !(bar.ActivePortraitCount <= PartyRosterHooks.NativeSlots ? nativeDock : PartyFeatures.Expanded))
             { Restore(); return; }
             if (active == null || !active.camera || !active.bottom || active.portraits.Node != bar.transform ||
                 !active.action || !active.log || !active.bottom.IsChildOf(active.camera.transform))

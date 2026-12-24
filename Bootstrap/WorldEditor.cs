@@ -30,11 +30,49 @@ namespace NewIEMod
             Maps.Clear();
             Quests.Clear();
             Globals.Clear();
-            route = null;
+            ResetTravel();
             globalText = String.Empty;
             globalName = null;
             showConditions = showCompleted = false;
             worldTab = journalTab = rankStep = axis = relation = 0;
+        }
+
+        // Queue the exact native object, not the first matching display label.
+        internal static bool OpenQuest(Quest quest)
+        {
+            var manager = QuestManager.Instance;
+            if (!manager || !QuestManager.IsInitialized || !quest || quest.QuestData == null) return false;
+            bool completed = manager.GetCompletedQuestList().Contains(quest);
+            if (!completed && !manager.GetActiveQuestList().Contains(quest)) return false;
+            journalTab = 0;
+            showCompleted = completed;
+            showConditions = false;
+            Quests.Focus(manager, quest);
+            return true;
+        }
+
+        internal static bool OpenGlobal(string key)
+        {
+            var globals = GlobalVariables.Instance;
+            if (!globals || !globals.IsValid(key) || !QuestManager.Instance || !QuestManager.IsInitialized) return false;
+            journalTab = 1;
+            globalName = null;
+            globalText = String.Empty;
+            Globals.Focus(globals, key);
+            return true;
+        }
+
+        internal static bool OpenMap(MapData map)
+        {
+            var world = WorldMap.Instance;
+            var icons = UIWorldMapManager.Instance;
+            if (route != null || !world || !icons || !Visible(map) || world.LoadedMaps == null ||
+                !world.LoadedMaps.Contains(map) || !GameState.Instance || GameState.Instance.CurrentMap == null ||
+                !icons.GetAllIcons().Any(i => i && String.IsNullOrEmpty(i.VirtualForTag) &&
+                    ReferenceEquals(i.GetData(), map))) return false;
+            worldTab = 2;
+            Maps.Focus(world, map);
+            return true;
         }
 
         internal static void DrawWorld()
@@ -83,9 +121,19 @@ namespace NewIEMod
             private int page;
             private List<KeyValuePair<string, T>> rows, matches;
             internal T Selected { get; private set; }
+            private T requested;
+
+            internal void Focus(object source, T value)
+            {
+                Clear();
+                owner = source;
+                locale = Loc.Language;
+                requested = value;
+            }
 
             internal void Clear()
             {
+                requested = null;
                 owner = null;
                 rows = matches = null;
                 filter = String.Empty;
@@ -117,6 +165,17 @@ namespace NewIEMod
                             .OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase).ToList();
                     string term = filter.Trim();
                     matches = rows.Where(entry => entry.Key.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                }
+                if (requested != null)
+                {
+                    int index = matches.FindIndex(row => EqualityComparer<T>.Default.Equals(row.Value, requested));
+                    requested = null;
+                    if (index < 0) Toolkit.Status(Loc.Text("Target unavailable. Refresh the search."));
+                    else
+                    {
+                        Selected = matches[index].Value;
+                        page = index / Size * Size;
+                    }
                 }
                 if (matches.Count == 0)
                 {

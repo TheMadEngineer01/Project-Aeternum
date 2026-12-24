@@ -35,7 +35,11 @@ namespace NewIEMod
             rejected = false;
             if (!settings.ExpandParty)
             {
-                if (Expanded && CanDisable()) PartyRosterHooks.Disable();
+                if (Expanded)
+                {
+                    if (!CanDisable()) throw new InvalidOperationException("Restore the six-member limit only at an empty main menu.");
+                    PartyRosterHooks.Disable();
+                }
                 return;
             }
             if (Expanded) return;
@@ -133,6 +137,7 @@ namespace NewIEMod
                                 return Loc.Text("Another party-size mod controls this roster.");
                             }
                             if (next) PartyRosterHooks.Enable(); else PartyRosterHooks.Disable();
+                            if (Expanded != next) throw new InvalidOperationException("Party storage remained in use.");
                             rejected = false;
                             settings.ExpandParty = next;
                             return next ? Loc.Text("Active party limit set to 12.") : Loc.Text("Six-member limit restored.");

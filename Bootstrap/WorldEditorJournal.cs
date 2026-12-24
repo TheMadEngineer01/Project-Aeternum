@@ -35,7 +35,7 @@ namespace NewIEMod
             bool completed = OptionsGui.Toggle(showCompleted, "Include completed quests");
             if (completed != showCompleted) { Quests.Clear(); showCompleted = completed; }
             var quest = Quests.Draw(manager, () => {
-                var journal = manager.GetActiveQuestList();
+                var journal = manager.GetActiveQuestList().ToList();
                 if (showCompleted) journal.AddRange(manager.GetCompletedQuestList());
                 return journal.Where(q => q && q.QuestData != null && !String.IsNullOrEmpty(q.Filename)).Distinct();
             }, QuestName);

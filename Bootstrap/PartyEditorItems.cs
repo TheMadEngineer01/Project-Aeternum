@@ -27,9 +27,18 @@ namespace NewIEMod
             var original = prefab as Equippable;
             if (!original || live.IsSummoned || live.CantUnequip || live.AttachedItemMods == null) return true;
             var defaults = original.ItemMods ?? new ItemMod[0];
-            // Enchantments are saved on the live instance, not on its shared prefab.
-            return !live.AttachedItemMods.Select(m => m ? m.Mod : null).Where(m => m).Select(m => m.name)
-                .SequenceEqual(defaults.Where(m => m).Select(m => m.name), StringComparer.OrdinalIgnoreCase);
+            var actual = live.AttachedItemMods.Select(m => m ? m.Mod : null).ToArray();
+            if (actual.Length != defaults.Length || defaults.Any(m => !m || string.IsNullOrWhiteSpace(m.name)) ||
+                actual.Any(m => !m || string.IsNullOrWhiteSpace(m.name))) return true;
+            // Native reload can reattach one quality modifier last. Permit only
+            // that move and retain the exact count, names and order of other traits.
+            bool SameTrait(ItemMod a, ItemMod b)
+            {
+                return a.IsQualityMod == b.IsQualityMod && string.Equals(a.name, b.name, StringComparison.Ordinal);
+            }
+            if (actual.Zip(defaults, SameTrait).All(equal => equal)) return false;
+            if (defaults.Count(m => m.IsQualityMod) != 1 || !actual.Last().IsQualityMod) return true;
+            return !actual.Zip(defaults.OrderBy(m => m.IsQualityMod), SameTrait).All(equal => equal);
         }
 
         private static void Inspect(Stock snapshot, BaseInventory inventory, Item prefab, bool available)
@@ -76,7 +85,10 @@ namespace NewIEMod
         {
             // A unique item can be on an inactive companion or in an unloaded area. Keep all
             // such items read-only rather than infer global uniqueness from the current roster.
-            if (!item || !item.IsPrefab || ItemTitle(item) == null || item.Unique || item.IsQuestItem || item.NeverDropAsLoot ||
+            if (entry == null || InventoryV3Plan.KeyDirectory(entry.Category) || DeveloperDefinition(entry.Id) || RestrictedKey(entry.Id) ||
+                !item || !item.IsPrefab || DeveloperDefinition(item.name) || UnsafeInitialTraits(item) ||
+                ItemTitle(item) == null ||
+                item.Unique || item.IsQuestItem || item.NeverDropAsLoot ||
                 item is Currency || item is CampingSupplies || item.GetComponent<Grimoire>() ||
                 item.GetComponent<ScriptEvent>() || item.GetComponent<EquipmentSoulbind>() ||
                 item.FilterType == UIInventoryFilter.ItemFilterType.QUEST || item.MaxStackSize < 1) return false;
@@ -156,12 +168,24 @@ namespace NewIEMod
                     GameState.PlayerInventory.CampingSuppliesTotal));
                 return;
             }
+            if (selected != null && (DeveloperDefinition(selected.Id) || DeveloperDefinition(selectedPrefab.name)))
+            {
+                GUILayout.Label(Loc.Text("Preview only. This item is marked for debugging or excluded from use."));
+                return;
+            }
+            if (UnsafeInitialTraits(selectedPrefab))
+            {
+                GUILayout.Label(Loc.Text("Preview only. The game does not preserve this item's original properties."));
+                return;
+            }
             var stock = ReadStock(selectedPrefab);
             GUILayout.Label(string.Format(Loc.Text("Party inventory and stash · {0} total · {1} accessible for removal"), stock.Total, stock.Available));
             GUILayout.Label(Loc.Text("Excludes equipped items, quick slots and inactive companions."));
             if (!EditableItem(selectedPrefab, selected))
             {
-                GUILayout.Label(Loc.Text("Preview only. Unique, quest, scripted and special items are protected."));
+                GUILayout.Label(selected != null && KeyDefinition(selected, selectedPrefab)
+                    ? Loc.Text("Use the separate key and quest item menu to review changes.")
+                    : Loc.Text("Preview only. Unique, quest, scripted and special items are protected."));
                 return;
             }
             if (stock.Conflicting)
@@ -235,8 +259,7 @@ namespace NewIEMod
         {
             showSources = OptionsGui.Toggle(showSources, "Reveal acquisition sources and story spoilers");
             if (!showSources) { sceneSources = null; return; }
-            string source = AuthoredSource(selected.Id);
-            if (source != null) GUILayout.Label(source);
+            GUILayout.Label(SourceNote(selected.Id));
             if (OptionsGui.Button("Check merchant stock and containers in this area")) sceneSources = FindSceneSources(selected.Id);
             if (sceneSources != null)
             {

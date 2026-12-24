@@ -84,6 +84,7 @@ namespace NewIEMod
         private const string Exchange = "GameplayProfile.xml";
         private const int MaximumBytes = 16384;
         private static string directory;
+        internal static string ProfileDirectory { get { return directory; } }
         private static GameplayProfile draft;
         private static readonly XmlSerializer Serializer = new XmlSerializer(typeof(GameplayProfile));
         private static readonly GameplayProfile[] Presets = {
@@ -206,6 +207,7 @@ namespace NewIEMod
 
         internal static void Draw()
         {
+            GUILayout.Label(Loc.Text("Profiles from 2.0.1 remain compatible. Shortcut assignments are saved in preferences. Session tools and temporary eligibility stay out of profiles."));
             var active = Current();
             if (draft == null) draft = active.Copy();
             GUILayout.Label(Loc.Text("Active settings") + "  ·  " + active.Name);

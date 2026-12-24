@@ -41,7 +41,31 @@ namespace NewIEMod
         {
             return AtTitle() && PartyMemberAI.PartyMembers == extendedParty && Selected.GetValue(null) == extendedSelected &&
                 Condensed.GetValue(null) == extendedCondensed && extendedSelected.All(member => !member) &&
-                extendedCondensed.All(member => !member);
+                extendedCondensed.All(member => !member) && originalParty != null && originalSelected != null &&
+                originalCondensed != null && originalParty.All(member => !member) &&
+                originalSelected.All(member => !member) && originalCondensed.All(member => !member);
+        }
+
+        internal static int LoadCapacity()
+        {
+            if (Active)
+            {
+                if (PartyMemberAI.PartyMembers != extendedParty || Selected.GetValue(null) != extendedSelected ||
+                    Condensed.GetValue(null) != extendedCondensed || Conflict())
+                    throw new InvalidOperationException("Expanded party ownership changed.");
+                return PrimarySlots;
+            }
+            // Defer only to an actual roster provider. An unrelated panel
+            // postfix must not silently suspend the six-slot load safeguard.
+            if (AppDomain.CurrentDomain.GetAssemblies().Any(a =>
+                String.Equals(a.GetName().Name, "GatherYourParty", StringComparison.OrdinalIgnoreCase))) return 0;
+            var setter = typeof(PartyMemberAI).GetMethod("set_Slot", All);
+            var info = Harmony.GetPatchInfo(setter);
+            if (info != null && info.Transpilers.Any(p => p.owner != Owner)) return 0;
+            var roster = PartyMemberAI.PartyMembers;
+            if (roster == null || roster.Length != NativeSlots * 5)
+                throw new InvalidOperationException("Unrecognized native party storage.");
+            return NativeSlots;
         }
 
         internal static bool Conflict()

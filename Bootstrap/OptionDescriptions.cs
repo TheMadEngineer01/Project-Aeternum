@@ -7,6 +7,22 @@ namespace NewIEMod
     {
         private static readonly Dictionary<string, string> Descriptions = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            // Custom difficulty
+            { "Enemy accuracy and defenses", "Adjust the bonus in points. Zero keeps the game value." },
+            { "Enemy Health and Endurance", "Scale both pools relative to the selected difficulty." },
+            { "Enemy combat level", "Combat formulas only. Earned levels and XP stay unchanged." },
+            { "Enemy recovery time", "Real time only. Lower values shorten recovery." },
+            { "Enemy attack damage", "Adjust attack damage. Healing stays unchanged." },
+            { "Enemy disengagement accuracy", "Adjust the bonus in points. Zero keeps the game value." },
+            { "Enemy hit to crit (points)", "Adjust the difficulty bonus for converting hits to critical hits. The minimum is zero." },
+            { "Party accuracy and defenses", "Adjust the bonus in points. Zero keeps the game value." },
+            { "Party Health and Endurance", "Scale both pools relative to the selected difficulty." },
+            { "Party combat level", "Combat formulas only. Earned levels and XP stay unchanged." },
+            { "Party recovery duration", "Real time only. Lower values shorten recovery." },
+            { "Party attack damage", "Adjust attack damage. Healing stays unchanged." },
+            { "Party disengagement accuracy", "Adjust the bonus in points. Zero keeps the game value." },
+            { "Party hit to crit (points)", "Adjust the difficulty bonus for converting hits to critical hits. The minimum is zero." },
+
             // Window
             { "Close", "Close IE Mod Options and return input to the game or its own Options screen." },
             { "Enable IE Mod", "Enable the configured mod features for the current session." },
@@ -30,20 +46,20 @@ namespace NewIEMod
             { "Fast scouting enemy awareness", "Choose unconditional speed, party-wide threat awareness or each scout's own detection. The native threat checks include faction, fog and line of sight." },
             { "Remove non-stealth detection penalty", "Remove the native four-point penalty when detecting hidden objects or traps while out of stealth. Native difficulty and other detection bonuses still apply." },
             { "Suppress camera shake", "Suppress the native camera shake requests handled by the mod." },
-            { "Extend narrower zoom limits to cover 0.5–2.0", "Extend native zoom limits if they are narrower than 0.5× to 2.0×." },
+            { "Extend narrower zoom limits to cover 0.5Ã¢â‚¬â€œ2.0", "Extend native zoom limits if they are narrower than 0.5Ãƒâ€” to 2.0Ãƒâ€”." },
             { "Reset zoom", "Choose whether the game's Reset Zoom control uses the native value or your custom zoom." },
             { "Reset zoom value", "Set the zoom used by Reset Zoom. The current camera limits still apply." },
-            { "Ctrl fast / slow speed", "In historical mode, hold Ctrl while using Fast or Slow for 5× or 0.16× speed. The exploration multiplier returns at normal speed." },
+            { "Ctrl fast / slow speed", "In historical mode, hold Ctrl while using Fast or Slow for 5Ãƒâ€” or 0.16Ãƒâ€” speed. The exploration multiplier returns at normal speed." },
             { "Area-transition autosaves", "Choose when transition autosaves run and how often. Modern choices preserve Trial of Iron. The historical disable choice also suppresses automatic Iron saves." },
             { "Exploration speed", "Choose the speed multiplier for exploration. Pause, cutscenes and combat retain native timing." },
 
             // Shortcuts
             { "Toggle walking", "Assign a shortcut to switch walking outside combat on or off." },
             { "Toggle fast scouting", "Assign a shortcut to switch faster scouting outside combat on or off." },
-            { "Exploration 0.5×", "Assign a shortcut to select half-speed exploration." },
-            { "Exploration 1×", "Assign a shortcut to select normal-speed exploration." },
-            { "Exploration 1.5×", "Assign a shortcut to select 1.5× exploration speed." },
-            { "Exploration 2×", "Assign a shortcut to select double exploration speed." },
+            { "Exploration 0.5Ãƒâ€”", "Assign a shortcut to select half-speed exploration." },
+            { "Exploration 1Ãƒâ€”", "Assign a shortcut to select normal-speed exploration." },
+            { "Exploration 1.5Ãƒâ€”", "Assign a shortcut to select 1.5Ãƒâ€” exploration speed." },
+            { "Exploration 2Ãƒâ€”", "Assign a shortcut to select double exploration speed." },
             { "Cycle exploration speed", "Assign a shortcut to cycle through the exploration speed presets." },
             { "Show brief shortcut feedback", "Show an on-screen message when a mod shortcut changes a setting." },
 
@@ -51,6 +67,7 @@ namespace NewIEMod
             { "One hovered character tooltip when highlighting", "Reduce character tooltip clutter during highlight mode to the hovered character's tooltip." },
             { "Show hovered interface tooltips immediately while highlighting", "Show the hovered interface tooltip without the usual delay while highlight mode is active." },
             { "Place party tooltips over world models when hovering their models", "Anchor party tooltips to the characters in the game world when hovering over their models." },
+            { "Always reveal enemy defenses", "Show exact defenses and damage reduction in enemy tooltips from the first encounter. Does not change combat or bestiary progress." },
             { "Enable HUD customization", "Enable HUD arrangement, positioning and player-supplied artwork options." },
             { "Vertical party portraits", "Stack the party portraits vertically." },
             { "Alternate HUD button orientation", "Switch the left and right HUD button groups to their alternate arrangement." },
@@ -62,7 +79,7 @@ namespace NewIEMod
             { "Offset the large enemy tooltip for a custom frame", "Adjust the position of the large enemy tooltip for the custom HUD frame." },
             { "Custom UI path: buttons", "Enter a custom button PNG path inside the mod's Custom folder. Apply button path commits the entry." },
             { "Apply button path", "Use the entered button sheet path. A blank path restores use of the native artwork." },
-            { "Custom sheet packing", "Match how the player's button PNG is arranged. Use Current native for a 512 × 512 sheet or the matching legacy layout for 512 × 256." },
+            { "Custom sheet packing", "Match how the player's button PNG is arranged. Use Current native for a 512 Ãƒâ€” 512 sheet or the matching legacy layout for 512 Ãƒâ€” 256." },
             { "Use custom button texture", "Use the configured button PNG and selected packing after validating the sheet." },
             { "Custom UI path: frame", "Enter a portrait frame PNG path in Custom with a matching TXT file that gives the border sizes. A blank path uses the game frame." },
             { "Apply frame path", "Apply the entered portrait frame path. A blank path uses the game's own frame." },
@@ -171,6 +188,16 @@ namespace NewIEMod
         internal static string Get(string key)
         {
             if (String.IsNullOrEmpty(key)) return null;
+            switch (key)
+            {
+                case "Pin this page": case "Unpin this page": return Loc.Text("Pinned pages appear first in every language. Save preferences to keep this order.");
+                case "Compact layout": case "Standard layout": return Loc.Text("Changes the toolkit panels. Small windows use compact spacing automatically.");
+                case "Open toolkit menu": case "Bind Open toolkit menu": case "Clear Open toolkit menu":
+                case "Reset menu shortcut": return Loc.Text("Choose a keyboard shortcut or reset it. Delete MenuKey.xml with the game closed to restore the default.");
+                case "Soulbound equipment": case "Advance One Level": return Loc.Text("Advance only the selected bound item by one native stage. Keep a separate save.");
+                case "Loot recovery": case "Track and recover encounter drops": return Loc.Text("Only unowned, unlocked, safe loot is eligible. Preview or confirmation requires input here before travel. Unclaimed items stay at the source.");
+                case "Keep Uniques": case "Remove eligible gear after selling": return Loc.Text("Removed gear cannot be bought back. Turning off Keep Uniques also allows unique gear to be lost. Mixed purchases and ambiguous sales stay in stock.");
+            }
             string description;
             if (Descriptions.TryGetValue(key, out description)) return Loc.Text(description);
 

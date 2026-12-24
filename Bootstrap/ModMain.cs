@@ -24,6 +24,8 @@ namespace NewIEMod
         private static Action<string> writeLog;
         private static int observations;
         private static string status = "Not loaded";
+        private const string BlockedShortcut = "ui.shortcut-blocked-0";
+        private static string blockedAction;
         private static Settings settings;
         private static int settingsTab;
         internal static readonly string[] SettingsCategories = {
@@ -160,17 +162,23 @@ namespace NewIEMod
                 try { GameplayToolsFeatures.Disable(); } catch (Exception cleanup) { error = new AggregateException(error, cleanup); }
                 try { CircleWidthFeatures.Shutdown(); } catch (Exception cleanup) { error = new AggregateException(error, cleanup); }
                 try { UIFeatures.Shutdown(); } catch (Exception cleanup) { error = new AggregateException(error, cleanup); }
-                ReportFailure("ui.compatibility-check-refused-this-candidate-0", error);
-                installationPath = null;
-                settings = null;
-                writeLog = null;
-                return false;
+                try { return ReportFailure("ui.compatibility-check-refused-this-candidate-0", error); }
+                finally
+                {
+                    UIFeatures.SetLayoutSaveHandler(null);
+                    session = null;
+                    installationPath = null;
+                    settings = null;
+                    writeLog = null;
+                }
             }
         }
 
         internal static void Tick()
         {
 #if BEPINEX
+            WatcherViewport.Tick();
+            WatcherCompanionEdits.Tick();
             try { Toolkit.Tick(); } catch (Exception failure) { FeatureError("party helpers", failure); }
             try { WorldEditor.Update(); } catch (Exception failure) { FeatureError("travel", failure); }
             try { PartyFeatures.Update(); } catch (Exception failure) { FeatureError("party features", failure); }
@@ -199,6 +207,7 @@ namespace NewIEMod
         {
             if (IntPtr.Size != 8) throw new InvalidOperationException("The supported game process is x64.");
 #if BEPINEX
+            HostSafety.VerifyPair(installationPath);
             VerifyLibrary(typeof(BaseUnityPlugin).Assembly, "BepInEx", new Version(5, 4, 23, 6), "780F175821781C14FDC349BF214603B7BAB594AC556AECB1F6679B80248133F0");
             VerifyLibrary(typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 9, 0, 0), "1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031");
             var dependencies = AppDomain.CurrentDomain.GetAssemblies();
@@ -342,6 +351,8 @@ namespace NewIEMod
                 () => DebugTools.Apply(false),
 #if BEPINEX
                 () => ConsoleReview.Cancel(),
+                WatcherViewport.Disable,
+                WatcherCompanionEdits.Disable,
                 Toolkit.Disable,
                 PartyFeatures.Disable,
                 DetectionFeatures.Disable,
@@ -381,6 +392,9 @@ namespace NewIEMod
                 new KeyValuePair<string, Action>("debug tools", DebugTools.Tick),
                 new KeyValuePair<string, Action>("inventory", InventoryFeatures.RefreshLoadedWorld),
                 new KeyValuePair<string, Action>("characters", CharacterFeatures.RefreshLoadedWorld),
+#if BEPINEX
+                new KeyValuePair<string, Action>("companion records", WatcherCompanionEdits.LevelReady),
+#endif
                 new KeyValuePair<string, Action>("abilities", AbilityFeatures.RefreshLoadedWorld),
                 new KeyValuePair<string, Action>("interface", UIFeatures.Tick) })
                 try { refresh.Value(); } catch (Exception failure) { FeatureError("level-load " + refresh.Key + " refresh", failure); }
@@ -393,6 +407,14 @@ namespace NewIEMod
 
         internal static string LocalizationLanguage { get { return settings.LocalizationLanguage; } }
 
+        // The selected language can change while an earlier conflict is still visible.
+        private static string DisplayStatus()
+        {
+            if (status != BlockedShortcut) return Loc.Text(status);
+            string action = blockedAction == "IE Mod options shortcut" ? Loc.Get("ui.ie-mod-options") : Loc.Text(blockedAction);
+            return Loc.Format(BlockedShortcut, (object)action);
+        }
+
         internal static void DrawSettings()
         {
 #if !BEPINEX
@@ -400,11 +422,15 @@ namespace NewIEMod
             GUILayout.Label(Loc.Get("ui.options-start-with-game-defaults-changes-take-effect-while"));
             settingsTab = OptionsGui.Tabs(settingsTab, SettingsCategories, 4);
 #endif
-            GUILayout.Label(Loc.Text(status));
+            GUILayout.Label(DisplayStatus());
 #if BEPINEX
             if (settingsTab >= 13) { Toolkit.Draw(settingsTab); return; }
-            if (settingsTab == 4 && Toolkit.DrawPending(settingsTab)) return;
-            if (settingsTab == 0) DrawLanguage();
+            if ((settingsTab == 4 || settingsTab == 11 || settingsTab == 12) && Toolkit.DrawPending(settingsTab)) return;
+            if (settingsTab == 0)
+            {
+                if (Loc.Language != "en" && OptionsGui.Button("English [EN]")) settings.LocalizationLanguage = "en";
+                DrawLanguage();
+            }
 #endif
             if (settingsTab != 0)
             {
@@ -413,6 +439,9 @@ namespace NewIEMod
                 if (settingsTab == 1 && ShortcutFeatures.DrawSettings(draft.Shortcuts)) ConfigureShortcuts(draft.Shortcuts);
                 if (settingsTab == 2)
                 {
+#if BEPINEX
+                    WatcherViewport.Draw(settings);
+#endif
                     if (guiUiDraft == null || !ReferenceEquals(guiUiSource, settings.UI)) { guiUiSource = settings.UI; guiUiDraft = settings.UI.Clone(); }
                     if (UIFeatures.DrawSettings(guiUiDraft) && ConfigureUI(guiUiDraft)) guiUiSource = settings.UI;
                 }
@@ -681,6 +710,14 @@ namespace NewIEMod
             try
             {
                 var requested = value.Clone(); requested.Validate();
+#if BEPINEX
+                if (CheatFeatures.AddsMovementConflict(settings.Console?.CheatKeys, requested.CheatKeys))
+                {
+                    blockedAction = "Exploration controls";
+                    status = BlockedShortcut;
+                    return false;
+                }
+#endif
                 if (session.Active)
                 {
                     VerifyRuntime();
@@ -766,6 +803,15 @@ namespace NewIEMod
             if (settings == null || value == null) return false;
             var draft = settings.Clone().Shortcuts;
             var copy = new KeyBinding(); copy.Change(value.keyCode, value.modifiers);
+#if BEPINEX
+            string conflict = ShortcutFeatures.Conflict(copy, draft.Bindings(), index);
+            if (conflict != null)
+            {
+                blockedAction = conflict;
+                status = BlockedShortcut;
+                return false;
+            }
+#endif
             switch (index)
             {
                 case 0: draft.Walk = copy; break;
@@ -775,6 +821,12 @@ namespace NewIEMod
                 case 4: draft.OneAndHalfSpeed = copy; break;
                 case 5: draft.DoubleSpeed = copy; break;
                 case 6: draft.CycleSpeed = copy; break;
+#if BEPINEX
+                case 7: draft.ProtectHealth = copy; break;
+                case 8: draft.ProtectEndurance = copy; break;
+                case 9: draft.SkipRecovery = copy; break;
+                case 10: draft.AvoidTargeting = copy; break;
+#endif
                 default: return false;
             }
             return ConfigureShortcuts(draft);
@@ -862,6 +914,7 @@ namespace NewIEMod
             GameplayToolsFeatures.Apply(settings.GameplayTools, true);
 #if BEPINEX
             Toolkit.Enable();
+            WatcherCompanionEdits.Enable(installationPath);
             PartyFeatures.Apply(settings.PartyFeatures, true);
             DetectionFeatures.Configure(settings.AutoDetectTraps, settings.ExtendAreaLoot, settings.ExtendLootReach);
             StrongholdPanel.Apply(settings.Stronghold, true);
@@ -903,11 +956,107 @@ namespace NewIEMod
 
         internal static void FeatureError(string feature, Exception error)
         {
-            if (reportedErrors.Add(feature)) Log("Utility error in " + feature + ": " + error.Message);
+            if (!reportedErrors.Add(feature)) return;
+#if BEPINEX
+            if (feature == "shutdown" || feature == "interface shutdown")
+            {
+                Log("Utility error in " + feature + ": " + RefusalDiagnostic(error));
+                return;
+            }
+#endif
+            Log("Utility error in " + feature + ": " + error.Message);
         }
+
+#if BEPINEX
+        // AggregateException.Message may omit the original failure or expose private
+        // exception text. Retain causes in order and emit only fixed public labels.
+        internal static string RefusalDiagnostic(Exception error)
+        {
+            const string host = "IE Mod " + BepInExHost.PluginVersion + " | BepInEx ";
+            const string game = " | target PoE " + Compatibility.GameVersion + " | ";
+            try
+            {
+                var causes = new List<string>();
+                int budget = 12;
+                CollectCauses(error, causes, ref budget);
+                return host + typeof(BaseUnityPlugin).Assembly.GetName().Version + game + string.Join(" + ", causes);
+            }
+            catch { return host + "unknown" + game + "Runtime failure (details unavailable)."; }
+        }
+
+        private static void CollectCauses(Exception error, List<string> causes, ref int budget)
+        {
+            if (--budget < 0) { causes.Add("Additional causes omitted."); return; }
+            if (error is AggregateException group && group.InnerExceptions.Count != 0)
+            {
+                foreach (var child in group.InnerExceptions)
+                {
+                    CollectCauses(child, causes, ref budget);
+                    if (budget < 0) break;
+                }
+                return;
+            }
+            if (error?.InnerException != null) { CollectCauses(error.InnerException, causes, ref budget); return; }
+            causes.Add(RefusalCause(error));
+        }
+
+        private static string RefusalCause(Exception error)
+        {
+            if (error is System.Security.SecurityException)
+            {
+                var site = error.TargetSite;
+                if (site?.DeclaringType == typeof(ModMain) && site.Name == nameof(VerifyRuntime))
+                    return "SecurityException during runtime verification.";
+                if (site?.DeclaringType == typeof(DebugTools) && site.Name == "CancelAppearance")
+                    return "SecurityException during appearance cleanup.";
+                return "SecurityException.";
+            }
+            if (error is UnauthorizedAccessException) return "Access denied.";
+            if (error is System.IO.FileNotFoundException || error is System.IO.DirectoryNotFoundException) return "Missing file or directory.";
+            if (error is System.IO.IOException) return "File access failed.";
+            if (error is BadImageFormatException || error is TypeLoadException || error is MissingMemberException) return "Assembly incompatible.";
+            if (error?.GetType() != typeof(InvalidOperationException)) return "Runtime failure.";
+            string message = error.Message;
+            switch (message)
+            {
+                case "The loaded game module is not a supported build.":
+                case "The loaded game assembly does not belong to the verified game root.":
+                case "The loaded game assembly is absent or has the wrong identity.":
+                case "Expected exactly one loaded game assembly.":
+                case "More than one Unity Mod Manager assembly is loaded.":
+                case "The BepInEx build requires exactly one loaded HarmonyX assembly.":
+                case "Install both IE Mod DLLs from the same archive.":
+                case "Install NewIEMod.dll in the NewIEMod.Diagnostics folder under BepInEx/plugins.":
+                case "The supported game process is x64.":
+                case "Unexpected existing patches use this mod's owner ID.":
+                case "The diagnostic patch could not be removed.":
+                case "The expected owned diagnostic patch is not installed.":
+                    return message;
+            }
+            if (message.StartsWith("HASH MISMATCH:", StringComparison.Ordinal)) return "Game profile hash mismatch.";
+            if (message.StartsWith("MISSING:", StringComparison.Ordinal)) return "Required game profile file missing.";
+            if (message.StartsWith("UNREADABLE:", StringComparison.Ordinal)) return "Required game profile file unreadable.";
+            if (message.StartsWith("Unsupported runtime dependency: BepInEx", StringComparison.Ordinal)) return "Unsupported BepInEx.";
+            if (message.StartsWith("Unsupported runtime dependency: 0Harmony", StringComparison.Ordinal)) return "Unsupported HarmonyX.";
+            if (message.EndsWith("Unity Mod Manager coexistence configuration.", StringComparison.Ordinal)) return "Unity Mod Manager profile mismatch.";
+            if (message.StartsWith("Unexpected installation path for ", StringComparison.Ordinal)) return "Unexpected plugin installation path.";
+            if (message.StartsWith("Multiple loaded copies of ", StringComparison.Ordinal)) return "Duplicate plugin DLL.";
+            if (message.StartsWith("The plugin directory is a filesystem link:", StringComparison.Ordinal)) return "Linked plugin directory refused.";
+            return "Invalid operation.";
+        }
+#endif
 
         private static bool ReportFailure(string messageId, Exception error)
         {
+#if BEPINEX
+            if (messageId == "ui.compatibility-check-refused-this-candidate-0" || messageId == "ui.mod-transition-failed-0")
+            {
+                string diagnostic = RefusalDiagnostic(error);
+                Log("[" + messageId + "] " + diagnostic);
+                status = Loc.Format(messageId, diagnostic);
+                return false;
+            }
+#endif
             Log("[" + messageId + "] " + error.GetType().Name + ": " + error.Message);
             status = Loc.Format(messageId, error.Message);
             return false;

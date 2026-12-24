@@ -26,6 +26,9 @@ namespace NewIEMod
 
         internal static void Reset()
         {
+#if BEPINEX
+            ResetActorReview();
+#endif
             actor = null;
             draft = partySearch = "";
             attribute = partyPage = 0;
@@ -92,7 +95,7 @@ namespace NewIEMod
 
         // These are the persistent fields used by native AttributeScore and by existing stat imports.
         // Leave modifiers, class, skills, configuration and imported records alone.
-        private static void WriteBase(CharacterStats target, Score score, int proposed)
+        internal static void WriteBase(CharacterStats target, Score score, int proposed)
         {
             switch (score)
             {
@@ -115,10 +118,14 @@ namespace NewIEMod
             var profession = target.CharacterClass;
             string name = target.Name();
             string label = name + " · " + AttributeLabel(index);
+            Guid reviewed = WatcherCompanionEdits.ReviewId(target);
             Toolkit.Review(Loc.Text("Edit base attribute"), label, before.ToString(), proposed.ToString(),
-                Loc.Text("Changes the saved base score and derived values. A later stat import can overwrite this change."),
+                target.gameObject != GameState.s_playerCharacter && target.GetComponent<CompanionInstanceID>()
+                    ? (reviewed != Guid.Empty ? Loc.Get("ui.companion-save-record")
+                        : Loc.Text("Changes this companion's base score now. The game can reset it when you recall this companion or reload a save. A later stat import can also replace it."))
+                    : Loc.Text("Changes the saved base score and derived values. A later stat import can overwrite this change."),
                 () => Ready() && Eligible(target) && target.CharacterClass == profession && target.Name() == name &&
-                    target.GetBaseAttribute(score) == before,
+                    target.GetBaseAttribute(score) == before && reviewed == WatcherCompanionEdits.ReviewId(target),
                 () =>
                 {
                     WriteBase(target, score, proposed);
@@ -128,6 +135,7 @@ namespace NewIEMod
                         WriteBase(target, score, before);
                         return Loc.Text("Attribute readback failed. Check the score or reload your backup.");
                     }
+                    if (reviewed != Guid.Empty) WatcherCompanionEdits.Remember(target, index, before, actual);
                     if (actor == target)
                     {
                         ResetDraft();
@@ -154,6 +162,9 @@ namespace NewIEMod
             }
             if (next != actor || actor.CharacterClass != indexedClass || nativeLocale != ModLanguagePresentation.NativeLocale)
             {
+#if BEPINEX
+                ResetActorReview();
+#endif
                 actor = next;
                 indexedClass = actor.CharacterClass;
                 nativeLocale = ModLanguagePresentation.NativeLocale;
@@ -176,6 +187,8 @@ namespace NewIEMod
                 }
                 GUILayout.EndHorizontal();
             }
+            DrawOutfits();
+            DrawBreakdown();
             GUILayout.Label(string.Format(Loc.Text("New base {0} (1–1000)"), AttributeLabel(attribute)));
             draft = LimitedField("party.attribute.value", draft, 8);
             if (OptionsGui.Button("Reset draft to current score")) ResetDraft();
@@ -275,6 +288,9 @@ namespace NewIEMod
             GUILayout.Label((preview.Name.Length == 0 ? "" : preview.Name + " · ") + preview.Id, GUI.skin.box);
             if (!string.IsNullOrEmpty(description)) GUILayout.Label(description);
             GUILayout.Label(Loc.Text("Preview only. Class, level and other prerequisites still apply."));
+#if BEPINEX
+            DrawGrantReview(preview.Ability);
+#endif
         }
     }
 }

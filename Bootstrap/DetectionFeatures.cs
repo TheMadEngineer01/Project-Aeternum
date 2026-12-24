@@ -178,6 +178,16 @@ namespace NewIEMod
             return true;
         }
 
+        internal static bool ReachableDrop(Container pile, int limit = 0)
+        {
+            if (!pile || !CurrentMap(pile) || !pile.CanAreaLootContainer) return false;
+            float range = GameState.Option.AreaLootRange + (ExtendAreaLoot ? 2f : 0f);
+            if (limit > 0 && limit < range) range = limit;
+            return range > 0f && PartyMemberAI.OnlyPrimaryPartyMembers.Any(x => Actor(x) && x.IsActiveInParty &&
+                (x.transform.position - pile.transform.position).sqrMagnitude <= range * range &&
+                Accessible(x.transform.position, pile.transform.position));
+        }
+
         private static bool Accessible(Vector3 from, Vector3 to)
         {
             var fog = FogOfWar.Instance;

@@ -21,8 +21,18 @@ namespace NewIEMod
         public KeyBinding OneAndHalfSpeed = new KeyBinding();
         public KeyBinding DoubleSpeed = new KeyBinding();
         public KeyBinding CycleSpeed = new KeyBinding();
+#if BEPINEX
+        public KeyBinding ProtectHealth = new KeyBinding();
+        public KeyBinding ProtectEndurance = new KeyBinding();
+        public KeyBinding SkipRecovery = new KeyBinding();
+        public KeyBinding AvoidTargeting = new KeyBinding();
+#endif
         public bool Feedback = true;
-        public KeyBinding[] Bindings() { return new[] { Walk, FastScout, HalfSpeed, NormalSpeed, OneAndHalfSpeed, DoubleSpeed, CycleSpeed }; }
+        public KeyBinding[] Bindings() { return new[] { Walk, FastScout, HalfSpeed, NormalSpeed, OneAndHalfSpeed, DoubleSpeed, CycleSpeed
+#if BEPINEX
+            , ProtectHealth, ProtectEndurance, SkipRecovery, AvoidTargeting
+#endif
+        }; }
         public ShortcutSettings Copy()
         {
             Validate();
@@ -41,7 +51,8 @@ namespace NewIEMod
 
     public static class ShortcutFeatures
     {
-        private static readonly string[] Names = { "Toggle walking", "Toggle fast scouting", "Exploration 0.5×", "Exploration 1×", "Exploration 1.5×", "Exploration 2×", "Cycle exploration speed" };
+        private static readonly string[] Names = { "Toggle walking", "Toggle fast scouting", "Exploration 0.5×", "Exploration 1×", "Exploration 1.5×", "Exploration 2×", "Cycle exploration speed",
+            "Protect party Health", "Protect party Endurance", "Skip real-time recovery", "Prevent hostile targeting" };
         private static readonly ShortcutLatch latch = new ShortcutLatch();
         private static string feedback;
         private static float feedbackUntil;
@@ -90,7 +101,7 @@ namespace NewIEMod
                 if (command >= 0)
                 {
                     string conflict = Conflict(bindings[command], bindings, command);
-                    if (conflict != null) { Notify(Loc.Format("ui.shortcut-blocked-0", (object)(conflict))); return; }
+                    if (conflict != null) { Notify(Loc.Format("ui.shortcut-blocked-0", (object)DisplayConflict(conflict))); return; }
                     Execute(command);
                 }
             }
@@ -113,6 +124,14 @@ namespace NewIEMod
                     var speeds = new[] { 0.5f, 1f, 1.5f, 2f };
                     int index = Array.IndexOf(speeds, preferences.ExplorationSpeed);
                     changed = ModMain.ConfigureExplorationSpeed(speeds[(index + 1) % speeds.Length]); break;
+#if BEPINEX
+                case 7: case 8: case 9: case 10:
+                    string status;
+                    if (!WatcherGameplay.Shortcut(command, out status)) return false;
+                    AcceptedCommands++;
+                    Notify(Loc.Text(Names[command]) + "  " + status);
+                    return true;
+#endif
                 default: return false;
             }
             if (changed)
@@ -133,10 +152,24 @@ namespace NewIEMod
         { return first != null && second != null && first.keyCode != KeyCode.None && first.keyCode == second.keyCode && first.modifiers == second.modifiers; }
         public static string Conflict(KeyBinding binding, KeyBinding[] bindings, int ownIndex)
         {
+#if BEPINEX
+            if (WatcherExploration.Reserved(binding)) return "Exploration controls";
+#endif
+            return ConflictExceptExploration(binding, bindings, ownIndex);
+        }
+
+        // Movement checks its own five rows (excluding the edited row) before this call.
+        internal static string ConflictExceptExploration(KeyBinding binding, KeyBinding[] bindings, int ownIndex)
+        {
             if (binding == null || binding.keyCode == KeyCode.None) return null;
             for (int index = 0; index < bindings.Length; index++) if (index != ownIndex && Same(binding, bindings[index])) return Names[index];
 #if BEPINEX
-            if (binding.keyCode == KeyCode.F10 && binding.modifiers == 1) return "IE Mod options shortcut";
+            if (WatcherMenu.Reserved(binding)) return "IE Mod options shortcut";
+            var prefs = ModMain.Preferences;
+            if (bindings.Length > 1 && prefs != null && prefs.Console != null && prefs.Console.CheatKeys != null &&
+                prefs.Console.CheatKeys.Bindings().Any(value => Same(binding, value))) return "IE Mod cheat shortcut";
+            if (Compatibility.UsesUmmCoexistence && binding.keyCode == KeyCode.F10 && binding.modifiers == 1)
+                return "mod manager shortcut";
 #else
             if (Same(binding, UnityModManager.Param.DefaultHotkey)) return "mod manager shortcut";
 #endif
@@ -163,8 +196,21 @@ namespace NewIEMod
 #endif
             return null;
         }
+        // Keep the original conflict identity for all input and settings logic.
+        internal static string DisplayConflict(string conflict)
+        {
+            const string prefix = "game control ";
+            if (conflict == "IE Mod options shortcut") return Loc.Get("ui.ie-mod-options");
+            if (conflict != null && conflict.StartsWith(prefix, StringComparison.Ordinal))
+                return Loc.Format("ui.game-control-0", (object)conflict.Substring(prefix.Length));
+            return Loc.Text(conflict);
+        }
+
         public static bool DrawSettings(ShortcutSettings draft)
         {
+#if BEPINEX
+            WatcherMenu.Draw();
+#endif
             bool changed = false;
             GUILayout.Label(Loc.Get("ui.assign-keys-here-shortcuts-act-in-the-loaded-world-and-res"));
             var displayBindings = draft.Bindings();
@@ -182,7 +228,7 @@ namespace NewIEMod
             for (int index = 0; index < bindings.Length; index++)
             {
                 string conflict = Conflict(bindings[index], bindings, index);
-                if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-choose-another-key", (object)(Names[index]), (object)(conflict)));
+                if (conflict != null) GUILayout.Label(Loc.Format("ui.0-conflicts-with-1-choose-another-key", (object)Loc.Text(Names[index]), (object)DisplayConflict(conflict)));
             }
             return changed;
         }

@@ -18,6 +18,8 @@ namespace NewIEMod
         private static int page, tier, revision;
         private static bool repeat, unsaved;
         private static string capacity = "";
+        private static string visitorFilter = "";
+        private static bool scoreDetails;
         internal static StrongholdSettings Current { get; private set; }
 
         internal static void Apply(StrongholdSettings settings, bool active)
@@ -47,6 +49,8 @@ namespace NewIEMod
             revision++;
             owner = null;
             capacity = "";
+            visitorFilter = "";
+            scoreDetails = false;
             page = tier = 0;
             repeat = false;
         }
@@ -238,6 +242,9 @@ namespace NewIEMod
             Switch(h, "Allow Azzuro below the normal Prestige threshold", Current.AllowAzzuroPrestigeOverride,
                 "The merchant event may occur below its usual roll threshold. Story requirements and permanent departures still apply.",
                 (draft, enabled) => draft.AllowAzzuroPrestigeOverride = enabled);
+            GUILayout.Label(Loc.Text("Filter visitor priorities by name or ID"));
+            visitorFilter = OptionsGui.PathField("Filter visitor priorities by name or ID", visitorFilter, GUILayout.MaxWidth(360f));
+            if (visitorFilter.Length > 96) visitorFilter = visitorFilter.Substring(0, 96);
             QueueChoice(h, StrongholdHooks.Initial, Loc.Text("Azzuro • initial request"));
             QueueChoice(h, StrongholdHooks.Return, Loc.Text("Azzuro • return visits"));
             foreach (var visitor in h.Visitors ?? Array.Empty<StrongholdVisitor>())
@@ -257,9 +264,12 @@ namespace NewIEMod
 
         private static void QueueChoice(Stronghold h, string id, string label)
         {
+            string filter = visitorFilter.Trim();
+            if (filter.Length > 0 && label.IndexOf(filter, StringComparison.CurrentCultureIgnoreCase) < 0 &&
+                id.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) return;
             int position = Array.IndexOf(Current.VisitorQueue, id);
             bool current = position >= 0;
-            bool next = OptionsGui.Toggle(current, (current ? "#" + (position + 1) + "  " : "") + label + " • 100%");
+            bool next = OptionsGui.Toggle(current, (current ? "#" + (position + 1) + "  " : "") + label);
             if (current == next || id.Length > 160 || (next && Current.VisitorQueue.Length >= 256)) return;
             Preference(h, label, RuleState(current), RuleState(next),
                 "A selected visitor gets priority at the next eligible opportunity. This can displace another random event.",
@@ -367,7 +377,11 @@ namespace NewIEMod
                     continue;
                 }
                 int cost = upgrade.Cost, cp = h.AvailableCP;
-                GUILayout.Label(name + " • " + Number(cost) + " CP");
+                GUILayout.Label(name + " • " + Number(cost) + " CP • " + Loc.Text("Build time in days") + " " + Number(upgrade.TimeToBuild));
+                var required = h.Upgrades.FirstOrDefault(u => u != null && u != upgrade && u.UpgradeType == upgrade.Prerequisite);
+                if (required != null && required.Name != null)
+                    GUILayout.Label(Loc.Text("Requires") + " " + required.Name.GetText() + " • " +
+                        (h.HasUpgrade(required.UpgradeType) ? Loc.Text("Completed") : Loc.Text("Missing")));
                 if (cost < 0 || !h.CanBuyUpgrade(kind) || !OptionsGui.ChoiceButton("Build upgrade", "Build upgrade " + kind)) continue;
                 Review(h, "Build upgrade", name, Number(cp) + " CP", Number(cp - cost) + " CP",
                     "Pays the full price and starts native construction. Existing prerequisites apply.",
@@ -422,6 +436,8 @@ namespace NewIEMod
         {
             Stat(h, true);
             Stat(h, false);
+            scoreDetails = OptionsGui.Toggle(scoreDetails, "Show score details");
+            if (scoreDetails) ScoreDetails(h);
             int cp = h.AvailableCP, debt = h.Debt;
             GUILayout.Label(Loc.Text("Party funds") + " • " + cp + " CP • " + Loc.Text("Debt") + " " + Number(debt) + " CP");
             GUILayout.Label(Loc.Text("Bonus income per turn") + " • " + Number(Math.Max(0, h.BonusTurnMoney)) + " CP");
@@ -441,6 +457,32 @@ namespace NewIEMod
             foreach (var ev in h.GetEvents.Where(e => e.EventType == EventType.CollectTaxes))
                 GUILayout.Label(Loc.Text("Tax collection") + " • " + Duration(ev));
             GUILayout.Label(Loc.Text("The game collects taxes on the listed turns and pays positive bonuses each turn."));
+        }
+
+        private static void ScoreDetails(Stronghold h)
+        {
+            // Completed improvements and hirelings normally contribute to the stored
+            // base. Report the remaining balance separately without assigning a cause.
+            long p = h.Prestige, s = h.Security;
+            void Row(string label, long prestige, long security)
+            {
+                GUILayout.Label(label + " • " + Loc.Text("Prestige") + " " + prestige.ToString("+0;-0;0") +
+                    " • " + Loc.Text("Security") + " " + security.ToString("+0;-0;0"));
+                p -= prestige;
+                s -= security;
+            }
+            foreach (var upgrade in h.Upgrades ?? Array.Empty<StrongholdUpgrade>())
+                if (upgrade != null && upgrade.Name != null && h.HasUpgrade(upgrade.UpgradeType))
+                    Row(upgrade.Name.GetText(), upgrade.PrestigeAdjustment, upgrade.SecurityAdjustment);
+            foreach (var person in StrongholdHooks.Roster(h))
+                if (h.HasHireling(person)) Row(person.Name, person.PrestigeAdjustment, person.SecurityAdjustment);
+            Row(Loc.Text("Other base adjustments"), p, s);
+            p = (long)h.GetPrestige() - h.Prestige;
+            s = (long)h.GetSecurity() - h.Security;
+            foreach (var visitor in h.GetVisitors)
+                if (visitor != null) Row(Loc.Text("Visiting") + " • " + visitor.Name,
+                    visitor.GetPrestigeAdjustment(), visitor.GetSecurityAdjustment());
+            if (p != 0 || s != 0) Row(Loc.Text("Unexplained"), p, s);
         }
 
         private static void Stat(Stronghold h, bool prestige)

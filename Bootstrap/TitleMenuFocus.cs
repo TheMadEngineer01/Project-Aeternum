@@ -18,6 +18,7 @@ namespace NewIEMod
             internal readonly OptionsPane Pane;
             internal readonly bool Selectable, Adjustable;
             internal Rect ScreenBounds;
+            internal float LayoutTop;
             internal Entry(string label, string helpKey, OptionsPane pane, int occurrence, bool selectable, bool adjustable)
             {
                 Label = label;
@@ -112,6 +113,7 @@ namespace NewIEMod
         {
             if (Event.current.type != EventType.Repaint) return;
             Rect bounds = GUILayoutUtility.GetLastRect();
+            entry.LayoutTop = bounds.y;
             entry.ScreenBounds = new Rect(GUIUtility.GUIToScreenPoint(bounds.position) / BepInExOptions.Scale, bounds.size);
             Vector2 pointer = GUIUtility.GUIToScreenPoint(Event.current.mousePosition) / BepInExOptions.Scale;
             if (entry.ScreenBounds.Contains(pointer) && viewports[(int)entry.Pane].Contains(pointer))
@@ -241,6 +243,10 @@ namespace NewIEMod
             {
                 followFocus = false;
                 Rect focused = Selected.ScreenBounds;
+                // Category buttons are direct children of the scroll view. Its local
+                // row and scroll offsets share units even when GUI.matrix scales the panel.
+                if (target == OptionsPane.Categories && BepInExOptions.Scale != 1f)
+                    focused.y = viewport.y + Selected.LayoutTop - position.y;
                 float top = viewport.yMin + ScrollPadding;
                 float bottom = viewport.yMax - ScrollPadding;
                 if (focused.yMin < top) position.y = Mathf.Max(0f, position.y - (top - focused.yMin));
