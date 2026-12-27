@@ -1,5 +1,17 @@
 # IE Mod: Definitive Edition changelog
 
+## 5.1.0 · Window controls and faster walking switches
+
+- Fixed the long pause when switching between walking and running from **Controls** or the **Toggle walking** shortcut. Fast scouting uses the same movement controls.
+- IE Mod prepares movement hooks at activation and checks the game, loader, protected files and patch ownership on each switch. Disabling IE Mod releases its hooks and file handles. The game still controls combat movement.
+- Restyled the toolkit with flat controls, a midnight-blue panel, gold selection marks, a Watcher emblem and help that follows pointer or navigation focus.
+- Added minimize, maximize and restore controls. Double-click the title bar to switch sizes. Drag a maximized window by its title bar to restore and move it.
+- Grouped window position, resizing, opacity and the existing profile scales under **Window settings**. The layout file remembers maximization separately from the restored size and position.
+- Kept all nineteen categories and existing settings and shortcuts. The **Stronghold** page opens an illustrated Caed Nua overview with links to its eight management pages.
+- Extended all eight bundled language packs with window controls, scale guidance and stronghold overview labels.
+
+[How to update](INSTALL.md#update-or-reinstall) · [Verification and limits](Documentation/Verification.md)
+
 ## 5.0.0 · The Watcher's Toolkit
 
 This version brings the combat, inventory, equipment and interface changes from the 3.x and 4.x development checkpoints together in one release.

@@ -139,6 +139,11 @@ namespace NewIEMod.Core
 
         public static IList<string> CheckFiles(string gameRoot, IEnumerable<FileFingerprint> fingerprints)
         {
+            return CheckFiles(gameRoot, fingerprints, null);
+        }
+
+        public static IList<string> CheckFiles(string gameRoot, IEnumerable<FileFingerprint> fingerprints, RuntimeFileGuard files)
+        {
             var failures = new List<string>();
             foreach (var file in fingerprints)
             {
@@ -147,7 +152,7 @@ namespace NewIEMod.Core
                     var path = ResolveFile(gameRoot, file.RelativePath);
                     if (!File.Exists(path))
                         failures.Add("MISSING: " + file.RelativePath);
-                    else if (!String.Equals(HashFile(path), file.Sha256, StringComparison.OrdinalIgnoreCase))
+                    else if (!String.Equals(RuntimeFileGuard.Digest(path, files), file.Sha256, StringComparison.OrdinalIgnoreCase))
                         failures.Add("HASH MISMATCH: " + file.RelativePath);
                 }
                 catch (Exception error)
@@ -168,17 +173,27 @@ namespace NewIEMod.Core
 
         public static MethodInfo VerifyRuntime(Assembly assembly, string gameRoot)
         {
+            return VerifyRuntime(assembly, gameRoot, null);
+        }
+
+        public static MethodInfo VerifyRuntime(Assembly assembly, string gameRoot, RuntimeFileGuard files)
+        {
             var module = RequireGameModule(assembly, gameRoot);
-            var failures = CheckFiles(gameRoot, module.ModuleVersionId);
+            var failures = CheckFiles(gameRoot, RequiredFilesFor(module.ModuleVersionId), files);
             if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
             return ResolveTarget(assembly, RuntimeToken(module, TargetToken));
         }
 
         public static MethodInfo VerifyUmmCoexistence(Assembly assembly, string gameRoot, Assembly manager)
         {
+            return VerifyUmmCoexistence(assembly, gameRoot, manager, null);
+        }
+
+        public static MethodInfo VerifyUmmCoexistence(Assembly assembly, string gameRoot, Assembly manager, RuntimeFileGuard files)
+        {
             var module = RequireGameModule(assembly, gameRoot);
             var profile = UmmRuntimeProfile.For(module.ModuleVersionId);
-            profile.Verify(module, gameRoot, manager);
+            profile.Verify(module, gameRoot, manager, files);
             var target = ResolveTarget(assembly, profile.RuntimeToken(TargetToken));
             verifiedUmmGameModule = module;
             return target;

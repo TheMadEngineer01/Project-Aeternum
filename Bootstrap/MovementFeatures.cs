@@ -105,29 +105,48 @@ namespace NewIEMod
             return code;
         }
         private static MethodInfo Patch(string name) { return typeof(MovementFeatures).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static); }
+        // Prepare once during explicit mod enable, so even the first key press
+        // only asserts ownership. Never remove another plugin's colliding owner.
+        internal static void Prepare()
+        {
+            if (session.Active) return;
+            try { session.Enable(); }
+            catch (Exception failure)
+            {
+                // A cleanly rejected optional install must not break unrelated features.
+                // The first explicit request retries the normal checked transaction.
+                if (session.Active || walking || scouting) throw;
+                ModMain.FeatureError("movement preparation", failure);
+            }
+        }
+
         public static void Apply(bool walk, bool fastScout)
         {
-            if (walking == walk && scouting == fastScout)
-            {
-                if (walk || fastScout) session.Enable(); else session.Disable();
-                return;
-            }
+            if (session.Active || walk || fastScout) session.Enable();
+            if (walking == walk && scouting == fastScout) return;
             bool oldWalk = walking, oldScout = scouting;
             try
             {
-                session.Disable();
                 RestoreAll();
                 walking = walk; scouting = fastScout;
-                if (walk || fastScout) session.Enable();
-                RefreshParty();
+                if (walk || fastScout) RefreshParty();
             }
             catch (Exception transition)
             {
-                try { session.Disable(); RestoreAll(); walking = oldWalk; scouting = oldScout; if (oldWalk || oldScout) session.Enable(); RefreshParty(); }
+                walking = oldWalk; scouting = oldScout;
+                try { RestoreAll(); if (oldWalk || oldScout) RefreshParty(); }
                 catch (Exception rollback) { throw new AggregateException(transition, rollback); }
                 throw;
             }
         }
+
+        internal static void Shutdown()
+        {
+            walking = scouting = false;
+            try { RestoreAll(); }
+            finally { if (session != null && session.Active) session.Disable(); }
+        }
+
         private static bool Eligible(Mover mover)
         {
             if (!mover || GameState.InCombat) return false;
@@ -136,18 +155,21 @@ namespace NewIEMod
         }
         private static void DecisionStarting(Mover __instance)
         {
+            if (!walking && !scouting) return;
             // A later native choice supersedes ours even when it happens to choose the same numeric speed.
             if (restoring && __instance) { internalSpeedDecisions++; return; }
             if (!restoring && __instance) { decisionRevision++; overrides.Remove(__instance); }
         }
         private static void RunSpeedChanging(Mover __instance)
         {
+            if (!walking && !scouting) return;
             // SetRunSpeed changes desired speed only when it currently equals the old native running speed.
             if (!restoring && __instance && ReadSpeed(__instance) == __instance.GetRunSpeed()) { decisionRevision++; overrides.Remove(__instance); }
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativeRunChosen(Mover mover)
         {
+            if (!walking && !scouting) { mover.UseRunSpeed(); return; }
             DecisionStarting(mover);
             long before = decisionRevision;
             mover.UseRunSpeed();
@@ -157,6 +179,7 @@ namespace NewIEMod
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativeWalkChosen(Mover mover)
         {
+            if (!walking && !scouting) { mover.UseWalkSpeed(); return; }
             DecisionStarting(mover);
             long before = decisionRevision;
             mover.UseWalkSpeed();
@@ -165,6 +188,7 @@ namespace NewIEMod
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativePartySpeedChosen(Mover mover, float requested)
         {
+            if (!walking && !scouting) { mover.UseCustomSpeed(requested); return; }
             DecisionStarting(mover);
             long before = decisionRevision;
             mover.UseCustomSpeed(requested);
@@ -180,12 +204,14 @@ namespace NewIEMod
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativeRunSpeedChanged(Mover mover, float speed)
         {
+            if (!walking && !scouting) { mover.SetRunSpeed(speed); return; }
             RunSpeedChanging(mover);
             mover.SetRunSpeed(speed);
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativePathStealth(PathingController controller)
         {
+            if (!walking && !scouting) { controller.UpdateStealth(); return; }
             var mover = (Mover)pathMover.GetValue(controller);
             var beforeMode = (AnimationController.MovementType)pathMovementType.GetValue(controller);
             long before = decisionRevision;
@@ -269,6 +295,7 @@ namespace NewIEMod
         }
         public static void Tick()
         {
+            if (overrides.Count == 0) return;
             foreach (var pair in overrides.ToArray())
             {
                 try

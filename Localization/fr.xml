@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Ajustez le bonus en points. Zéro conserve la valeur du jeu.</text>
   <text id="ui.enemy-defenses">Toujours afficher les défenses ennemies</text>
   <text id="ui.enemy-defenses-help">Affiche les défenses exactes et la réduction des dégâts dans les infobulles des ennemis dès la première rencontre. Sans effet sur le combat ou la progression du bestiaire.</text>
+  <text id="ui.window-settings">Paramètres de la fenêtre</text>
+  <text id="ui.minimize">Réduire</text>
+  <text id="ui.maximize">Agrandir</text>
+  <text id="ui.restore-window">Restaurer la fenêtre</text>
+  <text id="ui.back-to-settings">Retour aux paramètres</text>
+  <text id="ui.back-to-toolkit">Retour aux outils</text>
+  <text id="ui.stronghold">Bastion</text>
+  <text id="ui.overview">Vue d’ensemble</text>
+  <text id="ui.upgrades">Améliorations</text>
+  <text id="ui.hirelings">Mercenaires</text>
+  <text id="ui.more">Plus</text>
+  <text id="ui.stronghold-overview-help">Consultez l’état de votre bastion et gérez les améliorations, les mercenaires et les visiteurs.</text>
+  <text id="ui.interface-scale-help">Modifiez la taille de toute l’interface, y compris les boutons et les icônes.</text>
+  <text id="ui.text-size-help">Réglez la taille du texte indépendamment de celle des commandes de la fenêtre.</text>
+  <text id="ui.minimize-help">Masquez les outils en conservant votre position. Revenez avec le bouton d’ouverture ou le raccourci.</text>
+  <text id="ui.maximize-help">Agrandissez la fenêtre pour remplir l’écran sans changer la résolution du jeu.</text>
+  <text id="ui.restore-window-help">Rétablissez la taille et la position précédentes de la fenêtre.</text>
+  <text id="ui.window-settings-help">Réglez l’échelle, la taille du texte, l’opacité et la position de la fenêtre.</text>
 </localization>

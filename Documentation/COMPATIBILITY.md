@@ -1,10 +1,10 @@
 # Compatibility and verification
 
-## IE Mod 5.0.0
+## IE Mod 5.1.0
 
-The current target remains Windows x64 on the two 3.10 profiles below. [Current verification](Verification.md) distinguishes native testing from file and loader checks. Results under prior versions describe those versions only.
+The same BepInEx plugin supports **Pillars of Eternity 3.10.0.90434 on Windows x64 with Unity Mono** on Steam and standalone GOG. Install BepInEx 5.4.23.6 separately. [Standard installation](../INSTALL.md)
 
-IE Mod: Definitive Edition 5.0.0 supports **Pillars of Eternity 3.10.0.90434 on Windows x64 with Unity Mono**. The same files serve the two storefront profiles. [Standard installation](../INSTALL.md)
+IE Mod prepares movement hooks when enabled and checks the active game profile, protected files and patch ownership when you change walking or fast scouting. The fast file check requires stable file identities on a local fixed NTFS drive. Unsupported paths, including junctions and mount points detected during setup, still require full hashing and may take longer. XML files remain editable. Close the game before updating the mod or game.
 
 [Supported builds](#supported-profiles) · [Party size](#choosing-a-party-size-mod) · [What was tested](Verification.md) · [If startup fails](Troubleshooting.md)
 

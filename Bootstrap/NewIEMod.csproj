@@ -107,6 +107,9 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="Mono.Cecil"><HintPath>$(BepInExCorePath)\Mono.Cecil.dll</HintPath><Private>False</Private></Reference>
     <Compile Include="HostSafety*.cs;InventoryV3*.cs;Watcher*.cs;AchievementSession*.cs" />
+    <EmbeddedResource Include="Art\*.png">
+      <LogicalName>NewIEMod.Art.%(Filename).png</LogicalName>
+    </EmbeddedResource>
     <Compile Include="BepInExOptions.cs" />
     <Compile Include="TitleMenuFocus.cs" />
     <Compile Include="TitleControllerInput.cs" />

@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Bonus in Punkten anpassen. Null behält den Spielwert bei.</text>
   <text id="ui.enemy-defenses">Gegnerische Abwehrwerte immer anzeigen</text>
   <text id="ui.enemy-defenses-help">Zeigt ab der ersten Begegnung die genauen Abwehrwerte und die Schadensreduktion im Gegner-Tooltip an. Kampf und Bestiariumsfortschritt bleiben unverändert.</text>
+  <text id="ui.window-settings">Fenstereinstellungen</text>
+  <text id="ui.minimize">Minimieren</text>
+  <text id="ui.maximize">Maximieren</text>
+  <text id="ui.restore-window">Fenster wiederherstellen</text>
+  <text id="ui.back-to-settings">Zurück zu den Einstellungen</text>
+  <text id="ui.back-to-toolkit">Zurück zu den Werkzeugen</text>
+  <text id="ui.stronghold">Festung</text>
+  <text id="ui.overview">Übersicht</text>
+  <text id="ui.upgrades">Ausbauten</text>
+  <text id="ui.hirelings">Söldner</text>
+  <text id="ui.more">Mehr</text>
+  <text id="ui.stronghold-overview-help">Prüfe den Zustand deiner Festung und verwalte Ausbauten, Söldner und Besucher.</text>
+  <text id="ui.interface-scale-help">Passe die Größe der gesamten Oberfläche einschließlich Schaltflächen und Symbolen an.</text>
+  <text id="ui.text-size-help">Ändere die Schriftgröße unabhängig von der Größe der Bedienelemente.</text>
+  <text id="ui.minimize-help">Blende die Werkzeuge aus, ohne die aktuelle Ansicht zu verlieren. Kehre über die Startschaltfläche oder das Tastenkürzel zurück.</text>
+  <text id="ui.maximize-help">Vergrößere das Fenster auf Bildschirmgröße, ohne die Spielauflösung zu ändern.</text>
+  <text id="ui.restore-window-help">Stelle die vorherige Größe und Position des Fensters wieder her.</text>
+  <text id="ui.window-settings-help">Passe Skalierung, Schriftgröße, Deckkraft und Fensterposition an.</text>
 </localization>

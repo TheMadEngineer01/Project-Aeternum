@@ -17,12 +17,7 @@ namespace NewIEMod
         // force a smaller window, so its settings pane also supports horizontal scrolling.
         private const float MinimumWidth = 816f, MinimumHeight = 460f;
         private const float ContentMinimumWidth = 595f, GeometryStep = 20f;
-        private const float Margin = 12f, WriteDelay = 0.45f;
-        private static readonly Color WindowColor = new Color(0.09f, 0.11f, 0.14f);
-        private static readonly Color Gold = new Color(0.59f, 0.48f, 0.30f);
-        private static readonly Color WarmText = new Color(0.99f, 0.91f, 0.74f);
-        private static readonly Color HelpText = new Color(0.65f, 0.84f, 1f);
-
+        private const float WriteDelay = 0.45f;
         private static int expandedChoice = -1;
         private static string expandedChoiceLabel;
         private static Action deferredChoice;
@@ -31,6 +26,13 @@ namespace NewIEMod
         private readonly TitleControllerInput controller;
         private OptionsWindowLayout layout = new OptionsWindowLayout();
         private string layoutSaveNotice;
+        private string actionNotice;
+        private float showNoticeUntil;
+        internal void Announce(string message)
+        {
+            actionNotice = Loc.Text(message);
+            showNoticeUntil = Time.realtimeSinceStartup + 7;
+        }
         private Vector2 navigationScroll, contentScroll;
         private string layoutRoot;
         private float writeAfter;
@@ -111,7 +113,8 @@ namespace NewIEMod
                 visiblePages = Array.FindAll(pageOrder, index =>
                 {
                     var name = ModMain.SettingsCategories[index];
-                    return name.IndexOf(categoryFilter,StringComparison.OrdinalIgnoreCase)>=0 ||
+                    return PageTitle(index).IndexOf(categoryFilter,StringComparison.OrdinalIgnoreCase)>=0 ||
+                        name.IndexOf(categoryFilter,StringComparison.OrdinalIgnoreCase)>=0 ||
                         Loc.Text(name).IndexOf(categoryFilter,StringComparison.OrdinalIgnoreCase)>=0;
                 });
             }
@@ -119,15 +122,27 @@ namespace NewIEMod
         }
         private WindowOperation operation, pointerOperation;
         private Rect pointerStartBounds;
-        private Vector2 pointerStart;
-        private GUIStyle titleStyle, helpStyle, footerStyle, categoryStyle;
+        private Vector2 pointerStart, pointerAnchor;
+        private bool minimized, settingsOpen, switchSettings, swapSize, thumbAdjusting;
+        private Vector2 savedScroll, helpScroll;
+        private string lastHelp, returnFocus;
+        private int interfacePercent, textPercent;
         private GUISkin styleSkin;
+        private bool compact;
+        private readonly GUIContent measure = new GUIContent();
 
         internal static bool Open { get; private set; }
         internal static bool TitleScreen { get { return SceneManager.GetActiveScene().name == "MainMenu"; } }
         internal static bool ControllerActive { get { return GameInput.Instance && GameInput.UsingGamepad; } }
         internal static bool CanShow { get { return TitleScreen || TitleControllerInput.InGameOptionsVisible; } }
-        internal static float Scale { get { return (ModMain.Preferences?.Toolkit?.Active?.InterfacePercent ?? 100) / 100f; } }
+        internal static float Scale
+        {
+            get
+            {
+                return WatcherLayout.ScreenScale(Screen.width, Screen.height,
+                    ModMain.Preferences?.Toolkit?.Active?.InterfacePercent ?? 100);
+            }
+        }
         private static float ViewWidth { get { return Screen.width / Scale; } }
         private static float ViewHeight { get { return Screen.height / Scale; } }
         // The game also queries the clickable rectangle outside OnGUI.
@@ -154,6 +169,11 @@ namespace NewIEMod
         internal Vector2 ContentScroll { get { return contentScroll; } }
         internal string ActiveHelpLabel { get { return focus.HelpLabel; } }
         internal string ActiveHelpDescription { get { return OptionDescriptions.Get(ActiveHelpLabel); } }
+        private static string PageTitle(int index)
+        {
+            string key = ModMain.SettingsCategories[index];
+            return Loc.Text(key == "Caed Nua" ? "Stronghold" : key);
+        }
 
         internal Rect WindowBounds
         {
@@ -187,6 +207,8 @@ namespace NewIEMod
 
         internal void Update()
         {
+            // Wait for thumb release so a change of scale never moves the track mid-drag.
+            if (thumbAdjusting && !Input.GetMouseButton(0)) CommitScale();
             if (controllerInstalled) controller.Update();
             PartyEditor.UpdateNativeRequest(Close);
             if (Open && UIOnScreenKeyboardWindow.IsOpenThisFrame) return;
@@ -223,9 +245,14 @@ namespace NewIEMod
             if (Open || !CanShow || (!TitleScreen && !controller.Available)
                 || (controller.Available && !TitleControllerInput.CanOpen)) return;
             focus.Reset();
-            pendingFilter = categoryFilter = "";
-            visiblePages = null;
-            navigationScroll = contentScroll = Vector2.zero;
+            if (!minimized)
+            {
+                pendingFilter = categoryFilter = "";
+                visiblePages = null;
+                navigationScroll = contentScroll = Vector2.zero;
+            }
+            else selectAfterRepaint = returnFocus;
+            minimized = false;
             focusWindowRequested = true;
             Open = true;
         }
@@ -260,6 +287,13 @@ namespace NewIEMod
                 {
                     focus.SelectLabel(expandedChoiceLabel);
                     CollapseChoice();
+                }
+                else if (settingsOpen) switchSettings = true;
+                else if (Toolkit.Reviewing) Toolkit.Cancel();
+                else if (SelectedCategory == 18 && StrongholdPanel.BackToOverview())
+                {
+                    focus.ResetScroll();
+                    selectAfterRepaint = "Overview";
                 }
                 else Close();
                 return;
@@ -314,8 +348,30 @@ namespace NewIEMod
             input.Use();
         }
 
+        private void CommitScale()
+        {
+            if (!thumbAdjusting) return;
+            thumbAdjusting = false;
+            ToolkitProfiles.ChangeDisplay(interfacePercent, textPercent);
+            // Recheck the focused slider after the newly sized rows have been measured.
+            if (settingsOpen && focus.NavigationActive) selectAfterRepaint = focus.Label;
+        }
+
+        private void Minimize()
+        {
+            string selected = focus.Label;
+            bool wasSettings = settingsOpen;
+            Close();
+            minimized = true;
+            settingsOpen = wasSettings;
+            returnFocus = selected;
+        }
+
         internal void Close()
         {
+            CommitScale();
+            settingsOpen = minimized = swapSize = switchSettings = false;
+            returnFocus = null;
             Open = false;
             Toolkit.Cancel();
             focusWindowRequested = false;
@@ -333,6 +389,7 @@ namespace NewIEMod
         internal void Shutdown()
         {
             Close();
+            WatcherTheme.Release();
             controller.Dispose();
             controllerInstalled = false;
         }
@@ -389,9 +446,17 @@ namespace NewIEMod
             if (input.type == EventType.MouseDown && input.button == 0 && GUIUtility.hotControl == 0)
             {
                 if (!titleBar.Contains(input.mousePosition) && !resizeHandle.Contains(input.mousePosition)) return;
+                if (input.clickCount == 2 && titleBar.Contains(input.mousePosition))
+                {
+                    swapSize = true;
+                    input.Use();
+                    return;
+                }
+                if (layout.Maximized && !titleBar.Contains(input.mousePosition)) return;
                 pointerOperation = resizeHandle.Contains(input.mousePosition) ? WindowOperation.Resize : WindowOperation.Move;
                 operation = WindowOperation.None;
                 pointerStartBounds = renderedBounds;
+                pointerAnchor = input.mousePosition;
                 pointerStart = GUIUtility.GUIToScreenPoint(input.mousePosition);
                 pointerControl = id;
                 GUIUtility.hotControl = id;
@@ -401,12 +466,22 @@ namespace NewIEMod
             {
                 if (input.type == EventType.MouseDrag)
                 {
-                    OffsetBounds(pointerStartBounds, pointerOperation, (GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart) / Scale);
+                    var delta = (GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart) / Scale;
+                    if (layout.Maximized && delta.sqrMagnitude >= 9f)
+                    {
+                        layout.SetMaximized(false);
+                        var restored = WindowBounds;
+                        restored.x = pointerStartBounds.x + pointerAnchor.x * (1 - restored.width / pointerStartBounds.width);
+                        restored.y = pointerStartBounds.y;
+                        pointerStartBounds = restored;
+                        MarkLayoutChanged();
+                    }
+                    if (!layout.Maximized) OffsetBounds(pointerStartBounds, pointerOperation, delta);
                     input.Use();
                 }
                 else if (input.type == EventType.MouseUp || input.type == EventType.Ignore)
                 {
-                    if (input.type == EventType.MouseUp)
+                    if (input.type == EventType.MouseUp && !layout.Maximized)
                         OffsetBounds(pointerStartBounds, pointerOperation, (GUIUtility.GUIToScreenPoint(input.mousePosition) - pointerStart) / Scale);
                     FinishPointer();
                     input.Use();
@@ -414,14 +489,38 @@ namespace NewIEMod
             }
         }
 
-        internal void Draw(Action drawSettings)
+        internal void Draw(Action drawSettings, Action drawActions)
+        {
+            if (Event.current.type == EventType.Layout && compactChange && ModMain.Preferences != null)
+            {
+                ModMain.Preferences.CompactMenu = !ModMain.Preferences.CompactMenu;
+                compactChange = false;
+            }
+            if (Event.current.type == EventType.Layout && swapSize)
+            {
+                swapSize = false;
+                operation = WindowOperation.None;
+                if (layout.SetMaximized(!layout.Maximized)) MarkLayoutChanged();
+            }
+            var previousSkin = GUI.skin;
+            var bounds = WindowBounds;
+            compact = ModMain.Preferences?.CompactMenu == true || bounds.width < 900f || bounds.height < 585f;
+            try
+            {
+                GUI.skin = WatcherTheme.Get(previousSkin, ModMain.Preferences?.Toolkit?.Active?.TextPercent ?? 100, compact);
+                DrawThemed(drawSettings, drawActions);
+            }
+            finally { GUI.skin = previousSkin; }
+        }
+
+        private void DrawThemed(Action drawSettings, Action drawActions)
         {
             if (Open && UIOnScreenKeyboardWindow.IsOpen) return;
             if (!Open)
             {
                 EnsureStyles();
                 bool title = TitleScreen;
-                launcherCaption.text = Loc.Get("ui.ie-mod-options");
+                launcherCaption.text = minimized ? Loc.Text("Restore window") : Loc.Get("ui.ie-mod-options");
                 launcherBuild.text = title ? BuildLabel : "";
                 launcherHint.text = Loc.Get("ui.click-right-stick-to-open");
                 // Reserve the hint width even with mouse input so switching devices never moves the target.
@@ -429,7 +528,7 @@ namespace NewIEMod
                 launcherWidth = Mathf.Max(210f, Mathf.Ceil(Mathf.Max(widest, styleSkin.button.CalcSize(launcherCaption).x)) + 8f);
                 var launch = LauncherBounds;
                 if (!title) InGameHUD.BlockClicksInRect(launch);
-                if (GUI.Button(launch, launcherCaption)) OpenMenu();
+                if (GUI.Button(launch, launcherCaption, WatcherTheme.Framed)) OpenMenu();
                 float y = launch.yMax + 1f;
                 if (title) y = DrawLauncherLine(launch, y, launcherBuild, 21f);
                 if (controllerInstalled && ControllerActive && TitleControllerInput.ControllerReady)
@@ -444,7 +543,7 @@ namespace NewIEMod
             try
             {
                 GUIUtility.ScaleAroundPivot(new Vector2(factor, factor), Vector2.zero);
-                GUI.Window(0x3629167, bounds, _ => DrawWindow(bounds, drawSettings), Loc.Text(GUIContent.none), GUIStyle.none);
+                GUI.Window(0x3629167, bounds, _ => DrawWindow(bounds, drawSettings, drawActions), Loc.Text(GUIContent.none), GUIStyle.none);
             }
             finally { GUI.matrix = original; }
             if (Open && focusWindowRequested)
@@ -454,7 +553,7 @@ namespace NewIEMod
             }
         }
 
-        private void DrawWindow(Rect bounds, Action drawSettings)
+        private void DrawWindow(Rect bounds, Action drawSettings, Action drawActions)
         {
             Event input = Event.current;
             EventType type = input.type;
@@ -463,6 +562,12 @@ namespace NewIEMod
             if (type == EventType.Layout)
             {
                 ApplyLookupPage();
+                if (nextCategory >= 0) switchSettings = settingsOpen;
+                if (switchSettings)
+                {
+                    switchSettings = false;
+                    ToggleSettings();
+                }
                 if (categoryFilter != pendingFilter.Trim())
                 {
                     categoryFilter=pendingFilter.Trim();
@@ -475,12 +580,13 @@ namespace NewIEMod
                     pinChange = -1;
                     navigationScroll = Vector2.zero;
                 }
-                if (compactChange && ModMain.Preferences != null)
+                if (!settingsOpen && Toolkit.Reviewing && !previousReview)
                 {
-                    ModMain.Preferences.CompactMenu = !ModMain.Preferences.CompactMenu;
-                    compactChange = false;
+                    // A stale row index must never land on Confirm after a page change.
+                    contentScroll = Vector2.zero;
+                    focus.ClearPending();
+                    selectAfterRepaint = "Cancel";
                 }
-                if (Toolkit.Reviewing && !previousReview) contentScroll = Vector2.zero;
                 previousReview = Toolkit.Reviewing;
                 if (nextCategory >= 0)
                 {
@@ -506,49 +612,35 @@ namespace NewIEMod
             }
 
             EnsureStyles();
-            float right = bounds.width - Margin;
-            float footerTop = bounds.height - 26f;
-            bool compact = ModMain.Preferences?.CompactMenu == true || bounds.width < 690f || bounds.height < 525f;
-            float helpHeight = compact ? 66f : Mathf.Clamp(bounds.height * 0.17f, 66f, 102f);
-            float helpTop = footerTop - helpHeight - 4f;
-            float textFactor = Mathf.Clamp01(((ModMain.Preferences?.Toolkit?.Active?.TextPercent ?? 100) - 100) / 30f);
-            float compactWidth = Mathf.Min(120f + textFactor * 52f, Mathf.Max(120f, bounds.width - ContentMinimumWidth - 54f));
-            float categoryWidth = compact ? compactWidth : Mathf.Clamp(bounds.width * 0.20f, 112f, 174f);
-            const float bodyTop = 106f;
-            float bodyHeight = Mathf.Max(20f, helpTop - bodyTop - 8f);
-            var navigation = new Rect(Margin, bodyTop, categoryWidth, bodyHeight);
-            var content = new Rect(navigation.xMax + 10f, bodyTop, Mathf.Max(40f, right - navigation.xMax - 10f), bodyHeight);
-            var help = new Rect(Margin, helpTop, right - Margin, helpHeight);
-            var close = new Rect(right - 88f, 8f, 88f, 26f);
-            var titleBar = new Rect(Margin, 3f, Mathf.Max(1f, close.x - Margin - 4f), 35f);
-            var handle = new Rect(bounds.width - 22f, bounds.height - 22f, 22f, 22f);
-
-            HandlePointer(input, bounds, titleBar, handle);
+            string settingsTitle = settingsOpen ? "Back to toolkit" : "Window settings";
+            measure.text = Loc.Text(settingsTitle);
+            var plan = new WatcherLayout(bounds.width, bounds.height, WatcherTheme.TextScale, compact,
+                WatcherTheme.Framed.CalcSize(measure).x);
+            var titleBar = new Rect(7, 4, plan.TitleWidth, plan.TitleHeight - 5);
+            var nav = new Rect(9, plan.TitleHeight + 6, plan.SideWidth - 14, bounds.height - plan.TitleHeight - 27);
+            var content = new Rect(plan.ContentX, plan.ContentY, plan.ContentWidth, plan.ContentHeight);
+            var help = new Rect(plan.ContentX, plan.HelpY, plan.ContentWidth, plan.HelpHeight);
+            var grip = layout.Maximized ? new Rect() : new Rect(bounds.width - 23, bounds.height - 23, 23, 23);
+            HandlePointer(input, bounds, titleBar, grip);
             HandleKeyboard(input);
             if (!Open) return;
-            DrawFrame(bounds, navigation, content, help, handle);
-            GUI.Label(new Rect(Margin, 7f, titleBar.width, 29f), titleBar.width < 450f ? "The Watcher's Toolkit" : "IE Mod: Definitive Edition — The Watcher's Toolkit", titleStyle);
-
+            DrawFrame(bounds, plan, help, grip);
+            DrawTitles(titleBar, plan);
             focus.BeginPass();
             var previous = OptionsGui.Focus;
-            bool wrap = GUI.skin.label.wordWrap;
             OptionsGui.Focus = focus;
-            GUI.skin.label.wordWrap = true;
             try
             {
-                focus.SetPane(OptionsPane.Toolbar, new Rect(0, 0, bounds.width, bodyTop));
-                GUILayout.BeginArea(close);
-                bool closeRequested;
-                try { closeRequested = OptionsGui.Button("Close", GUILayout.Height(24f)); }
-                finally { GUILayout.EndArea(); }
-                if (closeRequested) { Close(); return; }
-                DrawToolbar(new Rect(Margin, 40f, right - Margin, 61f));
-                DrawCategories(navigation);
-                DrawContent(content, drawSettings);
+                focus.SetPane(OptionsPane.Toolbar, new Rect(0, 0, bounds.width, bounds.height));
+                if (!DrawChrome(plan, settingsTitle)) return;
+                DrawActions(plan, drawActions);
+                DrawCategories(nav);
+                DrawContent(content, settingsOpen ? (Action)DrawWindowSettings : drawSettings);
                 focus.EndPass();
                 if (type == EventType.Repaint && selectAfterRepaint != null)
                 {
-                    if (CategoryIndex(selectAfterRepaint) == SelectedCategory) focus.SelectLabel(selectAfterRepaint);
+                    if (Toolkit.Reviewing && selectAfterRepaint == "Cancel") focus.FocusReview();
+                    else focus.SelectLabel(selectAfterRepaint);
                     selectAfterRepaint = null;
                 }
                 DrawHelp(help);
@@ -556,46 +648,179 @@ namespace NewIEMod
             finally
             {
                 if (type == EventType.Layout) focus.ClearPending();
-                GUI.skin.label.wordWrap = wrap;
                 OptionsGui.Focus = previous;
             }
-            GUI.Label(new Rect(Margin, footerTop, right - Margin - 18f, 22f), Loc.Text(layoutSaveNotice ?? BuildLabel), footerStyle);
+            string footer = layoutSaveNotice ?? (Time.realtimeSinceStartup < showNoticeUntil ? actionNotice : null) ?? BuildLabel;
+            if (operation != WindowOperation.None)
+                footer = operation == WindowOperation.Move ? Loc.Get("ui.move-use-arrows-or-d-pad-then-confirm-or-back") :
+                    Loc.Get("ui.resize-use-arrows-or-d-pad-then-confirm-or-back");
+            else if (focus.KeyboardEntry) footer = Loc.Get("ui.use-the-keyboard-to-type-then-apply-the-field");
+            FitLine(new Rect(plan.ContentX, help.yMax - 2, plan.ContentWidth - 30, plan.FooterHeight), footer, WatcherTheme.Small);
         }
 
-        private void DrawToolbar(Rect rect)
+        private void DrawTitles(Rect bar, WatcherLayout plan)
         {
+            if (Event.current.type != EventType.Repaint) return;
+            float x = bar.x + (plan.Tight ? 12 : 24);
+            if (bar.width >= 377f)
+            {
+                float eye = Mathf.Min(plan.TitleHeight - 16, bar.width * .096f);
+                WatcherTheme.DrawIcon(new Rect(x, (plan.TitleHeight - eye) / 2, eye * 2, eye), "Eye");
+                x += eye * 2 + 14;
+                WatcherTheme.Fill(new Rect(x, 12, 1, plan.TitleHeight - 24), WatcherTheme.Gold);
+                x += 13;
+            }
+            float width = bar.xMax - x;
+            FitLine(new Rect(x, 3, width, plan.TitleHeight * .54f), "IE Mod: Definitive Edition", WatcherTheme.Title);
+            FitLine(new Rect(x, plan.TitleHeight * .53f, width, plan.TitleHeight * .42f), "The Watcher's Toolkit", WatcherTheme.Subtitle);
+            FitLine(new Rect(plan.ContentX, plan.TitleHeight + 1, plan.ContentWidth, plan.PageHeight - 2),
+                settingsOpen ? Loc.Text("Window settings") : PageTitle(SelectedCategory), WatcherTheme.Page);
+        }
+
+        private void FitLine(Rect rect, string text, GUIStyle style)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            measure.text = text;
+            Vector2 wanted = style.CalcSize(measure);
+            int size = style.fontSize;
+            bool wrap = style.wordWrap;
+            try
+            {
+                style.wordWrap = false;
+                float ratio = Mathf.Min(1, Mathf.Min((rect.width - 4) / Mathf.Max(1, wanted.x),
+                    (rect.height - 1) / Mathf.Max(1, wanted.y)));
+                style.fontSize = Mathf.Max(10, Mathf.FloorToInt(size * ratio));
+                GUI.Label(rect, measure, style);
+            }
+            finally { style.fontSize = size; style.wordWrap = wrap; }
+        }
+
+        private bool HeaderButton(Rect rect, string label, string mark, GUIStyle style)
+        {
+            var entry = focus.Control(label);
+            measure.text = mark;
+            measure.tooltip = Loc.Text(label);
+            bool clicked = GUI.Button(rect, measure, style);
+            measure.tooltip = "";
+            focus.Record(entry, rect);
+            return clicked || focus.Take(entry, TitleMenuCommand.Accept);
+        }
+
+        private bool DrawChrome(WatcherLayout plan, string key)
+        {
+            float side = plan.HeaderButton;
+            float height = Mathf.Min(plan.TitleHeight - 10, Mathf.Max(side - 4, WatcherTheme.Framed.CalcHeight(
+                new GUIContent(Loc.Text(key)), plan.SettingsWidth)));
+            var trigger = new Rect(plan.TitleWidth + 10, (plan.TitleHeight - height) / 2, plan.SettingsWidth, height);
+            if (HeaderButton(trigger, key, Loc.Text(key), WatcherTheme.Framed)) switchSettings = true;
+            Rect buttonRect = new Rect(trigger.xMax + 6, (plan.TitleHeight - side) / 2, side, side);
+            if (HeaderButton(buttonRect, "Minimize", "", WatcherTheme.Symbol))
+            {
+                Minimize();
+                return false;
+            }
+            var center = buttonRect.center;
+            WatcherTheme.Fill(new Rect(center.x - 8, center.y - 1, 16, 2), WatcherTheme.Ivory);
+            buttonRect.x += side;
+            if (HeaderButton(buttonRect, layout.Maximized ? "Restore window" : "Maximize", "", WatcherTheme.Symbol))
+                swapSize = true;
+            center = buttonRect.center;
+            if (layout.Maximized)
+            {
+                WatcherTheme.Border(new Rect(center.x - 4, center.y - 9, 13, 13), WatcherTheme.Ivory, 2);
+                WatcherTheme.Fill(new Rect(center.x - 9, center.y - 4, 13, 13), WatcherTheme.Ink);
+                WatcherTheme.Border(new Rect(center.x - 9, center.y - 4, 13, 13), WatcherTheme.Ivory, 2);
+            }
+            else WatcherTheme.Border(new Rect(center.x - 7, center.y - 7, 14, 14), WatcherTheme.Ivory, 2);
+            buttonRect.x += side;
+            if (HeaderButton(buttonRect, "Close", "×", WatcherTheme.Exit))
+            {
+                Close();
+                return false;
+            }
+            return true;
+        }
+
+        private void DrawActions(WatcherLayout plan, Action drawActions)
+        {
+            float width = Mathf.Min(plan.ContentWidth, 400 * WatcherTheme.TextScale);
+            var rect = new Rect(plan.ContentX + plan.ContentWidth - width, plan.ActionsY + 4, width, plan.ActionHeight - 9);
             GUILayout.BeginArea(rect);
             try
             {
                 GUILayout.BeginHorizontal();
-                try
-                {
-                    if (OptionsGui.Button("Move Window")) operation = WindowOperation.Move;
-                    if (OptionsGui.Button("Resize Window")) operation = WindowOperation.Resize;
-                    if (OptionsGui.Button("Reset Window Layout"))
-                    {
-                        operation = WindowOperation.None;
-                        if (layout.Reset()) MarkLayoutChanged();
-                    }
-                }
-                finally { GUILayout.EndHorizontal(); }
-                GUILayout.BeginHorizontal();
-                try
-                {
-                    var opacity = new GUIContent(Loc.Format("ui.background-opacity-0", (object)(WindowOpacity)));
-                    float labelWidth = Mathf.Clamp(Mathf.Ceil(GUI.skin.label.CalcSize(opacity).x) + 8f, 172f, Mathf.Max(172f, rect.width - 100f));
-                    GUILayout.Label(opacity, GUILayout.Width(labelWidth));
-                    float value = OptionsGui.SteppedSlider("Window opacity", WindowOpacity, OptionsWindowLayout.MinimumOpacity,
-                        OptionsWindowLayout.MaximumOpacity, OptionsWindowLayout.OpacityStep, GUILayout.MaxWidth(185f));
-                    if (layout.SetOpacity(value)) MarkLayoutChanged();
-                    if (operation != WindowOperation.None)
-                        GUILayout.Label((operation == WindowOperation.Move ? Loc.Get("ui.move-use-arrows-or-d-pad-then-confirm-or-back") : Loc.Get("ui.resize-use-arrows-or-d-pad-then-confirm-or-back")), footerStyle);
-                    else if (focus.KeyboardEntry)
-                        GUILayout.Label(Loc.Get("ui.use-the-keyboard-to-type-then-apply-the-field"), footerStyle);
-                }
+                try { drawActions(); }
                 finally { GUILayout.EndHorizontal(); }
             }
             finally { GUILayout.EndArea(); }
+        }
+
+        private void ToggleSettings()
+        {
+            operation = WindowOperation.None;
+            capturingBinding = null;
+            GUIUtility.keyboardControl = 0;
+            CollapseChoice();
+            Toolkit.Cancel();
+            CommitScale();
+            settingsOpen = !settingsOpen;
+            if (settingsOpen)
+            {
+                var current = ModMain.Preferences.Toolkit.Active;
+                interfacePercent = current.InterfacePercent;
+                textPercent = current.TextPercent;
+                savedScroll = contentScroll;
+                contentScroll = Vector2.zero;
+                selectAfterRepaint = "Move Window";
+            }
+            else
+            {
+                contentScroll = savedScroll;
+                selectAfterRepaint = ModMain.SettingsCategories[nextCategory >= 0 ? nextCategory : SelectedCategory];
+            }
+        }
+
+        private void StartOperation(WindowOperation kind)
+        {
+            if (layout.SetMaximized(false)) MarkLayoutChanged();
+            operation = kind;
+        }
+
+        private void DrawWindowSettings()
+        {
+            if (OptionsGui.Button("Move Window")) StartOperation(WindowOperation.Move);
+            if (OptionsGui.Button("Resize Window")) StartOperation(WindowOperation.Resize);
+            if (OptionsGui.Button("Reset Window Layout"))
+            {
+                operation = WindowOperation.None;
+                if (layout.Reset()) MarkLayoutChanged();
+            }
+            GUILayout.Space(9);
+            GUILayout.Label(Loc.Format("ui.background-opacity-0", WindowOpacity));
+            if (layout.SetOpacity(OptionsGui.SteppedSlider("Window opacity", WindowOpacity,
+                OptionsWindowLayout.MinimumOpacity, OptionsWindowLayout.MaximumOpacity, OptionsWindowLayout.OpacityStep,
+                GUILayout.ExpandWidth(true)))) MarkLayoutChanged();
+            GUILayout.Space(9);
+            if (!thumbAdjusting)
+            {
+                var current = ModMain.Preferences.Toolkit.Active;
+                interfacePercent = current.InterfacePercent;
+                textPercent = current.TextPercent;
+            }
+            ScaleControl("Interface scale", ref interfacePercent, 85, 125);
+            ScaleControl("Text scale", ref textPercent, 90, 130);
+            GUILayout.Label(Loc.Get("ui.live-settings"), WatcherTheme.Small);
+            GUILayout.Space(8);
+            if (OptionsGui.Button("Back to toolkit")) switchSettings = true;
+        }
+
+        private void ScaleControl(string key, ref int value, int low, int high)
+        {
+            GUILayout.Label(Loc.Text(key) + "    " + value + "%");
+            float input = OptionsGui.SteppedSlider(key, value, low, high, 5, GUILayout.ExpandWidth(true));
+            if (Mathf.Approximately(input, value)) return;
+            value = Mathf.Clamp(Mathf.RoundToInt(input / 5f) * 5, low, high);
+            thumbAdjusting = true;
         }
 
         private void DrawCategories(Rect rect)
@@ -605,36 +830,49 @@ namespace NewIEMod
             GUILayout.BeginArea(rect);
             try
             {
-                float buttonWidth = rect.width - 30f;
-                navigationScroll = GUILayout.BeginScrollView(navigationScroll, false, true,
+                float buttonWidth = rect.width - 21f;
+                navigationScroll = GUILayout.BeginScrollView(navigationScroll, false, false,
                     GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Width(rect.width), GUILayout.Height(rect.height));
                 try
                 {
-                    if (ModMain.Preferences != null)
+                    pendingFilter = OptionsGui.PathField("menu.filter", pendingFilter, GUILayout.Width(buttonWidth - 4)) ?? "";
+                    if (pendingFilter.Length > 64) pendingFilter = pendingFilter.Substring(0, 64);
+                    if (pendingFilter.Length == 0 && Event.current.type == EventType.Repaint && !focus.TextFocused)
                     {
-                        bool pinned = (ModMain.Preferences.PinnedPages & (1 << SelectedCategory)) != 0;
-                        string pin = pinned ? "Unpin this page" : "Pin this page";
-                        if (OptionsGui.StyledButton(pin, "menu.pin", pin, categoryStyle, GUILayout.Width(buttonWidth))) pinChange = SelectedCategory;
-                        string density = ModMain.Preferences.CompactMenu ? "Standard layout" : "Compact layout";
-                        if (OptionsGui.StyledButton(density, "menu.layout", density, categoryStyle, GUILayout.Width(buttonWidth))) compactChange = true;
+                        var field = GUILayoutUtility.GetLastRect();
+                        field.x += 6;
+                        field.width -= 12;
+                        FitLine(field, Loc.Text("Find a page"), WatcherTheme.Small);
                     }
-                    GUILayout.Label(Loc.Text("Find a page"),GUILayout.Width(buttonWidth));
-                    pendingFilter = OptionsGui.PathField("menu.filter",pendingFilter,GUILayout.Width(buttonWidth)) ?? "";
-                    if (pendingFilter.Length>64) pendingFilter=pendingFilter.Substring(0,64);
-                    if (categoryFilter.Length!=0 && OptionsGui.StyledButton("Clear search","menu.filter.clear","Clear search",categoryStyle,GUILayout.Width(buttonWidth)))
-                        pendingFilter="";
+                    if (categoryFilter.Length != 0 && OptionsGui.StyledButton("Clear search", "menu.filter.clear",
+                        "Clear search", WatcherTheme.Framed, GUILayout.Width(buttonWidth))) pendingFilter = "";
+                    GUILayout.Space(3);
                     foreach (int index in PageOrder())
                     {
                         string category = ModMain.SettingsCategories[index];
-                        Color previous = GUI.backgroundColor;
-                        if (index == SelectedCategory) GUI.backgroundColor = new Color(0.95f, 0.76f, 0.47f, 1f);
-                        try
+                        string name = PageTitle(index);
+                        bool active = index == SelectedCategory && !settingsOpen;
+                        GUIStyle style = active ? WatcherTheme.Chosen : WatcherTheme.Sidebar;
+                        measure.text = name;
+                        float h = Mathf.Max(compact ? 26f : 30f, Mathf.Ceil(style.CalcHeight(measure, buttonWidth)));
+                        if (OptionsGui.StyledButton(name, category, category, style, GUILayout.Width(buttonWidth), GUILayout.Height(h)))
+                            nextCategory = index;
+                        if (Event.current.type == EventType.Repaint)
                         {
-                            float height = Mathf.Max(26f, categoryStyle.CalcHeight(new GUIContent(Loc.Text(category)), buttonWidth));
-                            if (OptionsGui.StyledButton(category, category, category, categoryStyle,
-                                GUILayout.Width(buttonWidth), GUILayout.Height(height))) nextCategory = index;
+                            var row = GUILayoutUtility.GetLastRect();
+                            WatcherTheme.Fill(new Rect(row.x, row.yMax, row.width, 1), new Color(.49f,.56f,.61f,.45f));
                         }
-                        finally { GUI.backgroundColor = previous; }
+                    }
+                    if (ModMain.Preferences != null)
+                    {
+                        GUILayout.Space(6);
+                        bool pinned = (ModMain.Preferences.PinnedPages & (1 << SelectedCategory)) != 0;
+                        string pin = pinned ? "Unpin this page" : "Pin this page";
+                        if (OptionsGui.StyledButton(pin, "menu.pin", pin, WatcherTheme.Framed, GUILayout.Width(buttonWidth - 4)))
+                            pinChange = SelectedCategory;
+                        string density = ModMain.Preferences.CompactMenu ? "Standard layout" : "Compact layout";
+                        if (OptionsGui.StyledButton(density, "menu.layout", density, WatcherTheme.Framed, GUILayout.Width(buttonWidth - 4)))
+                            compactChange = true;
                     }
                 }
                 finally { GUILayout.EndScrollView(); }
@@ -652,7 +890,10 @@ namespace NewIEMod
                 contentScroll = GUILayout.BeginScrollView(contentScroll, false, true, GUILayout.Width(rect.width), GUILayout.Height(rect.height));
                 try
                 {
-                    GUILayout.BeginVertical(GUILayout.MinWidth(ContentMinimumWidth));
+                    float width = Mathf.Max(1, rect.width - 24);
+                    WatcherTheme.ContentWidth = width;
+                    float minimum = settingsOpen || SelectedCategory == 18 ? width : Mathf.Max(width, ContentMinimumWidth);
+                    GUILayout.BeginVertical(GUILayout.MinWidth(minimum));
                     drawingMenu = this;
                     try { drawSettings(); }
                     finally { drawingMenu = null; GUILayout.EndVertical(); }
@@ -664,63 +905,67 @@ namespace NewIEMod
 
         private void DrawHelp(Rect rect)
         {
-            string description = ActiveHelpDescription;
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 4f, rect.width - 20f, 25f),
-                (description == null ? Loc.Get("ui.setting-help") : Loc.Text(ActiveHelpLabel)), helpStyle);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 27f, rect.width - 20f, rect.height - 28f),
-                Loc.Text(description ?? "Hover over a setting or navigate to it for more information."), helpStyle);
+            // Keep the active tip under the pointer for long, scrollable translations.
+            string key = !focus.NavigationActive && rect.Contains(Event.current.mousePosition) ? lastHelp : ActiveHelpLabel;
+            if (key != lastHelp) helpScroll = Vector2.zero;
+            lastHelp = key;
+            string description = OptionDescriptions.Get(key);
+            string title = description == null ? Loc.Get("ui.setting-help") : Loc.Text(key);
+            if (description == null && !settingsOpen && SelectedCategory == 18)
+                description = OptionDescriptions.Get("Caed Nua");
+            if (description == null && settingsOpen) description = OptionDescriptions.Get("Window settings");
+            if (description == null) description = Loc.Text("Hover over a setting or navigate to it for more information.");
+            float head = Mathf.Min(rect.height * .42f, 31 * WatcherTheme.TextScale);
+            var heading = new Rect(rect.x + 13, rect.y + 3, rect.width - 26, head);
+            FitLine(heading, title, WatcherTheme.Heading);
+            var box = new Rect(heading.x, heading.yMax, heading.width, rect.yMax - heading.yMax - 4);
+            float width = box.width - 19;
+            measure.text = description;
+            float required = WatcherTheme.Help.CalcHeight(measure, width);
+            helpScroll = GUI.BeginScrollView(box, helpScroll, new Rect(0, 0, width, required), false, false);
+            try { GUI.Label(new Rect(0, 0, width, required), measure, WatcherTheme.Help); }
+            finally { GUI.EndScrollView(); }
         }
 
-        private void DrawFrame(Rect bounds, Rect navigation, Rect content, Rect help, Rect handle)
+        private void DrawFrame(Rect bounds, WatcherLayout plan, Rect help, Rect handle)
         {
             if (Event.current.type != EventType.Repaint) return;
-            var area = new Rect(0f, 0f, bounds.width, bounds.height);
-            var background = WindowColor;
-            background.a = WindowOpacity / 100f;
-            Fill(area, background);
-            Fill(new Rect(0f, 0f, bounds.width, 2f), Gold);
-            Fill(new Rect(0f, 39f, bounds.width, 1f), Gold);
-            Fill(new Rect(navigation.xMin, navigation.yMin, 1f, navigation.height), Gold);
-            Fill(new Rect(content.xMin - 5f, content.yMin, 1f, content.height), Gold);
-            Fill(new Rect(help.xMin, help.yMin, 2f, help.height), HelpText);
-            for (int line = 0; line < 3; line++)
-                Fill(new Rect(handle.x + 5f + 4f * line, handle.y + 15f - 4f * line, 12f - 4f * line, 2f), Gold);
-        }
-
-        private static void Fill(Rect rect, Color color)
-        {
-            var previous = GUI.color;
-            try
-            {
-                GUI.color = color;
-                GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            }
-            finally { GUI.color = previous; }
+            float w = bounds.width, h = bounds.height;
+            var ink = WatcherTheme.Ink;
+            ink.a = WindowOpacity / 100f;
+            WatcherTheme.Fill(new Rect(0, 0, w, h), ink);
+            Color gold = WatcherTheme.Gold;
+            var area = new Rect(4, 4, w - 8, h - 8);
+            WatcherTheme.Border(area, gold, 2);
+            var panel = WatcherTheme.Panel;
+            panel.a = ink.a * .75f;
+            WatcherTheme.Fill(new Rect(6, plan.TitleHeight, plan.SideWidth - 6, h - plan.TitleHeight - 6), panel);
+            WatcherTheme.Fill(new Rect(9, plan.TitleHeight - 1, w - 18, 1), gold);
+            WatcherTheme.Fill(new Rect(plan.SideWidth - 1, plan.TitleHeight, 1, h - plan.TitleHeight - 5), gold);
+            WatcherTheme.Fill(new Rect(plan.ContentX, plan.ContentY - 5, plan.ContentWidth, 1), gold);
+            WatcherTheme.Fill(new Rect(plan.ContentX, plan.ActionsY - 1, plan.ContentWidth, 1), gold);
+            WatcherTheme.Fill(help, panel);
+            WatcherTheme.Border(help, gold);
+            WatcherTheme.Fill(new Rect(help.x, help.y, 5, help.height), gold);
+            WatcherTheme.Corners(w, h, plan.Tight ? 24 : 34);
+            if (handle.width > 0 && handle.Contains(Event.current.mousePosition))
+                WatcherTheme.Border(handle, WatcherTheme.Ivory);
         }
 
         private float DrawLauncherLine(Rect launch, float y, GUIContent text, float minimum)
         {
             float height = Mathf.Max(minimum, Mathf.Ceil(launcherLabel.CalcHeight(text, launch.width)));
-            GUI.Label(new Rect(launch.x, y, launch.width, height), text, launcherLabel);
+            var line = new Rect(launch.x, y, launch.width, height);
+            WatcherTheme.Fill(line, new Color(.03f, .08f, .14f, .8f));
+            GUI.Label(line, text, launcherLabel);
             return y + height;
         }
 
         private void EnsureStyles()
         {
-            if (ReferenceEquals(styleSkin, GUI.skin) && titleStyle != null) return;
+            if (ReferenceEquals(styleSkin, GUI.skin) && launcherLabel != null) return;
             styleSkin = GUI.skin;
-            launcherLabel = new GUIStyle(styleSkin.label)
-            {
-                alignment = TextAnchor.MiddleCenter, wordWrap = true, fixedHeight = 0f,
-                fixedWidth = 0f, contentOffset = Vector2.zero
-            };
-            titleStyle = new GUIStyle(styleSkin.label) { fontSize = 17, wordWrap = false };
-            titleStyle.normal.textColor = WarmText;
-            helpStyle = new GUIStyle(styleSkin.label) { wordWrap = true };
-            helpStyle.normal.textColor = HelpText;
-            footerStyle = new GUIStyle(styleSkin.label) { wordWrap = true };
-            footerStyle.normal.textColor = WarmText;
-            categoryStyle = new GUIStyle(styleSkin.button) { wordWrap = true, fixedHeight = 0f };
+            launcherLabel = new GUIStyle(WatcherTheme.Small) { alignment = TextAnchor.MiddleCenter };
         }
 
         internal static void DrawChoice(string label, int selected, string[] values, Action<int> changed, int identity)
@@ -747,7 +992,13 @@ namespace NewIEMod
                     {
                         // Emit this event's full group. Removing its rows during Layout
                         // would leave stale entries for the following Repaint.
-                        deferredChoice = () => { CollapseChoice(); if (picked != selected) changed(picked); };
+                        var menu = drawingMenu;
+                        deferredChoice = () =>
+                        {
+                            menu?.focus.SelectLabel(label);
+                            CollapseChoice();
+                            if (picked != selected) changed(picked);
+                        };
                     }
                     else
                     {

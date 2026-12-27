@@ -111,8 +111,12 @@ namespace NewIEMod
 
         internal void Record(Entry entry)
         {
+            if (Event.current.type == EventType.Repaint) Record(entry, GUILayoutUtility.GetLastRect());
+        }
+
+        internal void Record(Entry entry, Rect bounds)
+        {
             if (Event.current.type != EventType.Repaint) return;
-            Rect bounds = GUILayoutUtility.GetLastRect();
             entry.LayoutTop = bounds.y;
             entry.ScreenBounds = new Rect(GUIUtility.GUIToScreenPoint(bounds.position) / BepInExOptions.Scale, bounds.size);
             Vector2 pointer = GUIUtility.GUIToScreenPoint(Event.current.mousePosition) / BepInExOptions.Scale;
@@ -194,6 +198,13 @@ namespace NewIEMod
             followFocus = true;
         }
 
+        internal void FocusReview()
+        {
+            int cancel = rows.FindIndex(item => item.Pane == OptionsPane.Content && item.Label == "Cancel");
+            if (cancel >= 0) Index = cancel;
+            followFocus = false; // Start at the summary even when the review spans several screens.
+        }
+
         internal void SelectLabel(string label)
         {
             int index = rows.FindIndex(item => item.Label == label);
@@ -227,7 +238,7 @@ namespace NewIEMod
             return Event.current.type == EventType.Layout ? textEntry.Read(entry.Key, value) : value;
         }
 
-        internal void BeginText(Entry entry, string value) { textEntry.Begin(entry.Key, value); }
+        internal void BeginText(Entry entry, string value) { textEntry.Begin(entry.Key, value, entry.Pane == OptionsPane.Categories && entry.Label == "menu.filter"); }
         internal void ResetScroll() { resetScroll = true; }
 
         internal Vector2 AdjustScroll(Vector2 position, OptionsPane target)

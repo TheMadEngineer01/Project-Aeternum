@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Regola il bonus in punti. Zero mantiene il valore originale.</text>
   <text id="ui.enemy-defenses">Mostra sempre le difese dei nemici</text>
   <text id="ui.enemy-defenses-help">Mostra le difese esatte e la riduzione del danno nei suggerimenti dei nemici fin dal primo incontro. Non modifica il combattimento né i progressi del bestiario.</text>
+  <text id="ui.window-settings">Impostazioni finestra</text>
+  <text id="ui.minimize">Riduci a icona</text>
+  <text id="ui.maximize">Ingrandisci</text>
+  <text id="ui.restore-window">Ripristina finestra</text>
+  <text id="ui.back-to-settings">Torna alle impostazioni</text>
+  <text id="ui.back-to-toolkit">Torna agli strumenti</text>
+  <text id="ui.stronghold">Fortezza</text>
+  <text id="ui.overview">Panoramica</text>
+  <text id="ui.upgrades">Migliorie</text>
+  <text id="ui.hirelings">Mercenari</text>
+  <text id="ui.more">Altro</text>
+  <text id="ui.stronghold-overview-help">Controlla la tua fortezza e gestisci le migliorie, i mercenari e i visitatori.</text>
+  <text id="ui.interface-scale-help">Regola le dimensioni dell’intera interfaccia, inclusi i pulsanti e le icone.</text>
+  <text id="ui.text-size-help">Regola la dimensione del testo senza modificare quella dei controlli della finestra.</text>
+  <text id="ui.minimize-help">Nascondi gli strumenti senza perdere la posizione. Usa il pulsante di apertura o la scorciatoia per tornare.</text>
+  <text id="ui.maximize-help">Estendi la finestra a tutto schermo senza cambiare la risoluzione del gioco.</text>
+  <text id="ui.restore-window-help">Ripristina le dimensioni e la posizione precedenti della finestra.</text>
+  <text id="ui.window-settings-help">Regola la scala, la dimensione del testo, l’opacità e la posizione della finestra.</text>
 </localization>

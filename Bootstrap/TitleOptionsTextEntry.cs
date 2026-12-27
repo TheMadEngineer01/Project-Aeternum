@@ -15,7 +15,7 @@ namespace NewIEMod
             get { return activeRequest != null && UIOnScreenKeyboardWindow.IsOpenThisFrame; }
         }
 
-        internal void Begin(string key, string value)
+        internal void Begin(string key, string value, bool pageSearch)
         {
             if (String.IsNullOrEmpty(key) || UIOnScreenKeyboardWindow.IsOpenThisFrame) return;
 
@@ -26,7 +26,7 @@ namespace NewIEMod
             NeedsPhysicalKeyboard = false;
             try
             {
-                if (UIOnScreenKeyboardWindow.TryOpen("IE Mod file path", value ?? String.Empty, 1024,
+                if (UIOnScreenKeyboardWindow.TryOpen(pageSearch ? Loc.Text("Find a page") : "IE Mod file path", value ?? String.Empty, pageSearch ? 64 : 1024,
                     false, false, (text, result) => Finish(request, key, text, result)))
                     return;
             }

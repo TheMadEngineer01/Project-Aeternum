@@ -1,6 +1,6 @@
 # Optional Unity Mod Manager coexistence
 
-This is optional developer guidance. Only the full source package includes the overlay generator. Keep it out of the game folder. Package verification of loader profiles is distinct from a live coexistence test.
+For IE Mod **5.1.0**, follow this guide only if a second mod requires Unity Mod Manager. The overlay generator is in the full GitHub source package. Keep it outside the game folder. The [verification record](Verification.md) distinguishes current BepInEx testing from earlier live coexistence tests.
 
 IE Mod runs under BepInEx. This optional setup lets the verified Windows x64 GOG and Steam installations of Pillars of Eternity **3.10.0.90434** use **BepInEx 5.4.23.6** and **Unity Mod Manager 0.33.4** in Assembly mode together. The verified Steam build is **26435298**. Both storefronts use the same IE Mod files, including the XML language packs. [Supported profiles and verification](COMPATIBILITY.md)
 

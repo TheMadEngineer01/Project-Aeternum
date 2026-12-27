@@ -1,5 +1,36 @@
 # What the tests covered
 
+## 5.1.0 release checks
+
+The same two DLLs ran on the Steam and standalone GOG editions of **Pillars of Eternity 3.10.0.90434** with BepInEx 5.4.23.6 on Windows x64. The tests used each game's files in sequence with isolated settings, test hooks and a copy of a two-character real-time Encampment save. Both game clients were closed.
+
+### Walking and running
+
+Each request changed the mode once. The checks covered one selected character and the whole party, Fast scouting on and off, entering and leaving stealth, changing speed on a live path, respecting a later custom speed and restoring native speed when IE Mod was disabled. A simulated combat state checked the handoff to combat movement.
+
+| Edition | Simulated shortcut presses | Settings commands | Median command time | Slowest command |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone GOG | 21 | 21 | 11.49 ms | 18.80 ms |
+| Steam | 21 | 21 | 11.32 ms | 12.90 ms |
+
+These times include the first request on each input path. They measure work inside the command on one PC. Input delivery, drawing the next frame, loading a save and enabling IE Mod take additional time. Storage, other mods and hardware can affect results. See [compatibility](COMPATIBILITY.md) for the circumstances that require a full file check.
+
+Both sessions exited normally with the test saves and protected preferences intact. The game logged the two known Tier1Backer and Tier2Backer bundle messages also seen in earlier game-only runs. Standalone GOG reported Galaxy signed out. See [known diagnostics](COMPATIBILITY.md#known-game-diagnostics).
+
+### Interface and files
+
+The standalone GOG title screen displayed 5.1.0 at 2560 × 1440. Automated menu commands visited all 19 categories, opened Caed Nua, exercised search and pinning, changed both scales independently, tested the window controls and returned from a dropdown. A test confirmation opened with Cancel focused. Gameplay remained disabled for that check. The game quit normally.
+
+Offline checks covered window geometry, layout settings, UTF-8 XML, key and placeholder agreement across eight languages, embedded resources and file integrity. The checks exercised rejection of writes and renames to protected files, handling of lost file handles and detection of changed contents while keeping XML editable. The two DLLs built against the Steam and standalone GOG references matched byte for byte.
+
+### Earlier evidence and limits
+
+The maintainer tested the interface and walking controls on both editions with 5.1.0-preview.2. Compiled method bodies and embedded resources match the release. The final automated runs exercised the release binaries. They did not repeat physical controller, mouse or keyboard testing, a full battle, turn-based combat, a live stronghold change, every translated screen or the optional Unity Mod Manager setup.
+
+In an earlier standalone GOG title-screen comparison, the median command time for switching to walking fell from 1,284.5 ms on 5.0.0 to 11.3 ms on 5.1.0-preview.2. The preview also refused a conflicting movement patch and a lost file handle. That title-screen comparison used different conditions from the loaded-save tests above.
+
+[Toolkit interface standard](Toolkit-Suite-UI-Standard.md) · [Troubleshooting](Troubleshooting.md)
+
 ## 5.0.0 verification scope
 
 These observations come from specific Windows development builds leading to 5.0.0. The storefront and conditions apply to each example separately. Historical results below retain their original version numbers.

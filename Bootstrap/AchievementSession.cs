@@ -147,7 +147,7 @@ namespace NewIEMod
                 else Toolkit.Status(Loc.Text("Enable IE Mod and load a game first."));
             }
             GUILayout.Label(Loc.Text("Temporarily waives the cheat flag and challenge gates alongside other required objectives. Keeps actual difficulty, objectives and history. Resets on load, restart or disable. Storefront delivery is unverified."));
-            if (tracker) GUILayout.Label(Loc.Text("Storefront integration") + "  Â·  " + ServiceStatus());
+            if (tracker) GUILayout.Label(Loc.Text("Storefront integration") + "  ·  " + ServiceStatus());
             DrawCatalogue(tracker);
         }
 
@@ -166,7 +166,7 @@ namespace NewIEMod
                 bool ready = manager && Equals(true, type.GetField(steam ? "m_appUsesSteam" : "m_appUsesGOG", All)?.GetValue(null)) &&
                     Equals(true, type.GetField(steam ? "m_bInitialized" : "m_isInitialized", All)?.GetValue(manager)) &&
                     (steam || Equals(true, type.GetField("m_areAchievementsEnabled", All)?.GetValue(manager)));
-                return label + "  Â·  " + (ready ? Loc.Text("Manager initialized. Delivery unknown.") : Loc.Text("Unavailable"));
+                return label + "  ·  " + (ready ? Loc.Text("Manager initialized. Delivery unknown.") : Loc.Text("Unavailable"));
             }
             catch (Exception error)
             {
@@ -193,14 +193,14 @@ namespace NewIEMod
             foreach (var definition in tracker.Achievements)
             {
                 if (!HasCatalogueEntry(definition)) continue;
-                string label = (definition.AchievementName ?? "") + "  Â·  " + (definition.AchievementAPIName ?? "");
+                string label = (definition.AchievementName ?? "") + "  ·  " + (definition.AchievementAPIName ?? "");
                 string rules = definition.Conditions == null ? "" : String.Join(" " + definition.ConditionLogicalOperator + " ",
                     definition.Conditions.Where(x => x != null).Select(x => x.AchievementStat + " " + x.CompareOperator + " " + x.CompareValue));
                 string description = AchievementDescriptions.Get(definition.AchievementAPIName);
                 if (!AchievementDescriptions.Matches(label, rules, description, filter)) continue;
                 string state = history == null ? Loc.Text("Local record unavailable") :
                     history.Contains(definition.AchievementName) ? Loc.Text("Recorded locally") : Loc.Text("No local record");
-                GUILayout.Label(label + "  Â·  " + state + "\n" + rules +
+                GUILayout.Label(label + "  ·  " + state + "\n" + rules +
                     (description == null ? "" : "\n" + description), GUI.skin.box);
                 matches++;
             }

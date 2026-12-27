@@ -29,8 +29,8 @@ namespace NewIEMod.Core
         public const int DefaultOpacity = 85;
         public const int OpacityStep = 5;
 
-        private const float DefaultWidth = 860f;
-        private const float DefaultHeight = 760f;
+        private const float DefaultWidth = 1190f;
+        private const float DefaultHeight = 800f;
         private const float Center = 0.5f;
         private const float EdgeMargin = 12f;
         private const string Element = "WindowLayout";
@@ -46,13 +46,15 @@ namespace NewIEMod.Core
         private EditableXmlFile persisted;
 
         public int OpacityPercent { get; private set; } = DefaultOpacity;
+        public bool Maximized { get; private set; }
 
         public OptionsWindowBounds Bounds(float screenWidth, float screenHeight, float minWidth, float minHeight)
         {
             var horizontal = new DisplayAxis(screenWidth, minWidth);
             var vertical = new DisplayAxis(screenHeight, minHeight);
-            float width = horizontal.Fit(preferredWidth);
-            float height = vertical.Fit(preferredHeight);
+            // Maximizing changes only the displayed bounds. Keep the restore geometry across displays and restarts.
+            float width = Maximized ? horizontal.Maximum : horizontal.Fit(preferredWidth);
+            float height = Maximized ? vertical.Maximum : vertical.Fit(preferredHeight);
             return new OptionsWindowBounds(horizontal.Position(width, horizontalAnchor),
                 vertical.Position(height, verticalAnchor), width, height);
         }
@@ -86,15 +88,24 @@ namespace NewIEMod.Core
             return true;
         }
 
+        public bool SetMaximized(bool value)
+        {
+            if (value == Maximized) return false;
+            Maximized = value;
+            return true;
+        }
+
         public bool Reset()
         {
             bool changed = horizontalAnchor != Center || verticalAnchor != Center
-                || preferredWidth != DefaultWidth || preferredHeight != DefaultHeight || OpacityPercent != DefaultOpacity;
+                || preferredWidth != DefaultWidth || preferredHeight != DefaultHeight || OpacityPercent != DefaultOpacity
+                || Maximized;
             horizontalAnchor = Center;
             verticalAnchor = Center;
             preferredWidth = DefaultWidth;
             preferredHeight = DefaultHeight;
             OpacityPercent = DefaultOpacity;
+            Maximized = false;
             return changed;
         }
 
@@ -126,6 +137,9 @@ namespace NewIEMod.Core
             defaults.preferredWidth = PositiveOr(ReadNumber(entry, "width", DefaultWidth), DefaultWidth);
             defaults.preferredHeight = PositiveOr(ReadNumber(entry, "height", DefaultHeight), DefaultHeight);
             defaults.SetOpacity(ReadNumber(entry, "opacityPercent", DefaultOpacity));
+            // Missing or invalid attributes keep existing v1 layouts in normal mode.
+            string maximized = entry.GetAttribute("maximized").Trim();
+            defaults.Maximized = maximized == "1" || string.Equals(maximized, "true", StringComparison.OrdinalIgnoreCase);
             return defaults;
         }
 
@@ -145,6 +159,7 @@ namespace NewIEMod.Core
                     writer.WriteAttributeString("width", XmlConvert.ToString(preferredWidth));
                     writer.WriteAttributeString("height", XmlConvert.ToString(preferredHeight));
                     writer.WriteAttributeString("opacityPercent", XmlConvert.ToString(OpacityPercent));
+                    writer.WriteAttributeString("maximized", XmlConvert.ToString(Maximized));
                     writer.WriteEndElement();
                 }
             });

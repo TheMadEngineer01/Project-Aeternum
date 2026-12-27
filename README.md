@@ -1,15 +1,30 @@
 # IE Mod: Definitive Edition — The Watcher's Toolkit
 
-**IE Mod 5.0.0** · **Pillars of Eternity 3.10.0.90434** · Windows x64 · Steam and standalone GOG · **The Mad Engineer**
+**IE Mod 5.1.0** · **Pillars of Eternity 3.10.0.90434** · Windows x64 · Steam and standalone GOG · **The Mad Engineer**
 
 Find a weapon by name, send spare equipment to your stash, or take all eleven companions along. Choose individual tools and keep the game's rules for everything else.
 
+## Choose your download
+
 | Goal | Start here |
 | --- | --- |
-| Download for players | [Nexus Mods · Main files](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) and [BepInEx 5.4.23.6 x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) |
-| Install or upgrade | Choose the **5.0.0 PoE-3.10** ZIP. [Check the package](Documentation/Release-Version.md) and follow the [installation and backup instructions](INSTALL.md). |
-| Inspect or build the code | [Source instructions](Documentation/Building.md) · [Published source](https://github.com/TheMadEngineer01/Project-Aeternum/releases) |
-| Run a mod that requires Unity Mod Manager | IE Mod runs under BepInEx. Read the [optional coexistence guide](Documentation/UMM-COEXISTENCE.md) first. |
+| Play on Steam or standalone GOG | Get the **5.1.0 PoE-3.10** installation ZIP from [Nexus Mods · Main files](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). Install [BepInEx 5.4.23.6 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) separately. |
+| Update an existing installation | [Back up your preferences and custom data](INSTALL.md#update-or-reinstall), [check the package](Documentation/Release-Version.md) and install the new DLLs and language packs together. |
+| Build or inspect IE Mod | [GitHub 5.1.0 source](https://github.com/TheMadEngineer01/Project-Aeternum/releases/tag/v5.1.0) · [Build instructions](Documentation/Building.md). Source downloads require compilation. |
+| Run another mod that requires Unity Mod Manager | IE Mod runs under BepInEx. Follow the [optional coexistence guide](Documentation/UMM-COEXISTENCE.md) only if you need both loaders. |
+
+## What's new in 5.1.0
+
+- **Walk or run without the long pause.** Use **Controls → Walk outside combat** or assign a key under **Shortcuts → Toggle walking**. Changes reuse the movement hooks prepared when you enable IE Mod. [Walking and scouting](Documentation/User-Guide.md#gameplay-keys)
+- **Make the toolkit fit your screen.** Minimize, maximize or restore the window. Open **Window settings** to adjust text size independently from the controls. [Window controls](FEATURES.md#configuration-window)
+- **Find the right page.** Search the sidebar, pin favorites and get help as you hover or move focus. All nineteen categories remain available.
+- **Visit Caed Nua.** Open **Stronghold** for an illustrated overview of Prestige, Security, funds and the current turn. Reach all eight [management pages](FEATURES.md#caed-nua) from there.
+
+[Changelog](CHANGELOG.md) · [What was tested](Documentation/Verification.md) · [Shared design standard](Documentation/Toolkit-Suite-UI-Standard.md)
+
+![The Caed Nua overview in the 5.1.0 toolkit, with sidebar navigation, window controls and contextual help](Documentation/Images/06-Stronghold.png)
+
+*Stronghold at the main menu. Load a save to see the current state of Caed Nua.*
 
 ## Set your own difficulty
 
@@ -17,15 +32,15 @@ In a loaded game, open **Party editor → Session tools and party resources → 
 
 [How the fourteen sliders work](Documentation/User-Guide.md#custom-difficulty) · [What happens on reload](Documentation/Save-Recovery.md#combat-settings) · [Other difficulty mods](Documentation/COMPATIBILITY.md#custom-difficulty)
 
-## What's new in 5.0.0
+## More ways to use the toolkit
 
 - Change a companion’s class and use the game’s paid retraining on supported builds. Save first. See the [retraining limits](Documentation/User-Guide.md#paid-retraining).
 - Search the item catalogue, review recipients and quantities, and inspect special equipment before making changes.
 - Keep sold equipment in the shop by default. Optional cleanup removes eligible sales permanently. Leave **Keep Uniques** enabled to protect unique gear.
-- Search and pin pages, recover a menu shortcut separately from gameplay preferences, and adjust presentation.
+- [Recover a lost menu shortcut](Documentation/User-Guide.md#recover-or-change-the-menu-key) without resetting gameplay preferences.
 - See current Deflection, Fortitude, Reflex, Will and Damage Reduction in the enemy tooltip with **Interface → Always reveal enemy defenses**.
 - [Review encounter drops or send eligible loot to the stash](Documentation/User-Guide.md#loot-recovery). Automatic transfers start off. Set up recovery before combat if a cutscene may take you away.
-- Review the [new tools and safeguards](FEATURES.md#the-watchers-toolkit) and [current verification limits](Documentation/Verification.md).
+- Check the [feature guide](FEATURES.md#the-watchers-toolkit) before applying changes that can affect a save.
 
 ## First session
 

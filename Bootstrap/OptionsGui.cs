@@ -47,6 +47,8 @@ namespace NewIEMod
 #endif
             bool result = GUILayout.Toggle(value, Loc.Text(label), options);
 #if BEPINEX
+            if (control != null && Event.current.type == EventType.Repaint)
+                WatcherTheme.DrawToggle(GUILayoutUtility.GetLastRect(), result);
             if (control != null)
             {
                 Focus.Record(control);

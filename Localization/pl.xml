@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Premia w punktach. Zero zachowuje wartość gry.</text>
   <text id="ui.enemy-defenses">Zawsze pokazuj wartości obrony wrogów</text>
   <text id="ui.enemy-defenses-help">Od pierwszego spotkania wyświetla w opisie wroga dokładne wartości obrony i redukcji obrażeń. Nie zmienia przebiegu walki ani postępów w bestiariuszu.</text>
+  <text id="ui.window-settings">Ustawienia okna</text>
+  <text id="ui.minimize">Minimalizuj</text>
+  <text id="ui.maximize">Maksymalizuj</text>
+  <text id="ui.restore-window">Przywróć okno</text>
+  <text id="ui.back-to-settings">Wróć do ustawień</text>
+  <text id="ui.back-to-toolkit">Wróć do narzędzi</text>
+  <text id="ui.stronghold">Twierdza</text>
+  <text id="ui.overview">Przegląd</text>
+  <text id="ui.upgrades">Ulepszenia</text>
+  <text id="ui.hirelings">Najemnicy</text>
+  <text id="ui.more">Więcej</text>
+  <text id="ui.stronghold-overview-help">Sprawdź stan twierdzy i zarządzaj ulepszeniami, najemnikami oraz gośćmi.</text>
+  <text id="ui.interface-scale-help">Zmień rozmiar całego interfejsu narzędzi, w tym przycisków i ikon.</text>
+  <text id="ui.text-size-help">Dostosuj rozmiar tekstu niezależnie od wielkości elementów sterujących okna.</text>
+  <text id="ui.minimize-help">Ukryj narzędzia, zachowując bieżącą pozycję. Aby wrócić, użyj przycisku lub skrótu otwierania.</text>
+  <text id="ui.maximize-help">Dopasuj okno do ekranu bez zmiany rozdzielczości gry.</text>
+  <text id="ui.restore-window-help">Przywróć poprzedni rozmiar i położenie okna.</text>
+  <text id="ui.window-settings-help">Dostosuj skalę, rozmiar tekstu, krycie i położenie okna.</text>
 </localization>

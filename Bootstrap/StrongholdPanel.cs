@@ -9,13 +9,14 @@ using Upgrade = StrongholdUpgrade.Type;
 
 namespace NewIEMod
 {
-    internal static class StrongholdPanel
+    internal static partial class StrongholdPanel
     {
         private static readonly string[] Pages = { "Adventures", "Visitors", "Personnel", "Defense", "Construction", "Treasury", "Prisoners", "Pending events" };
         private static readonly string[] Tiers = { "Game default", "Minor", "Average", "Major", "Grand", "Legendary" };
         private static readonly MethodInfo ProcessTurn = typeof(Stronghold).GetMethod("ProcessTurnAdvancement", BindingFlags.NonPublic | BindingFlags.Instance);
         private static Stronghold owner;
-        private static int page, tier, revision;
+        private static int page = OverviewPage, tier, revision;
+        private static int? requestedPage;
         private static bool repeat, unsaved;
         private static string capacity = "";
         private static string visitorFilter = "";
@@ -51,7 +52,9 @@ namespace NewIEMod
             capacity = "";
             visitorFilter = "";
             scoreDetails = false;
-            page = tier = 0;
+            page = OverviewPage;
+            requestedPage = null;
+            tier = 0;
             repeat = false;
         }
 
@@ -118,7 +121,7 @@ namespace NewIEMod
             var h = GameState.Stronghold;
             if (!Ready(h) || GameState.InCombat || !GameState.PlayerInventory || !GlobalVariables.Instance)
             {
-                GUILayout.Label(Loc.Text("Enable IE Mod and unlock Caed Nua. Manage it outside combat after loading."));
+                DrawUnavailable();
                 return;
             }
             if (owner != h)
@@ -129,13 +132,27 @@ namespace NewIEMod
                 repeat = Current.RepeatTier;
                 capacity = Number(StrongholdHooks.Capacity(h));
             }
+            // Apply navigation once per IMGUI layout pass, including clicks from a controller.
+            if (Event.current.type == UnityEngine.EventType.Layout && requestedPage.HasValue)
+            {
+                page = requestedPage.Value;
+                requestedPage = null;
+            }
+            if (unsaved) GUILayout.Label(Loc.Text("Preference changes are in memory only. Check your XML before restarting."));
+            if (page < 0)
+            {
+                DrawOverview(h, page == MorePage);
+                return;
+            }
+            if (OptionsGui.ChoiceButton("Overview", "Overview", "Caed Nua")) Navigate(OverviewPage);
             GUILayout.Label(Loc.Text("Caed Nua") + "  •  " + Loc.Text("Turn") + " " + Number(h.CurrentTurn)
                 + "  •  " + Loc.Text("Prestige") + " " + Number(h.GetPrestige())
                 + "  •  " + Loc.Text("Security") + " " + Number(h.GetSecurity())
                 + "  •  " + Number(h.AvailableCP) + " CP");
             GUILayout.Label(Loc.Text("Preferences apply across saves. Save separately before changes to the stronghold."));
-            if (unsaved) GUILayout.Label(Loc.Text("Preference changes are in memory only. Check your XML before restarting."));
-            page = OptionsGui.SelectionGrid("Caed Nua", page, Pages, 3);
+            int columns = WatcherTheme.ContentWidth >= 590f * WatcherTheme.TextScale ? 3 : 2;
+            int next = OptionsGui.SelectionGrid("Caed Nua", page, Pages, columns);
+            if (next != page) Navigate(next);
             switch (page)
             {
                 case 0: Adventures(h); break;

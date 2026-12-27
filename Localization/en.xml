@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Adjust the bonus in points. Zero keeps the game value.</text>
   <text id="ui.enemy-defenses">Always reveal enemy defenses</text>
   <text id="ui.enemy-defenses-help">Show exact defenses and damage reduction in enemy tooltips from the first encounter. Does not change combat or bestiary progress.</text>
+  <text id="ui.window-settings">Window settings</text>
+  <text id="ui.minimize">Minimize</text>
+  <text id="ui.maximize">Maximize</text>
+  <text id="ui.restore-window">Restore window</text>
+  <text id="ui.back-to-settings">Back to settings</text>
+  <text id="ui.back-to-toolkit">Back to toolkit</text>
+  <text id="ui.stronghold">Stronghold</text>
+  <text id="ui.overview">Overview</text>
+  <text id="ui.upgrades">Upgrades</text>
+  <text id="ui.hirelings">Hirelings</text>
+  <text id="ui.more">More</text>
+  <text id="ui.stronghold-overview-help">Review your stronghold and manage its upgrades, hirelings, and visitors.</text>
+  <text id="ui.interface-scale-help">Change the size of the whole toolkit, including buttons and icons.</text>
+  <text id="ui.text-size-help">Adjust the text size independently of the window controls.</text>
+  <text id="ui.minimize-help">Hide the toolkit and keep your place. Use the launcher or the open shortcut to return.</text>
+  <text id="ui.maximize-help">Fill the screen without changing the game resolution.</text>
+  <text id="ui.restore-window-help">Return to the previous window size and position.</text>
+  <text id="ui.window-settings-help">Adjust scale, text size, opacity and window position.</text>
 </localization>

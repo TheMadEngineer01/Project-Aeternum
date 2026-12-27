@@ -1,4 +1,6 @@
-# Install IE Mod: Definitive Edition 5.0.0
+# Install IE Mod: Definitive Edition
+
+**IE Mod 5.1.0** runs on **Pillars of Eternity 3.10.0.90434** for Windows x64. Steam and standalone GOG use the same [Nexus Mods main file](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). Install **BepInEx 5.4.23.6 x64** separately. Standard play requires no scripts or Unity Mod Manager.
 
 Keep only one copy of the plugin active. Keep your existing manual saves and restore settings individually. Never substitute a language file, source distribution or optional loader overlay for the player ZIP.
 
@@ -14,11 +16,9 @@ Stronghold hires, spending, XP, discoveries, quest edits, lost items and script 
 
 ## Download the Windows installation ZIP
 
-Look under [Nexus Mods → Main files](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) for `IE-Mod-Definitive-Edition-5.0.0-PoE-3.10.zip`. [Check the version and checksum](Documentation/Release-Version.md) before installation.
+Look under [Nexus Mods → Main files](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files) for `IE-Mod-Definitive-Edition-5.1.0-PoE-3.10.zip`. [Check the version and checksum](Documentation/Release-Version.md) before installation.
 
-The standard installation requires no scripts. The optional coexistence tool is supplied in the GitHub developer source package only.
-
-The [GitHub source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/releases) and GitHub's automatically generated **Source code** archives are for developers and require a build. Use the Nexus installation ZIP for the steps below.
+The [GitHub 5.1.0 source](https://github.com/TheMadEngineer01/Project-Aeternum/releases/tag/v5.1.0), GitHub’s automatically generated archives and the optional Nexus source ZIP are for developers. All require a [build](Documentation/Building.md). Only the GitHub source includes the optional tool for players who also use Unity Mod Manager.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ The [GitHub source ZIP](https://github.com/TheMadEngineer01/Project-Aeternum/rel
            Localization/
    ```
 
-5. Start the game the same way. At the title screen, open **IE Mod options** and check that the footer shows **IE Mod 5.0.0**. Select **Enable IE Mod**, and choose the features you want. Select **Save preferences** to keep your preferred settings.
+5. Start the game the same way. At the title screen, open **IE Mod options** and check the footer for **IE Mod 5.1.0**. Select **Enable IE Mod** and choose the features you want. Select **Save preferences** to keep your preferred settings.
 
 The official BepInEx Windows x64 ZIP has SHA-256 `6C57A714A892EFB4E9E1FEF63D608A3391F30EC984031C465404E4EE381A0755`. Compare the checksum with the official release record if needed. [Official asset checksums](https://github.com/BepInEx/BepInEx/releases/expanded_assets/v5.4.23.6)
 
@@ -56,9 +56,11 @@ At the title screen, click **IE Mod options** in the top right, press **Ctrl+F10
 
 With a save loaded, open the game's **Options** screen first. From there, use the same top-right button, shortcut, or right-stick click. Closing IE Mod Options returns you to the game's **Options** screen. Close that screen to resume play. If a custom binding conflicts with the controller opener, use the button or the keyboard shortcut for your setup.
 
-Use the left pane to select one of the nineteen categories. The settings pane scrolls independently, and the blue help area follows the setting under the pointer or the focused control.
+Use the left pane to select one of the nineteen categories. The settings pane scrolls independently, and the help area follows the setting under the pointer or the focused control.
 
-Drag the title bar to move the window or drag the bottom-right handle to resize it. With a keyboard or controller, select **Move Window** or **Resize Window**, use the arrow keys or D-pad, then confirm or go Back to finish. **Background opacity** adjusts the background from 20% to 100%. **Reset Window Layout** restores the centered default size and 85% opacity. **Save preferences** saves gameplay settings separately.
+Choose **Window settings** in the title bar to move or resize the toolkit and adjust opacity, text size and interface scale. Double-click the title bar to maximize or restore. After minimizing, click **Restore window** or use the normal menu shortcut. Finish or cancel pending reviews before leaving the page. [Window controls](FEATURES.md#configuration-window)
+
+Drag the title bar to move the window or drag the bottom-right handle to resize it. With a keyboard or controller, select **Move Window** or **Resize Window**, use the arrow keys or D-pad, then confirm or go Back to finish. **Background opacity** adjusts the background from 20% to 100%. **Reset Window Layout** restores the centered default size and 85% opacity. **Save preferences** retains gameplay settings and active profile scales separately.
 
 The keyboard uses Tab or Down to advance, Shift+Tab or Up to go back one control, Enter to activate, and Escape to go Back. With a category focused, press Right to enter its settings. From a non-adjustable setting, press Left to return to the categories. While editing a text field, Tab returns to navigation and Escape leaves the field.
 
@@ -66,12 +68,14 @@ The keyboard uses Tab or Down to advance, Shift+Tab or Up to go back one control
 | --- | --- |
 | D-pad or left stick | Move the selection |
 | A on Xbox or Cross on PlayStation | Select or confirm |
-| B on Xbox or Circle on PlayStation | Dismiss a dropdown or close the panel |
+| B on Xbox or Circle on PlayStation | Dismiss a dropdown, leave Window settings or close the panel |
 | LB/RB or L1/R1 | Change categories |
 | Left or right on a slider or selection grid | Adjust the value |
 | Right from a category or Left from a non-adjustable setting | Jump between the settings and category panes |
 
 File path fields can open the game's on-screen keyboard where available, with keyboard input as a fallback. Assigning a shortcut requires a keyboard key. [Feature guide](FEATURES.md)
+
+To switch movement modes, use **Controls → Walk outside combat** or assign an unused key under **Shortcuts → Toggle walking**. Select **Save preferences**. Close both menus and try the key while moving outside combat. [Walking and scouting](Documentation/User-Guide.md#gameplay-keys)
 
 ## Optional party and exploration settings
 
@@ -92,12 +96,12 @@ Under **Controls → IE Mod language**, choose a language or keep **Use game lan
 
 ## HUD artwork
 
-The mod uses artwork from your installed game. To use custom button sheets or portrait frames, place your own files in `BepInEx/plugins/NewIEMod.Diagnostics/Custom` and enter a path relative to that folder in **Interface**, such as `my-buttons.png`. You can move and reorient HUD elements with either artwork source. [Custom HUD assets](FEATURES.md#using-custom-hud-assets)
+The game HUD uses artwork from your installed game. The Caed Nua illustration and toolkit icons are embedded in the plugin. To use custom button sheets or portrait frames, place your own files in `BepInEx/plugins/NewIEMod.Diagnostics/Custom` and enter a path relative to that folder in **Interface**, such as `my-buttons.png`. You can move and reorient HUD elements with either artwork source. [Custom HUD assets](FEATURES.md#using-custom-hud-assets)
 
 ## Update or reinstall
 
 1. Close the game. In that installation's `BepInEx/plugins/NewIEMod.Diagnostics` folder, back up `Settings.xml`, any exported `GameplayProfile.xml`, `WindowLayout.xml`, `MenuKey.xml` if present, `Custom`, any [CompanionEdits](Documentation/Save-Recovery.md#companion-edits) records, and any language packs you added or edited. If you use both Steam and GOG, back up and restore each installation's files independently.
-2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the 5.0.0 package in the same game folder using the steps above.
+2. Move the old `NewIEMod.Diagnostics` folder outside `BepInEx/plugins` so BepInEx loads just one copy. Install the chosen version in the same game folder using the steps above. Replace the DLL pair and language packs together.
 3. With the game still closed, restore your backed-up preferences, window layout, companion records, shortcut file and custom files to the new mod folder. Restore added language packs under `Localization`. If you edited a bundled pack, apply your edits to the new copy so it retains the current keys and formatting arguments. Launch the game and check your saved settings and window layout.
 
 Earlier preferences that selected a bundled legacy button sheet or portrait frame will use the game's artwork after migration. Your HUD positions, orientations, and unrelated settings carry over.

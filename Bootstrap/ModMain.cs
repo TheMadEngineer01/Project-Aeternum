@@ -203,30 +203,36 @@ namespace NewIEMod
 #endif
         }
 
-        private static MethodInfo VerifyRuntime()
+        private static RuntimeFileGuard movementFiles;
+
+        private static MethodInfo VerifyRuntime() { return CheckRuntime(null); }
+
+        private static MethodInfo CheckRuntime(RuntimeFileGuard files)
         {
             if (IntPtr.Size != 8) throw new InvalidOperationException("The supported game process is x64.");
+            // One fresh inventory per verification. Never reuse a previous assembly list.
+            var libraries = AppDomain.CurrentDomain.GetAssemblies()
+                .ToLookup(a => a.GetName().Name, StringComparer.OrdinalIgnoreCase);
 #if BEPINEX
-            HostSafety.VerifyPair(installationPath);
-            VerifyLibrary(typeof(BaseUnityPlugin).Assembly, "BepInEx", new Version(5, 4, 23, 6), "780F175821781C14FDC349BF214603B7BAB594AC556AECB1F6679B80248133F0");
-            VerifyLibrary(typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 9, 0, 0), "1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031");
-            var dependencies = AppDomain.CurrentDomain.GetAssemblies();
-            if (dependencies.Count(assembly => assembly.GetName().Name == "0Harmony") != 1)
+            HostSafety.VerifyLoadedPair(installationPath, files, libraries);
+            VerifyLibrary(files, typeof(BaseUnityPlugin).Assembly, "BepInEx", new Version(5, 4, 23, 6), "780F175821781C14FDC349BF214603B7BAB594AC556AECB1F6679B80248133F0");
+            VerifyLibrary(files, typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 9, 0, 0), "1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031");
+            if (libraries["0Harmony"].Count() != 1 || !ReferenceEquals(libraries["0Harmony"].Single(), typeof(HarmonyLib.Harmony).Assembly))
                 throw new InvalidOperationException("The BepInEx build requires exactly one loaded HarmonyX assembly.");
-            var managers = dependencies.Where(assembly => assembly.GetName().Name == "UnityModManager").ToArray();
+            var managers = libraries["UnityModManager"].ToArray();
             if (managers.Length > 1)
                 throw new InvalidOperationException("More than one Unity Mod Manager assembly is loaded.");
 #else
-            VerifyLibrary(typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 2, 2, 0), "9611251F080E4855CD9D5FA54B5E56034DF25B70B374C49BA09550B08A1BF875");
-            VerifyLibrary(typeof(UnityModManager).Assembly, "UnityModManager", new Version(0, 32, 5, 0), "766C60E035F5B3A9A46FD3C523A831B468B0FF4D1AFE27840423812279D58486");
+            VerifyLibrary(files, typeof(HarmonyLib.Harmony).Assembly, "0Harmony", new Version(2, 2, 2, 0), "9611251F080E4855CD9D5FA54B5E56034DF25B70B374C49BA09550B08A1BF875");
+            VerifyLibrary(files, typeof(UnityModManager).Assembly, "UnityModManager", new Version(0, 32, 5, 0), "766C60E035F5B3A9A46FD3C523A831B468B0FF4D1AFE27840423812279D58486");
 #endif
             var root = System.IO.Directory.GetParent(Application.dataPath).FullName;
-            var assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(assembly => assembly.GetName().Name == "Assembly-CSharp").ToArray();
+            var assemblies = libraries["Assembly-CSharp"].ToArray();
             if (assemblies.Length != 1) throw new InvalidOperationException("Expected exactly one loaded game assembly.");
 #if BEPINEX
             return managers.Length == 1
-                ? Compatibility.VerifyUmmCoexistence(assemblies[0], root, managers[0])
-                : Compatibility.VerifyRuntime(assemblies[0], root);
+                ? Compatibility.VerifyUmmCoexistence(assemblies[0], root, managers[0], files)
+                : Compatibility.VerifyRuntime(assemblies[0], root, files);
 #else
             var failures = Compatibility.CheckFiles(root);
             if (failures.Count != 0) throw new InvalidOperationException(String.Join("; ", failures));
@@ -234,10 +240,10 @@ namespace NewIEMod
 #endif
         }
 
-        private static void VerifyLibrary(Assembly assembly, string name, Version version, string hash)
+        private static void VerifyLibrary(RuntimeFileGuard files, Assembly assembly, string name, Version version, string hash)
         {
             var identity = assembly.GetName();
-            if (identity.Name != name || identity.Version != version || Compatibility.HashFile(assembly.Location) != hash)
+            if (identity.Name != name || identity.Version != version || RuntimeFileGuard.Digest(assembly.Location, files) != hash)
                 throw new InvalidOperationException("Unsupported runtime dependency: " + name + ". Use the preserved profile-selected library.");
         }
 
@@ -281,10 +287,26 @@ namespace NewIEMod
         private static void EnableVerified(ref bool runtimeVerified)
         {
             runtimeVerified = false;
-            VerifyRuntime();
+            ReleaseMovementFiles();
+            var candidate = new RuntimeFileGuard();
+            try
+            {
+                CheckRuntime(candidate);
+                candidate.Seal();
+                movementFiles = candidate;
+            }
+            catch { candidate.Dispose(); throw; }
             runtimeVerified = true;
             session.Enable();
             ApplyPreferences();
+            MovementFeatures.Prepare();
+        }
+
+        private static void ReleaseMovementFiles()
+        {
+            var prior = movementFiles;
+            movementFiles = null;
+            if (prior != null) prior.Dispose();
         }
 
         private static Exception RecoverPatchTransition(Exception failure, bool restoreActive, Settings previous = null)
@@ -373,6 +395,8 @@ namespace NewIEMod
                 ScoutingFeatures.Disable,
                 () => { if (!keepHotkeyGuardUntilExit) HotkeyShutdownFeatures.Apply(false); },
                 () => UtilityFeatures.Apply(false, false),
+                MovementFeatures.Shutdown,
+                ReleaseMovementFiles,
                 () => { if (session != null) session.Disable(); }
             })
                 try { cleanup(); } catch (Exception failure) { errors.Add(failure); }
@@ -536,8 +560,10 @@ namespace NewIEMod
             DrawChoice("Exploration speed", speedChoice < 0 ? 4 : speedChoice,
                 new[] { "0.5×", "1×", "1.5×", "2×", "Current: " + settings.ExplorationSpeed.ToString("0.00") + "×" },
                 value => { if (value < speedPresets.Length) ConfigureExplorationSpeed(speedPresets[value]); }, 906);
-            if (circles != settings.AlwaysShowCircles || audio != settings.BackgroundAudio || capes != settings.HideCapes || walk != settings.WalkOutsideCombat || scout != settings.FastScouting || shake != settings.SuppressCameraShake || zoom != settings.ExtendedCameraZoom)
+            if (circles != settings.AlwaysShowCircles || audio != settings.BackgroundAudio || capes != settings.HideCapes || shake != settings.SuppressCameraShake || zoom != settings.ExtendedCameraZoom)
                 Configure(circles, audio, settings.BlueFriendlyCircles, capes, walk, scout, shake, zoom, settings.TransitionAutosave, settings.ExplorationSpeed);
+            else if (walk != settings.WalkOutsideCombat || scout != settings.FastScouting)
+                ConfigureMovement(walk, scout);
             OptionsGui.EndScrollView();
             GUILayout.Label(Loc.Format("ui.completed-level-loads-observed-0", (object)(Volatile.Read(ref observations))));
         }
@@ -852,7 +878,20 @@ namespace NewIEMod
         }
         public static bool ConfigureMovement(bool walk, bool fastScout)
         {
-            return settings != null && Configure(settings.AlwaysShowCircles, settings.BackgroundAudio, settings.BlueFriendlyCircles, settings.HideCapes, walk, fastScout);
+            if (settings == null || session == null) return false;
+            try
+            {
+                if (session.Active)
+                {
+                    CheckRuntime(movementFiles);
+                    session.Enable(); // Already active, assert the existing owner and target.
+                    MovementFeatures.Apply(walk, fastScout);
+                }
+                settings.WalkOutsideCombat = walk;
+                settings.FastScouting = fastScout;
+                return true;
+            }
+            catch (Exception error) { return ReportFailure("ui.settings-change-failed-0", error); }
         }
         public static bool ConfigureCamera(bool shake, bool zoom)
         {
@@ -1005,7 +1044,7 @@ namespace NewIEMod
             if (error is System.Security.SecurityException)
             {
                 var site = error.TargetSite;
-                if (site?.DeclaringType == typeof(ModMain) && site.Name == nameof(VerifyRuntime))
+                if (site?.DeclaringType == typeof(ModMain) && (site.Name == nameof(VerifyRuntime) || site.Name == nameof(CheckRuntime)))
                     return "SecurityException during runtime verification.";
                 if (site?.DeclaringType == typeof(DebugTools) && site.Name == "CancelAppearance")
                     return "SecurityException during appearance cleanup.";

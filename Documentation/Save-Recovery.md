@@ -83,7 +83,7 @@ Restart and load the reduced or pre-edit save appropriate to your setup. Check y
 
 ## Recover settings after an interrupted write
 
-`Settings.xml` holds feature preferences. `WindowLayout.xml` holds the options window's position, size and opacity. `GameplayProfile.xml` is a separate export for exchanging a profile.
+`Settings.xml` holds feature preferences, including the active profile’s display scales. `WindowLayout.xml` holds the options window's position, size and opacity. Version 5.1.0 adds an optional `maximized` flag. Older layouts without it open at their saved size. `GameplayProfile.xml` is a separate export for exchanging a profile.
 
 If a file changed while the game was running, close the game and any editor using it. Copy the entire plugin folder to a safe location, including any files beginning with `.iemod-`. Leave the originals together so IE Mod can check the interrupted write on restart.
 

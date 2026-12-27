@@ -10,7 +10,7 @@ namespace NewIEMod
     [BepInProcess("PillarsOfEternity.exe")]
     public sealed class BepInExHost : BaseUnityPlugin
     {
-        internal const string PluginVersion = "5.0.0";
+        internal const string PluginVersion = "5.1.0";
 
         private readonly BepInExOptions options = new BepInExOptions();
         private bool initialized;
@@ -89,26 +89,45 @@ namespace NewIEMod
             if (ModMain.Active) ShortcutFeatures.DrawFeedback();
             if (ModMain.Active) WatcherDialogue.Overlay();
             if (ModMain.Active) CheatFeatures.DrawFeedback();
-            if (BepInExOptions.CanShow) options.Draw(DrawOptions);
+            if (BepInExOptions.CanShow) options.Draw(DrawOptions, DrawActions);
+        }
+
+        private void DrawActions()
+        {
+            try
+            {
+                bool active = ModMain.Active;
+                string toggle = active ? "Disable IE Mod" : "Enable IE Mod";
+                if (OptionsGui.StyledButton(toggle, toggle, toggle, WatcherTheme.Framed, GUILayout.ExpandHeight(true)))
+                {
+                    notice = ModMain.SetEnabled(!active)
+                        ? (active ? "IE Mod disabled." : "IE Mod enabled.")
+                        : "The change was refused. See the BepInEx log.";
+                    options.Announce(notice);
+                }
+
+                GUILayout.Space(10);
+                if (OptionsGui.StyledButton("Save preferences", "Save preferences", "Save preferences", WatcherTheme.Primary, GUILayout.ExpandHeight(true)))
+                {
+                    ModMain.SaveSettings();
+                    notice = "Preferences saved.";
+                    options.Announce(notice);
+                }
+            }
+            catch (ExitGUIException) { throw; }
+            catch (Exception error)
+            {
+                notice = Loc.Format("ui.could-not-apply-this-change-0", (object)(error.Message));
+                options.Announce(notice);
+                Logger.LogError(error);
+                GUIUtility.ExitGUI();
+            }
         }
 
         private void DrawOptions()
         {
             try
             {
-                bool active = ModMain.Active;
-                if (OptionsGui.Button(active ? "Disable IE Mod" : "Enable IE Mod"))
-                {
-                    notice = ModMain.SetEnabled(!active)
-                        ? (active ? "IE Mod disabled." : "IE Mod enabled.")
-                        : "The change was refused. See the BepInEx log.";
-                }
-
-                if (OptionsGui.Button("Save preferences"))
-                {
-                    ModMain.SaveSettings();
-                    notice = "Preferences saved.";
-                }
                 if (!String.IsNullOrEmpty(notice)) GUILayout.Label(Loc.Text(notice));
                 ModMain.DrawSettings();
             }
@@ -116,6 +135,7 @@ namespace NewIEMod
             catch (Exception error)
             {
                 notice = Loc.Format("ui.could-not-apply-this-change-0", (object)(error.Message));
+                options.Announce(notice);
                 Logger.LogError(error);
                 GUIUtility.ExitGUI();
             }

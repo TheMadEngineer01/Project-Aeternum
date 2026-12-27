@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Ajusta la bonificación en puntos. Cero conserva el valor del juego.</text>
   <text id="ui.enemy-defenses">Mostrar siempre las defensas enemigas</text>
   <text id="ui.enemy-defenses-help">Muestra las defensas exactas y la reducción de daño en la información del enemigo desde el primer encuentro. No altera el combate ni el progreso del bestiario.</text>
+  <text id="ui.window-settings">Ajustes de ventana</text>
+  <text id="ui.minimize">Minimizar</text>
+  <text id="ui.maximize">Maximizar</text>
+  <text id="ui.restore-window">Restaurar ventana</text>
+  <text id="ui.back-to-settings">Volver a los ajustes</text>
+  <text id="ui.back-to-toolkit">Volver a las herramientas</text>
+  <text id="ui.stronghold">Fortaleza</text>
+  <text id="ui.overview">Resumen</text>
+  <text id="ui.upgrades">Mejoras</text>
+  <text id="ui.hirelings">Mercenarios</text>
+  <text id="ui.more">Más</text>
+  <text id="ui.stronghold-overview-help">Consulta el estado de tu fortaleza y gestiona las mejoras, los mercenarios y las visitas.</text>
+  <text id="ui.interface-scale-help">Cambia el tamaño de toda la interfaz, incluidos los botones y los iconos.</text>
+  <text id="ui.text-size-help">Ajusta el tamaño del texto sin cambiar el de los controles de la ventana.</text>
+  <text id="ui.minimize-help">Oculta las herramientas sin perder tu posición. Vuelve con el botón de inicio o el atajo de apertura.</text>
+  <text id="ui.maximize-help">Amplía la ventana a toda la pantalla sin cambiar la resolución del juego.</text>
+  <text id="ui.restore-window-help">Restaura el tamaño y la posición anteriores de la ventana.</text>
+  <text id="ui.window-settings-help">Ajusta la escala, el tamaño del texto, la opacidad y la posición de la ventana.</text>
 </localization>

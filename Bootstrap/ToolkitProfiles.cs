@@ -96,6 +96,20 @@ namespace NewIEMod
         internal static void Initialize(string root) { directory = root; Reset(); }
         internal static void Reset() { draft = null; }
 
+        // Window controls edit only display values. Keep a matching draft in sync
+        // without overwriting a deliberately different preset or imported draft.
+        internal static void ChangeDisplay(int ui, int text)
+        {
+            var active = ModMain.Preferences.Toolkit.Active;
+            if (draft != null)
+            {
+                if (draft.InterfacePercent == active.InterfacePercent) draft.InterfacePercent = ui;
+                if (draft.TextPercent == active.TextPercent) draft.TextPercent = text;
+            }
+            active.InterfacePercent = Mathf.Clamp(ui, 85, 125);
+            active.TextPercent = Mathf.Clamp(text, 90, 130);
+        }
+
         internal static GameplayProfile Current()
         {
             var settings = ModMain.Preferences;

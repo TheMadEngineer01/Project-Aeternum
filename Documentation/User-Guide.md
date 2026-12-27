@@ -1,4 +1,6 @@
-# Playing with IE Mod 5.0.0
+# Playing with IE Mod
+
+**IE Mod 5.1.0** · Find **Caed Nua** under **Stronghold** in the sidebar. Use **Window settings** in the title bar to adjust the panel and text.
 
 [New tools, shortcut reset and merchant safeguards](../FEATURES.md#the-watchers-toolkit) · [Known limits](Verification.md)
 
@@ -31,6 +33,8 @@ The key combinations below are defaults. A valid custom menu binding takes prece
 2. Select **Enable IE Mod** each time you launch the game. Select **Controls → IE Mod language** if you want a different menu language. **Save preferences** keeps your choices for future sessions.
 3. Load a save. During exploration, open the game’s **Options** screen first, then open **IE Mod options** the same way you did at the title screen. Close both windows to resume play.
 
+Type a category name in **Find a page**. Choose **Clear search** to show all categories. To keep a favorite at the top, select it and scroll to **Pin this page** at the bottom of the sidebar. Select **Save preferences** to retain the pin. [Window controls](../FEATURES.md#configuration-window)
+
 Hover over a control or move focus to it for help. With a controller, use the shoulder buttons to switch categories and the D-pad to navigate. Press Right from a category to enter its settings. [All keyboard and controller inputs](../INSTALL.md#open-and-navigate-the-options)
 
 For **Items** and **Party editor**, finish dragging any item and close the inventory, stash, loot, crafting, store and character creation windows first. Leave combat, conversations and cutscenes before using the editors. Trial of Iron blocks edits that require a separate recovery save.
@@ -39,7 +43,9 @@ When **Review changes** appears, read the target, current value, new value and c
 
 ## Profiles and text size
 
-Open **Profiles** and note the summary under **Active settings**. To start from your current choices, select **Reset draft to active settings**, then adjust **Text scale** and **Interface scale**. To try a preset, choose **Reading**. It sets text to 120%, interface to 110% and camera shake suppression on.
+Open **Window settings** to adjust readability without changing gameplay. **Interface scale** adjusts the size of the whole toolkit from 85% to 125%. **Text scale** changes the lettering from 90% to 130%. Both use five-point increments and update the active profile. Choose **Save preferences** to keep them. Resetting the window layout leaves these values in place.
+
+To change several preferences together, open **Profiles** and note the summary under **Active settings**. To start from your current choices, select **Reset draft to active settings**, then adjust **Text scale** and **Interface scale**. To try a preset, choose **Reading**. It sets text to 120%, interface to 110% and camera shake suppression on.
 
 **Check the entire draft.** A preset also supplies values for healing, XP, speed, walking and scouting. Choose **Review profile**, compare the two summaries, then confirm. To change the window’s position, size or opacity separately, use the [window controls](../FEATURES.md#configuration-window).
 
@@ -189,14 +195,14 @@ For an active quest, **Review normal quest advancement** asks the game to check 
 
 ## Caed Nua
 
-Unlock the stronghold through the story, then open **Caed Nua** during exploration. Check the current turn and available funds before making a change.
+Unlock the stronghold through the story, then open **Stronghold** during exploration. The Caed Nua overview shows the current turn, available copper, Prestige and Security. **Hirelings** leads to Personnel. **More** lists the remaining management pages. Once in a detail page, use the page selector to switch tasks or **Overview** to return.
 
 | Task | Steps |
 | --- | --- |
-| Build an upgrade | In **Construction**, pick an available **Build upgrade**. Check the cost and confirm. The game charges the full price. For work already underway, review **Halve remaining build time** or **Complete construction now**. Check that the upgrade is complete before starting another. |
-| Request an adventure | After restoring the main keep, open **Adventures**, choose a tier and select **Review adventure tier**. Leave **Repeat this tier until disabled** clear for a single offer. Confirm and wait for the game’s next eligible offer. |
+| Build an upgrade | Choose **Upgrades**. In **Construction**, pick an available **Build upgrade**. Check the cost and confirm. The game charges the full price. For work already underway, review **Halve remaining build time** or **Complete construction now**. Check that the upgrade is complete before starting another. |
+| Request an adventure | After restoring the main keep, open **More → Adventures**, choose a tier and select **Review adventure tier**. Leave **Repeat this tier until disabled** clear for a single offer. Confirm and wait for the game’s next eligible offer. |
 | Prioritize a visitor | Open **Visitors** after restoring the main keep. Select each visitor in order and confirm each choice. Check the numbered queue. [Visitor eligibility and Azzuro](../FEATURES.md#visitor-priority) |
-| Check the schedule | Open **Pending events**. Turn numbers show when events are due. Timers show remaining game seconds. The game can process earned stronghold turns even while paused. |
+| Check the schedule | Open **More → Pending events**. Turn numbers show when events are due. Timers show remaining game seconds. The game can process earned stronghold turns even while paused. |
 
 Stronghold preferences carry across saves. Review visitor order and adventure tier before switching campaigns. Keep your pre-change save to recover spent funds or reverse saved outcomes.
 
@@ -218,7 +224,13 @@ Restart the game and check the title menu. If the combination fails, close the g
 
 ### Gameplay keys
 
-In **Shortcuts**, assign an unused keyboard key to a movement action such as **Toggle walking**. Resolve any displayed conflicts and select **Save preferences**. Close the menus and try the key during exploration.
+To switch between walking and running during exploration, use **Controls → Walk outside combat**. For a keyboard shortcut, follow these steps.
+
+1. Open **Shortcuts → Toggle walking** and assign an unused key. Resolve any displayed conflict, then select **Save preferences**.
+2. Load a save, close both menus and use keyboard and mouse input. Start moving outside combat.
+3. Press the key once, release it and press again to switch back. Holding it does not repeat the action. The game handles movement in combat.
+
+To change scouting speed separately, use **Controls → Scout at the character’s running speed outside combat** or assign a different key to **Toggle fast scouting**. [Troubleshoot movement](Troubleshooting.md#walking-and-scouting)
 
 When a console command or shortcut displays **Review changes**, read the target, effect and recovery advice. To proceed, repeat the identical command or release and press the same key again within **30 seconds** in the same context. Use `IECancelReview` or let the request expire to cancel. A changed target or request can produce a new review. On-screen edits have their own **Cancel** and **Confirm change** buttons.
 

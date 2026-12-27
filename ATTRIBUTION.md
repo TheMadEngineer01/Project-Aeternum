@@ -42,6 +42,12 @@ The empty character-stat samples in `Data/Examples` illustrate the original IE M
 
 [Catward’s Custom Difficulty 1.1.0 for Pillars of Eternity](https://www.nexusmods.com/pillarsofeternity/mods/368) informed the comparison of difficulty parameters. Project Imperium’s Fatebinder’s Toolkit informed the separate party and enemy controls and reset tests. The Watcher’s Toolkit implements its own Pillars-specific controls. No third-party difficulty DLL is bundled. Reference credit implies no endorsement.
 
+## Interface artwork in 5.1.0
+
+The Mad Engineer supplied the Caed Nua interface concept for the Watcher's Toolkit. IE Mod uses AI-assisted artwork derived from that reference and original, procedurally drawn interface icons. The plugin embeds these interface resources in `NewIEMod.dll`. It uses available system or game fonts at runtime. The plugin ships no extracted Pillars of Eternity artwork, fonts or game assemblies. Illustrative gameplay screenshots in the documentation remain subject to their owners’ rights.
+
+The toolkit suite UI standard is in the package’s `Documentation/Toolkit-Suite-UI-Standard.md` file.
+
 ## Runtime dependencies and game credits
 
 The 3.10 Windows build uses **BepInEx 5.4.23.6** and its **HarmonyX** runtime, installed separately. The game supplies its own assemblies, HUD sprites, textures, fonts, and other assets at runtime. [BepInEx](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) · [HarmonyX](https://github.com/BepInEx/HarmonyX)

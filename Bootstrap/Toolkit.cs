@@ -228,6 +228,11 @@ namespace NewIEMod
         {
             if (DrawPending(tab)) return;
             if (tab == 13) { ToolkitProfiles.Draw(); return; }
+            if (tab == 18 && (!ModMain.Active || !InSession() || GameState.InCombat))
+            {
+                StrongholdPanel.DrawUnavailable();
+                return;
+            }
             if (!ModMain.Active) { GUILayout.Label(Loc.Text("Enable IE Mod to use these tools.")); return; }
             if (tab == 15 && !GameState.IsInGameSession) PartyFeatures.Draw();
             if (tab == 15 && InSession()) WatcherGameplay.Draw();

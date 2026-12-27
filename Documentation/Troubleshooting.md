@@ -1,4 +1,4 @@
-# Troubleshooting IE Mod 5.0.0
+# Troubleshooting IE Mod
 
 [New tools, shortcut reset and merchant safeguards](../FEATURES.md#the-watchers-toolkit) · [Known limits](Verification.md)
 
@@ -30,7 +30,7 @@ In a loaded game, open the game's **Options** screen first. Give the game window
 | Standard BepInEx | **Ctrl+F10** | — |
 | BepInEx with the verified UMM overlay | **Ctrl+F11** | **Ctrl+F10** by default |
 
-Check the footer for **IE Mod 5.0.0**. If you see **Enable IE Mod**, select it. Saved preferences remember individual choices. Gameplay changes start disabled on each launch.
+Check the footer for **IE Mod 5.1.0**. If you see **Enable IE Mod**, select it. Saved preferences remember individual choices. Gameplay changes start disabled on each launch.
 
 ## Drop Items is on but no box appears
 
@@ -54,6 +54,7 @@ If Gather Your Party is loaded, it controls the roster. IE Mod also checks for o
 | The target changed during review | Reopen the action and check the current and proposed values again. If the result of an earlier attempt is unclear, inspect the save before retrying. |
 | A command displays a review instead of acting | For a requested confirmation, repeat the identical command within 30 seconds in the same context. For a shortcut, release and press it again. Use `IECancelReview` to abandon the request. [Review controls](../FEATURES.md#reviewing-changes) |
 | An item is missing from search or read-only | Give the catalogue time to fill in names. Try the native ID or category and check the variant. The catalogue includes protected items, such as quest and unique items, that you cannot transfer. |
+| The top-right button says **Restore window** | The panel is minimized. Use the button or your normal toolkit shortcut from the title screen or the game’s Options screen. |
 | Caed Nua controls are unavailable | Unlock the stronghold through the story first. Visitor priority applies only at eligible events. Check the [stronghold requirements](../FEATURES.md#caed-nua) for individual actions. |
 
 ## Settings or language changes did not stick
@@ -69,6 +70,13 @@ If Gather Your Party is loaded, it controls the roster. IE Mod also checks for o
 - **The panel asks for 100%.** Set **Party damage dealt** back to 100% before changing party attack damage. Reset **Party damage received** before changing enemy attack damage. Reset **Party recovery time** before changing party recovery duration. To switch back, reset the matching custom slider and apply first.
 - **The toolkit refused the configuration.** Restart with other difficulty modifiers disabled. Retain the game’s normal settings if the conflict persists. Record the game version, loader, combat mode and the setting involved.
 - **Values returned to normal.** The sliders are temporary. Loading a save resets them. Combat-only effects can be invisible during exploration.
+
+## Walking and scouting
+
+- **The key does nothing.** Select **Enable IE Mod** for the session. Check **Shortcuts → Toggle walking** for an assigned key and any conflict. Use keyboard and mouse input, close the menus and text fields, and try again while exploring. Release the key between presses.
+- **Movement changes in combat or stealth.** Combat uses the native movement rules. During stealth, check the separate fast scouting option and enemy awareness policy under **Controls**.
+- **Switching still pauses.** Check that the footer shows 5.1.0. A full check runs when you enable the mod. If IE Mod cannot reliably protect the verified files, it checks their entire contents again on each switch. Keep verification enabled. If delays persist, mention whether you use the checkbox or a shortcut, whether fast scouting is enabled and whether the issue happens every time.
+- **The mod refuses a switch.** Close the game. Check for a mixed DLL pair, an incomplete update or a conflicting movement mod. Restore matching files before restarting. Keep the first relevant log entry.
 
 ## Report a problem
 

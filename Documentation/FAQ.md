@@ -1,4 +1,4 @@
-# IE Mod 5.0.0 frequently asked questions
+# IE Mod frequently asked questions
 
 [New tools, shortcut reset and merchant safeguards](../FEATURES.md#the-watchers-toolkit) · [Known limits](Verification.md)
 
@@ -11,6 +11,14 @@ The key combinations below are defaults. A valid custom menu binding takes prece
 ### Which download do I need for Steam or GOG?
 
 Use the **Main file** on the [Nexus Mods Files tab](https://www.nexusmods.com/pillarsofeternity/mods/504?tab=files). The same Windows x64 ZIP serves the supported Steam and standalone GOG installations of Pillars of Eternity 3.10.0.90434. Install BepInEx 5.4.23.6 separately. GitHub supplies developer source that requires a build. [Installation steps](../INSTALL.md)
+
+### Why does my menu look different?
+
+In 5.1.0, **Stronghold** opens the Caed Nua overview. **Window settings** sits beside the minimize, maximize and close controls. If you still see **Caed Nua** in the sidebar, check the footer for your installed version and [update the plugin](../INSTALL.md#update-or-reinstall) if needed. [Window controls](../FEATURES.md#configuration-window)
+
+### How do I switch between walking and running?
+
+Select **Controls → Walk outside combat** or assign a key in **Shortcuts → Toggle walking**. The 5.1.0 update fixes the long pause when switching modes. Scouting uses a separate setting. [Movement shortcuts](User-Guide.md#gameplay-keys) · [Troubleshooting](Troubleshooting.md#walking-and-scouting)
 
 ### Do I need Unity Mod Manager or a script?
 
@@ -84,7 +92,7 @@ No. The preservation option under **Console** concerns future `IRoll20s` calls. 
 
 ### Why is early adventure completion unavailable?
 
-Check **Caed Nua → Treasury → Bonus income per turn**. A positive bonus blocks early completion to avoid a second payout. Pending events and the assignment’s state can also prevent it. Check **Pending events** and let the game process due work.
+Check **Stronghold → More → Treasury → Bonus income per turn**. A positive bonus blocks early completion to avoid a second payout. Pending events and the assignment’s state can also prevent it. Check **Pending events** and let the game process due work.
 
 ### Can I remove IE Mod and keep playing?
 

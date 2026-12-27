@@ -1,5 +1,7 @@
 # IE Mod: Definitive Edition features
 
+**IE Mod 5.1.0** · [Window controls](#configuration-window) · [Walking and scouting](#walking-and-scouting) · [Stronghold](#caed-nua) · [All nineteen categories](#options-by-category)
+
 ## The Watcher's Toolkit
 
 | Where | How to use it safely |
@@ -16,7 +18,7 @@
 | **Party editor → Combat factors and after-combat recovery** | Adjust attack rolls, damage and action timing. Set the matching factor to 100% before using a custom damage or recovery slider. Combat-end recovery has separate eligibility checks. |
 | **World** | Bind a key to [walk from the local map](Documentation/User-Guide.md#walk-from-the-local-map). Choose a reachable point on the same floor and close the map. Optional camera follow stops at arrival. |
 | **Journal** | Start with **Game rules**. Relaxing a supported response check can change later choices. Compound and ambiguous checks remain under game control. |
-| **Caed Nua** | Check active tasks and available staff before changing timers. Advancing time can also trigger unrelated events. |
+| **Stronghold** | Check active tasks and available staff before changing timers. Advancing time can also trigger unrelated events. |
 
 **Before a forced trip.** Check bodies and containers manually whenever possible. Preview and confirmation require time for input. A cinematic may take you away before you can respond. Pending items stay behind when the map unloads.
 
@@ -59,7 +61,7 @@ The Definitive Edition carries forward features from the original IE Mod, its Bl
 | **Party editor** | Set the active party limit at the title screen and choose when eligible banter can play. Set custom difficulty and review base attributes for active party members and preview equipment, abilities and talents. |
 | **World** | Adjust trap detection and loot distances. Inspect positive and negative faction reputation, adjust mutual team relationships and request travel to an eligible world destination. |
 | **Journal** | Inspect quests, objectives, conditions and integer globals. Review a note change or ask the game to check progress. |
-| **Caed Nua** | Manage construction, visitors, adventures, personnel, defense, scores, finances, prisoners and pending events once the stronghold is active. |
+| **Stronghold** | Manage construction, visitors, adventures, personnel, defense, scores, finances, prisoners and pending events once the stronghold is active. |
 
 ## Work safely with the new pages
 
@@ -83,6 +85,8 @@ Each option is independent and starts off. Select **Save preferences** to rememb
 
 ## Caed Nua
 
+Choose **Stronghold** in the sidebar. The overview shows Prestige, Security, the current turn and available copper when the stronghold is ready. **Upgrades** opens Construction, **Hirelings** opens Personnel and **Visitors** opens the visitor queue. Choose **More** for Adventures, Defense, Treasury, Prisoners and Pending events. Use **Overview** to return from a detail page.
+
 Unlock the stronghold through normal play. The toolkit does not demolish buildings. Construction uses native prerequisites and costs. You may halve the remaining time or finish existing work. Adjusting base Prestige or Security can change later outcomes. Use available party funds to pay debt. The Treasury shows the bonus actually paid per turn. A zero or negative bonus pays nothing.
 
 **Pending events** shows the schedule and the number of queued turns. The game spends earned stronghold turns automatically, even while paused. Turn numbers mark when taxes, adventure offers and other turn events are due. Timers show remaining game seconds. Use **Defense** to resolve an eligible attack while away from Caed Nua or **Construction** to speed up a paid project. Review each change before confirming it.
@@ -91,7 +95,7 @@ Select the next adventure tier once or keep it for subsequent offers. Availabili
 
 ### Visitor priority
 
-1. After restoring the main keep, open **Caed Nua → Visitors**. Select each desired visitor or guest hireling and confirm each change. Numbers show queue order. **100%** means priority at the next eligible random event. The game controls when that event happens.
+1. After restoring the main keep, open **Stronghold → Visitors**. Select each desired visitor or guest hireling and confirm each change. Numbers show queue order. **100%** means priority at the next eligible random event. The game controls when that event happens.
 2. The first eligible entry gets priority once current visitors, a guest hireling and delayed arrivals have cleared. A successful choice moves to the end. Ineligible entries stay queued. Prestige, Security, quest flags, prisoners and unresolved dilemmas can all affect eligibility. Even very high scores can put some events outside the normal range.
 3. For Azzuro, start with **Azzuro • initial request**. Resolve the request in play. A qualifying outcome opens **Azzuro • return visits** for the game’s choice of offer, or choose a specific return by its displayed tag. **Allow Azzuro below the normal Prestige threshold** relaxes only the lower score requirement. It leaves story decisions and permanent departures intact.
 4. To restore the normal selection rules, choose **Clear visitor queue** and confirm. Turn off the Azzuro override if enabled. Existing visitors stay. Preferences apply across saves, so check the order when switching campaigns.
@@ -100,11 +104,28 @@ Select the next adventure tier once or keep it for subsequent offers. Availabili
 
 The personnel limit comes from distinct recruits. The original limit is eight. Only nine and ten hires were exercised above that limit. Keep a pre-hire save, check payroll and use native dismissal before lowering the limit. Higher values remain unqualified. Away defense, structure protection and casualty protection are independent choices. Prisoner controls apply to existing captives after building the dungeons. Story capture still belongs to the game. See [verification limits](Documentation/COMPATIBILITY.md) before changing a campaign.
 
+## Walking and scouting
+
+Turn on **Controls → Walk outside combat** to walk during exploration. Turn it off to return to running. For a keyboard binding, use **Shortcuts → Toggle walking**. The game handles movement in combat.
+
+Scouting has its own setting, **Controls → Scout at the character’s running speed outside combat**, and an independent **Toggle fast scouting** shortcut. Your enemy awareness setting can slow scouts near visible threats. [How to bind a key](Documentation/User-Guide.md#gameplay-keys)
+
 ## Configuration window
 
-**IE Mod Options** supports independent movement and resizing at the title screen and in a loaded save. The left category list and the settings on the right can scroll separately. The blue help panel follows mouse hover, keyboard focus, or controller focus. Mouse users can drag the title bar and resize handle. Keyboard and controller users can select **Move Window** or **Resize Window** and use arrows or D-pad.
+The sidebar and settings pane scroll independently. Enter part of a category name in **Find a page**. Choose **Clear search** to see the full list. Scroll to the end of the sidebar to select **Pin this page** or **Compact layout**. Pinned pages appear first. Choose **Save preferences** to keep your choices. Hover over a setting or focus it with the keyboard or controller for help.
 
-Background opacity changes immediately in 5-point steps. The panel starts at 85% and supports 20% through 100%. Window settings are stored in `WindowLayout.xml`. **Reset Window Layout** affects the window position, size, and opacity.
+| Window control | Effect |
+| --- | --- |
+| Minimize | Hide the toolkit. Select **Restore window** or use the normal open shortcut to return to the current view. |
+| Maximize / Restore | Fill the available game view or recover the previous window bounds. Double-clicking the title bar also switches sizes. |
+| Close | Leave the panel. Enabled features keep running. |
+| Window settings | Move or resize the window, change opacity, reset the layout or adjust display scales. Choose **Back to toolkit** to return. |
+
+Minimizing, closing or switching to **Window settings** cancels an unconfirmed toolkit review. Previously completed operations remain in effect.
+
+Drag the title bar to move the window or the lower-right grip to resize it. Dragging a maximized title bar restores the window first. For keyboard or controller input, choose **Move Window** or **Resize Window** under **Window settings**, use arrows or the D-pad, then confirm or go Back.
+
+**Background opacity** ranges from 20% to 100% in five-point steps. `WindowLayout.xml` stores position, size, maximization and opacity. **Reset Window Layout** restores a centered, unmaximized window at 85% opacity. The [display scales](Documentation/User-Guide.md#profiles-and-text-size) belong to the active profile and survive this reset.
 
 Under **Controls → IE Mod language**, choose English, French, Italian, German, Spanish for Spain, Polish, Russian, Korean, or automatic selection from the game. The mod uses valid translations and falls back through the parent locale and English as needed. [Edit or add language packs](Documentation/Localization.md)
 

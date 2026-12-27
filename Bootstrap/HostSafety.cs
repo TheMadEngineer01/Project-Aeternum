@@ -2,7 +2,7 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Security.Cryptography;
+using System.Linq;
 using Mono.Cecil;
 using NewIEMod.Core;
 
@@ -16,6 +16,12 @@ namespace NewIEMod
 
         internal static void VerifyPair(string folder)
         {
+            VerifyLoadedPair(folder, null, AppDomain.CurrentDomain.GetAssemblies()
+                .ToLookup(a => a.GetName().Name, StringComparer.OrdinalIgnoreCase));
+        }
+
+        internal static void VerifyLoadedPair(string folder, RuntimeFileGuard files, ILookup<string, Assembly> libraries)
+        {
             var host = typeof(BepInExHost).Assembly;
             var core = typeof(Compatibility).Assembly;
             string digest = null;
@@ -27,30 +33,26 @@ namespace NewIEMod
                 digest = entry.Value;
             }
             if (digest == null) throw new InvalidOperationException("Missing companion DLL fingerprint.");
-            VerifyLoaded(folder, "NewIEMod", host, null);
-            VerifyLoaded(folder, "NewIEMod.Core", core, digest);
+            VerifyLoaded(folder, "NewIEMod", host, null, files, libraries);
+            VerifyLoaded(folder, "NewIEMod.Core", core, digest, files, libraries);
         }
 
-        private static void VerifyLoaded(string folder, string name, Assembly loaded, string digest)
+        private static void VerifyLoaded(string folder, string name, Assembly loaded, string digest, RuntimeFileGuard files, ILookup<string, Assembly> libraries)
         {
             string file = Path.GetFullPath(Path.Combine(folder, name + ".dll"));
             if (loaded.IsDynamic || loaded.GetName().Name != name || String.IsNullOrEmpty(loaded.Location) ||
                 !String.Equals(file, Path.GetFullPath(loaded.Location), StringComparison.OrdinalIgnoreCase) ||
                 (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("Unexpected installation path for " + name + ".");
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-                if (!Object.ReferenceEquals(loaded, assembly) &&
-                    String.Equals(assembly.GetName().Name, name, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("Multiple loaded copies of " + name + ".");
+            if (libraries[name].Count() != 1 || !Object.ReferenceEquals(loaded, libraries[name].Single()))
+                throw new InvalidOperationException("Missing or duplicate loaded copy of " + name + ".");
 
             using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 if (digest != null)
                 {
-                    using (var sha = SHA256.Create())
-                        if (!String.Equals(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", ""),
-                            digest, StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException("Install both IE Mod DLLs from the same archive.");
+                    if (!String.Equals(RuntimeFileGuard.Digest(stream, files), digest, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Install both IE Mod DLLs from the same archive.");
                     stream.Position = 0;
                 }
                 // Read the local module header only. No dependency or symbol resolution.

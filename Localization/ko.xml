@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">보너스를 포인트 단위로 조정합니다. 0은 게임 기본값입니다.</text>
   <text id="ui.enemy-defenses">적 방어 수치 항상 표시</text>
   <text id="ui.enemy-defenses-help">처음 만난 적도 툴팁에 정확한 방어 수치와 피해 감소량을 표시합니다. 전투나 도감 진행도에는 영향을 주지 않습니다.</text>
+  <text id="ui.window-settings">창 설정</text>
+  <text id="ui.minimize">최소화</text>
+  <text id="ui.maximize">최대화</text>
+  <text id="ui.restore-window">이전 창 크기로 복원</text>
+  <text id="ui.back-to-settings">설정으로 돌아가기</text>
+  <text id="ui.back-to-toolkit">도구 모음으로 돌아가기</text>
+  <text id="ui.stronghold">요새</text>
+  <text id="ui.overview">개요</text>
+  <text id="ui.upgrades">시설 개선</text>
+  <text id="ui.hirelings">용병</text>
+  <text id="ui.more">더 보기</text>
+  <text id="ui.stronghold-overview-help">요새의 상태를 확인하고 시설 개선, 용병, 방문자를 관리합니다.</text>
+  <text id="ui.interface-scale-help">버튼과 아이콘을 포함한 도구 모음 전체의 크기를 조절합니다.</text>
+  <text id="ui.text-size-help">창의 조작 요소와 별개로 글자 크기를 조절합니다.</text>
+  <text id="ui.minimize-help">현재 위치를 유지한 채 도구 모음을 숨깁니다. 실행 버튼이나 열기 단축키로 돌아올 수 있습니다.</text>
+  <text id="ui.maximize-help">게임 해상도를 변경하지 않고 창을 전체 화면으로 확대합니다.</text>
+  <text id="ui.restore-window-help">창을 이전 크기와 위치로 복원합니다.</text>
+  <text id="ui.window-settings-help">배율, 글자 크기, 불투명도와 창 위치를 조절합니다.</text>
 </localization>

@@ -1555,4 +1555,22 @@
   <text id="ui.watch-83bc53f11e487b04">Изменение бонуса в пунктах. Ноль сохраняет значение игры.</text>
   <text id="ui.enemy-defenses">Всегда показывать защиту противников</text>
   <text id="ui.enemy-defenses-help">С первой встречи показывает точные значения защиты и снижения урона в подсказках противников. Не влияет на бой и заполнение бестиария.</text>
+  <text id="ui.window-settings">Настройки окна</text>
+  <text id="ui.minimize">Свернуть</text>
+  <text id="ui.maximize">Развернуть</text>
+  <text id="ui.restore-window">Восстановить окно</text>
+  <text id="ui.back-to-settings">Назад к настройкам</text>
+  <text id="ui.back-to-toolkit">Назад к инструментам</text>
+  <text id="ui.stronghold">Крепость</text>
+  <text id="ui.overview">Обзор</text>
+  <text id="ui.upgrades">Улучшения</text>
+  <text id="ui.hirelings">Наёмники</text>
+  <text id="ui.more">Ещё</text>
+  <text id="ui.stronghold-overview-help">Проверьте состояние крепости, управляйте улучшениями и наёмниками, принимайте посетителей.</text>
+  <text id="ui.interface-scale-help">Измените масштаб всего интерфейса набора инструментов, включая кнопки и значки.</text>
+  <text id="ui.text-size-help">Измените размер текста независимо от размера элементов управления окном.</text>
+  <text id="ui.minimize-help">Скройте инструменты, сохранив текущую позицию. Чтобы вернуться, нажмите кнопку открытия или используйте сочетание клавиш.</text>
+  <text id="ui.maximize-help">Разверните окно на весь экран, не меняя разрешение игры.</text>
+  <text id="ui.restore-window-help">Восстановите прежний размер и положение окна.</text>
+  <text id="ui.window-settings-help">Настройте масштаб, размер текста, непрозрачность и положение окна.</text>
 </localization>

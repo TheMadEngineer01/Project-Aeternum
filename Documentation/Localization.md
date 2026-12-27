@@ -2,13 +2,13 @@
 
 Keep each translation in UTF-8 and preserve its keys and numbered arguments. Text review by native speakers and visual inspection at every scale remain pending.
 
-> **Version 5.0.0** includes revised review, cancellation and recovery prompts. UI fallback uses the embedded English catalog. The game controls its own menus and content.
+**IE Mod 5.1.0** includes 1,573 entries per bundled language, 18 more than 5.0.0. The new text covers window controls, display scales and the Caed Nua overview. Install the eight matching XML files with the DLL pair. The English catalog is also embedded for fallback.
 
 IE Mod follows the game’s text language by default. In **IE Mod options → Controls → IE Mod language**, select a language to override the game for IE Mod’s menus, help, and feedback. Use **Save preferences** to keep that choice. **Use game language** restores automatic selection.
 
 The included languages are English (`en`), French (`fr`), Italian (`it`), German (`de`), Spanish for Spain (`es-ES`), Polish (`pl`), Russian (`ru`), and Korean (`ko`). Korean menus use an available Windows font with Hangul glyphs. English is the fallback when the required glyphs are unavailable.
 
-Version 5.0.0 contains 1,555 entries per bundled language, 493 more than 2.0.1. Merge earlier edits by key. Keep numbered formatting arguments intact. The game supplies native item names, quest content and some descriptions. An internal identifier can appear when display text is unavailable. Automated key and formatting checks do not establish translation quality.
+Merge earlier edits by key. Keep numbered formatting arguments intact. The game supplies native item names, quest content and some descriptions. An internal identifier can appear when display text is unavailable. Automated key and formatting checks do not establish translation quality.
 
 ## Keep a translation when updating
 
@@ -34,7 +34,7 @@ A partial pack can override individual entries. Missing or incompatible entries 
 
 The BepInEx log records language fallback and validation results. For failures shown by the mod's compatibility, activation, and settings handlers, the menu shows a translated message and the log records a stable event identifier with a single-line reason.
 
-The catalogs cover IE Mod text. The game supplies its dialogue, character and item names, native game text, and voice tracks. Technical checks covered all eight bundled catalogs and in-game fallback. A native-speaker review of every entry and every screen layout is outside that scope.
+The catalogs cover IE Mod text. The game supplies its dialogue, character and item names, native game text, and voice tracks. See the [verification record](Verification.md) for the scope of catalog and fallback checks.
 
 Before upgrading, back up packs you added or edited. Apply edits to a new copy of any bundled pack so you keep the release's current keys and numbered arguments. [Install or update](../INSTALL.md)
 

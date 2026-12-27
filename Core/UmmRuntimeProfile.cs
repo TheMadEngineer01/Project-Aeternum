@@ -32,7 +32,7 @@ namespace NewIEMod.Core
             throw new InvalidOperationException("Unsupported game and Unity Mod Manager coexistence configuration.");
         }
 
-        internal void Verify(Module gameModule, string gameRoot, Assembly manager)
+        internal void Verify(Module gameModule, string gameRoot, Assembly manager, RuntimeFileGuard files)
         {
             var managerPath = Compatibility.ResolveFile(gameRoot, ManagerDll);
             if (manager == null || manager.GetName().Name != "UnityModManager"
@@ -51,7 +51,7 @@ namespace NewIEMod.Core
                     new FileFingerprint(ManagerDirectory + "Config.xml", "B02F4D0C0E8F0130AEC98111355C131AD0D93D00CBAC95D016C504E97F0CE021"),
                     new FileFingerprint(ManagerDirectory + "dnlib.dll", "54C7968CFBDDA0E9FDDFA0F844D2DBEF3BB3A5A4D2D7462D5413EAC3FD0614CA")
                 });
-            var failures = Compatibility.CheckFiles(gameRoot, fingerprints);
+            var failures = Compatibility.CheckFiles(gameRoot, fingerprints, files);
             if (failures.Count != 0)
                 throw new InvalidOperationException(String.Join(". ", failures));
         }
