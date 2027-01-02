@@ -1,0 +1,9 @@
+{
+  "Id": "InfinityWatcher",
+  "DisplayName": "The Watcher's Toolkit",
+  "Author": "The Mad Engineer",
+  "Version": "6.0.0",
+  "ManagerVersion": "0.33.4",
+  "AssemblyName": "NewIEMod.dll",
+  "EntryMethod": "NewIEMod.WatcherManager.Load"
+}

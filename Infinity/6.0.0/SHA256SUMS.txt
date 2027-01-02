@@ -1,0 +1,3 @@
+1cfd88523470e8687e2777ed6203a6228036a59389ba0a30578254632bfe2520  Infinity-Toolkit-6.0.0-Pillars-of-Eternity-Source.zip
+53a04c8fd8d3ac4700d5b0fb5cf5441ed8255ce5fd1b4f93145cb69c86d62f0a  Infinity-Toolkit-6.0.0-Pillars-of-Eternity.zip
+d5b5c88744c2524f4277ba6fb58f40d5dc10e9acb4c3816dbb2fa08c53773e2a  Stage-Infinity.py

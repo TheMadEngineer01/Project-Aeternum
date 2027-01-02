@@ -1,0 +1,1 @@
+Optional Windows speech helper. Use .NET SDK 11.0.101 and Windows .NET Framework with System.Speech. From Speech, create work and src/Shared directories, run tools/Build-Voice.ps1 with PowerShell, and compare work/LocalVoice.exe to the expected hash in the game runtime Worker.cs. The generated Worker.cs stays separate from the game build.

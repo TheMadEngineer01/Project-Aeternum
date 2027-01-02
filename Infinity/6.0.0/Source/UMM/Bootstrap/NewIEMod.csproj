@@ -1,0 +1,134 @@
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\Build.Common.props" />
+  <PropertyGroup>
+    <ProjectGuid>{1B0DBA8D-EACD-4868-9F79-176323C4A102}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AssemblyName>NewIEMod</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <DefineConstants>$(DefineConstants);BEPINEX</DefineConstants>
+    <OutputPath>$(NewIEModRoot)artifacts\BepInEx\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\BepInEx\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Xml" />
+    <ProjectReference Include="..\Core\NewIEMod.Core.csproj"><Project>{1B0DBA8D-EACD-4868-9F79-176323C4A101}</Project><Name>NewIEMod.Core</Name></ProjectReference>
+    <Reference Include="UnityModManager" Condition="'$(NewIEModLoader)' != 'BepInEx'"><HintPath>..\lib\UnityModManager.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' != 'BepInEx'"><HintPath>..\lib\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityModManager" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(BepInExCorePath)\UnityModManager.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="0Harmony" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(BepInExCorePath)\0Harmony.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="InControl" Condition="'$(NewIEModLoader)' == 'BepInEx'"><HintPath>$(GameManaged)\InControl.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(GameManaged)\UnityEngine.JSONSerializeModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(GameManaged)\UnityEngine.AssetBundleModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(GameManaged)\UnityEngine.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameManaged)\UnityEngine.IMGUIModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(GameManaged)\UnityEngine.TextRenderingModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(GameManaged)\UnityEngine.AudioModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)\UnityEngine.InputLegacyModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(GameManaged)\UnityEngine.ImageConversionModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AIModule"><HintPath>$(GameManaged)\UnityEngine.AIModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(GameManaged)\UnityEngine.AnimationModule.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(GameManaged)\Assembly-CSharp-firstpass.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="ModMain.cs" />
+    <Compile Include="OptionsGui.cs" />
+    <Compile Include="OptionDescriptions.cs" />
+    <Compile Include="Settings.cs" />
+    <Compile Include="CharacterSettings.cs" />
+    <Compile Include="CharacterFeatures.cs" />
+    <Compile Include="DispositionSettings.cs" />
+    <Compile Include="DispositionFeatures.cs" />
+    <Compile Include="ProgressionSettings.cs" />
+    <Compile Include="ProgressionFeatures.cs" />
+    <Compile Include="SpellSettings.cs" />
+    <Compile Include="SpellFeatures.cs" />
+    <Compile Include="AbilitySettings.cs" />
+    <Compile Include="AbilityFeatures.cs" />
+    <Compile Include="AttackPrefabFeatures.cs" />
+    <Compile Include="WizardSettings.cs" />
+    <Compile Include="WizardFeatures.cs" />
+    <Compile Include="LegacyUtilitySettings.cs" />
+    <Compile Include="HotkeyShutdownFeatures.cs" />
+    <Compile Include="UtilityFeatures.cs" />
+    <Compile Include="AppearanceFeatures.cs" />
+    <Compile Include="MovementFeatures.cs" />
+    <Compile Include="CameraFeatures.cs" />
+    <Compile Include="AutosaveFeatures.cs" />
+    <Compile Include="TimeFeatures.cs" />
+    <Compile Include="ShortcutFeatures.cs" />
+    <Compile Include="UISettings.cs" />
+    <Compile Include="UIOwnership.cs" />
+    <Compile Include="UIFeatures.cs" />
+    <Compile Include="PresentationFeatures.cs" />
+    <Compile Include="InventoryFeatures.cs" />
+    <Compile Include="InventoryContracts.cs" />
+    <Compile Include="DropItemsFeatures.cs" />
+    <Compile Include="CombatSettings.cs" />
+    <Compile Include="CombatFeatures.cs" />
+    <Compile Include="ScoutingSettings.cs" />
+    <Compile Include="ScoutingFeatures.cs" />
+    <Compile Include="AbilityUseSettings.cs" />
+    <Compile Include="AbilityUseFeatures.cs" />
+    <Compile Include="ConsoleSettings.cs" />
+    <Compile Include="ConsoleRegistration.cs" />
+    <Compile Include="ConsoleCommands.cs" />
+    <Compile Include="CheatFeatures.cs" />
+    <Compile Include="AchievementFeatures.cs" />
+    <Compile Include="CircleWidthFeatures.cs" />
+    <Compile Include="DebugTools.cs" />
+    <Compile Include="DebugToolCommands.cs" />
+    <Compile Include="GameplayToolsSettings.cs" />
+    <Compile Include="GameplayToolsFeatures.cs" />
+    <Compile Include="Loc.cs" />
+    <Compile Include="ModLanguagePresentation.cs" />
+    <Content Include="Info.json" Condition="'$(NewIEModLoader)' != 'BepInEx'"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+  <ItemGroup Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <Reference Include="OEIFormats"><HintPath>$(GameManaged)\OEIFormats.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="PartyEditor.cs" />
+    <Compile Include="PartyEditorCatalog.cs" />
+    <Compile Include="PartyEditorItems.cs" />
+    <Compile Include="StrongholdHooks.cs" />
+    <Compile Include="StrongholdPanel.cs" />
+    <Compile Include="StrongholdSettings.cs" />
+    <Compile Include="PartyFeatures.cs" />
+    <Compile Include="PartyHud.cs" />
+    <Compile Include="PartyHudGeometry.cs" />
+    <Compile Include="PartyPanels.cs" />
+    <Compile Include="PartyRosterHooks.cs" />
+    <Compile Include="DetectionFeatures.cs" />
+    <Compile Include="WorldEditor.cs" />
+    <Compile Include="WorldEditorJournal.cs" />
+    <Compile Include="WorldEditorTravel.cs" />
+    <Compile Include="Toolkit.cs" />
+    <Compile Include="ToolkitProfiles.cs" />
+    <Compile Include="BepInExHost.cs" />
+    <Compile Include="Infinity/*.cs" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="dnlib"><HintPath>$(BepInExCorePath)\dnlib.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="HostSafety*.cs;InventoryV3*.cs;Watcher*.cs;AchievementSession*.cs" />
+    <EmbeddedResource Include="Art\*.png">
+      <LogicalName>NewIEMod.Art.%(Filename).png</LogicalName>
+    </EmbeddedResource>
+    <Compile Include="BepInExOptions.cs" />
+    <Compile Include="TitleMenuFocus.cs" />
+    <Compile Include="TitleControllerInput.cs" />
+    <Compile Include="TitleOptionsTextEntry.cs" />
+    <Compile Include="KeyBinding.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="RecordPairedCore" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences" Condition="'$(NewIEModLoader)' == 'BepInEx'">
+    <GetFileHash Files="$(OutputPath)NewIEMod.Core.dll" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="CoreFingerprint" />
+    </GetFileHash>
+    <Error Condition="'$(CoreFingerprint)' == ''" Text="The paired Core fingerprint is missing." />
+    <WriteLinesToFile File="$(IntermediateOutputPath)PairedCore.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+        Lines="[assembly: System.Reflection.AssemblyMetadata(&quot;NewIEMod.Core.SHA256&quot;, &quot;$(CoreFingerprint)&quot;)]" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)PairedCore.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)PairedCore.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
